@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! grep -q '^\[aphelio\]' /etc/pacman.conf; then
+  printf '\n[aphelio]\nSigLevel = Optional TrustAll\nServer = https://apheliooslinux.github.io/AphelioOS/repo\n' >> /etc/pacman.conf
+fi
+
+pacman -Syu --noconfirm --overwrite '*' aphelio-core
+echo "Listo: aphelio-core actualizado y repo [aphelio] activado."
