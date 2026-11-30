@@ -309,6 +309,12 @@ arch-chroot /mnt /bin/bash -c "
   mkinitcpio -P
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=AphelioOS --recheck || true
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+  if [ -d /usr/share/grub/themes/aphelio ]; then
+    mkdir -p /boot/grub/themes/aphelio
+    cp -af /usr/share/grub/themes/aphelio/. /boot/grub/themes/aphelio/
+    sed -i '/^GRUB_THEME=/d; /^GRUB_GFXMODE=/d' /etc/default/grub
+    printf 'GRUB_GFXMODE=1920x1080x32,auto\nGRUB_THEME="/boot/grub/themes/aphelio/theme.txt"\n' >> /etc/default/grub
+  fi
   grub-mkconfig -o /boot/grub/grub.cfg
 "
 umount -R /mnt || true

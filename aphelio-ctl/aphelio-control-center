@@ -1,2 +1,2 @@
 #!/bin/bash
-exec aphelio-shell --settings
+exec aphelio-shell --hub-tab performance

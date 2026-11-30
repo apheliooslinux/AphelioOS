@@ -1,11 +1,12 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.3
+pkgver=1.0.4
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
 url='https://github.com/apheliooslinux/AphelioOS'
 license=('GPL-3.0-or-later')
+install=aphelio-core.install
 
 package() {
   local root="${startdir}/../.."
@@ -33,8 +34,12 @@ package() {
     rm -rf "$pkgdir/usr/share/aphelio-store/__pycache__"
   fi
 
-  # 4. Reglas propias de ananicy-cpp
+  # 4. Reglas propias de ananicy-cpp y tema GRUB moderno
   install -Dm644 "$root/aphelio-ctl/ananicy/00-aphelio-types.types" "$pkgdir/etc/ananicy.d/00-aphelio-types.types"
   install -Dm644 "$root/aphelio-ctl/ananicy/50-aphelio-suite.rules" "$pkgdir/etc/ananicy.d/50-aphelio-suite.rules"
   install -Dm644 "$root/aphelio-ctl/ananicy/aphelio-dev.rules"     "$pkgdir/etc/ananicy.d/99-aphelio-dev.rules"
+  if [[ -d "$root/grub-theme/aphelio" ]]; then
+    install -dm755 "$pkgdir/usr/share/grub/themes/aphelio"
+    cp -a "$root/grub-theme/aphelio/." "$pkgdir/usr/share/grub/themes/aphelio/"
+  fi
 }
