@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.7
+pkgver=1.0.8
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -22,7 +22,7 @@ package() {
     fi
   done
 
-  # 3. Aphelio Doctor & Aphelio Store
+  # 3. Aphelio Doctor, Aphelio Store & Aphelio Control
   if [[ -d "$root/aphelio-doctor" ]]; then
     install -dm755 "$pkgdir/usr/share/aphelio-doctor"
     cp -a "$root/aphelio-doctor/." "$pkgdir/usr/share/aphelio-doctor/"
@@ -32,6 +32,11 @@ package() {
     install -dm755 "$pkgdir/usr/share/aphelio-store"
     cp -a "$root/aphelio-store/." "$pkgdir/usr/share/aphelio-store/"
     rm -rf "$pkgdir/usr/share/aphelio-store/__pycache__"
+  fi
+  if [[ -d "$root/aphelio-control" ]]; then
+    install -dm755 "$pkgdir/usr/share/aphelio-control"
+    cp -a "$root/aphelio-control/." "$pkgdir/usr/share/aphelio-control/"
+    rm -rf "$pkgdir/usr/share/aphelio-control/__pycache__"
   fi
 
   # 4. Reglas propias de ananicy-cpp y tema GRUB moderno

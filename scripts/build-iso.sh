@@ -79,6 +79,11 @@ install -Dm755 "$ROOT_DIR/installer/aphelio-installer"      "$AIROOT/usr/local/b
 install -Dm755 "$ROOT_DIR/desktop-aphelio/aphelio-session"  "$AIROOT/usr/local/bin/aphelio-session"
 
 # 1B. Aphelio AppGallery (Store) y Aphelio Control Center
+if [[ -d "$ROOT_DIR/aphelio-control" ]]; then
+    mkdir -p "$AIROOT/usr/share/aphelio-control"
+    cp -af "$ROOT_DIR/aphelio-control/." "$AIROOT/usr/share/aphelio-control/"
+fi
+
 if [[ -d "$ROOT_DIR/aphelio-store" ]]; then
     mkdir -p "$AIROOT/usr/share/aphelio-store"
     cp -af "$ROOT_DIR/aphelio-store/." "$AIROOT/usr/share/aphelio-store/"

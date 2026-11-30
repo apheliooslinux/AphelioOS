@@ -1,2 +1,2 @@
 #!/bin/bash
-exec aphelio-shell --hub-tab performance
+exec python3 /usr/share/aphelio-control/main.py "$@"
