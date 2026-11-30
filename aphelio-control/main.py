@@ -11,6 +11,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QProcess, QThread, QTimer, QUrl, Qt, Signal, Slot
@@ -22,6 +24,17 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 from hardware.aura_sync import AuraSyncController
 from hardware.devices_manager import DevicesManager
 from hardware.telemetry import TelemetryReader
+
+
+def _is_vm() -> bool:
+    for dmi in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name"):
+        try:
+            txt = open(dmi, encoding="utf-8", errors="ignore").read().strip().lower()
+            if any(v in txt for v in ("qemu", "kvm", "vmware", "virtualbox", "bochs", "xen")):
+                return True
+        except OSError:
+            pass
+    return False
 
 
 class DeviceScanWorker(QThread):
@@ -40,12 +53,38 @@ class DeviceScanWorker(QThread):
         self.finished_scan.emit(devices)
 
 
+class TelemetryWorker(QThread):
+    sample_ready = Signal(dict)
+
+    def __init__(self, reader: TelemetryReader) -> None:
+        super().__init__()
+        self._reader = reader
+        self._running = True
+
+    def stop(self) -> None:
+        self._running = False
+
+    def run(self) -> None:
+        while self._running:
+            try:
+                snap = self._reader.sample().to_dict()
+                if self._running:
+                    self.sample_ready.emit(snap)
+            except Exception:
+                pass
+            for _ in range(10):
+                if not self._running:
+                    return
+                time.sleep(0.1)
+
+
 class ControlBridge(QObject):
     telemetryJson = Signal(str)
     devicesJson = Signal(str)
     driverUpdateJson = Signal(str)
     gamesJson = Signal(str)
     ananicyJson = Signal(str)
+    audioBandsJson = Signal(str)
     toastSignal = Signal(str)
 
     def __init__(self, window: QMainWindow) -> None:
@@ -54,6 +93,7 @@ class ControlBridge(QObject):
         self._telemetry_reader = TelemetryReader()
         self._devices_mgr = DevicesManager()
         self._aura = AuraSyncController()
+        self._aura.set_audio_callback(self._on_audio_bands)
 
         self._accent_color = "#38bdf8"
         self._devices: list[dict] = []
@@ -78,14 +118,40 @@ class ControlBridge(QObject):
             "mimalloc": os.path.exists("/usr/lib/libmimalloc.so"),
             "bootSound": False,
         }
+        self._last_snap: dict = {}
 
-        self._timer = QTimer(self)
-        self._timer.setInterval(1000)
-        self._timer.timeout.connect(self._emit_telemetry)
-        self._timer.start()
+        # Pre-warm OpenRGB non-ASUS targets in background so RGB clicks never stall
+        threading.Thread(target=self._aura.warmup, daemon=True).start()
+
+        self._tel_worker = TelemetryWorker(self._telemetry_reader)
+        self._tel_worker.sample_ready.connect(self._on_telemetry_ready)
+        self._tel_worker.start()
+
+    def _on_audio_bands(self, bands: list[float]) -> None:
+        self.audioBandsJson.emit(json.dumps([round(x, 3) for x in bands]))
+
+    def _on_telemetry_ready(self, snap: dict) -> None:
+        self._last_snap = snap
+        cpu_t = snap.get("cpuTemp")
+        if isinstance(cpu_t, (int, float)) and cpu_t > 0:
+            self._aura.update_cpu_temp(float(cpu_t))
+        snap["stressActive"] = self._stress_active
+        snap["sysSwitches"] = dict(self._sys_switches)
+        self.telemetryJson.emit(json.dumps(snap))
+
+    def shutdown(self) -> None:
+        self._tel_worker.stop()
+        self._tel_worker.wait(1500)
+        self._aura.shutdown()
+        for p in self._stress_procs:
+            try:
+                p.terminate()
+            except Exception:
+                pass
+        self._stress_procs.clear()
 
     def _collect_telemetry_dict(self) -> dict:
-        snap = self._telemetry_reader.sample().to_dict()
+        snap = dict(self._last_snap) if self._last_snap else self._telemetry_reader.sample().to_dict()
         snap["stressActive"] = self._stress_active
         snap["sysSwitches"] = dict(self._sys_switches)
         return snap
@@ -490,10 +556,16 @@ class ControlBridge(QObject):
         self._start_next_install()
 
     # --- Aura Sync, Fan Xpert, GameVisual, Library, Macros ---
-    @Slot(str, str, int, int)
-    def applyAura(self, color_hex: str, effect: str, speed: int, brightness: int) -> None:
+    @Slot(str, str, int, int, str, str)
+    def applyAura(self, color_hex: str, effect: str, speed: int, brightness: int, target: str, direction: str) -> None:
         self._accent_color = color_hex
-        self._aura.apply_aura(color_hex, effect, speed, brightness)
+        msg = self._aura.apply_aura(color_hex, effect, speed, brightness, target=target, direction=direction)
+        self.toastSignal.emit(msg)
+
+    @Slot(bool, bool)
+    def setAsusZones(self, keyboard_on: bool, lightbar_on: bool) -> None:
+        msg = self._aura.set_asus_zone_power(keyboard_on, lightbar_on)
+        self.toastSignal.emit(msg)
 
     @Slot(str)
     def syncShellColor(self, color_hex: str) -> None:
@@ -573,7 +645,7 @@ class ControlBridge(QObject):
         elif kind == "mouse":
             self.applyMouseConfig(val, 1000)
         elif kind == "laptop-kbd":
-            self._aura.apply_aura(self._accent_color, "static", 50, max(0, min(100, val)))
+            self._aura.apply_aura(self._accent_color, "static", 50, max(0, min(100, val)), target="asus")
             self.toastSignal.emit(f"Brillo LED: {val}%")
 
     @Slot()
@@ -631,11 +703,18 @@ class ControlWindow(QMainWindow):
         self.view.load(QUrl.fromLocalFile(html_path))
         self.setCentralWidget(self.view)
 
+    def closeEvent(self, event) -> None:
+        self.bridge.shutdown()
+        super().closeEvent(event)
+
 
 def main() -> int:
     os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
-    os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox --disable-gpu-compositing")
+    if _is_vm():
+        os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox --disable-gpu-compositing")
+    else:
+        os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox --enable-gpu-rasterization --ignore-gpu-blocklist")
 
     app = QApplication(sys.argv)
     app.setApplicationName("Aphelio Control Center")
@@ -647,6 +726,7 @@ def main() -> int:
         app.setWindowIcon(QIcon(icon_path))
 
     win = ControlWindow()
+    app.aboutToQuit.connect(win.bridge.shutdown)
     win.show()
     return app.exec()
 

@@ -39,28 +39,24 @@
       font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', monospace;
     }
 
-    /* Next-Gen Obsidian Glass Window Chassis */
+    /* Next-Gen Obsidian Glass Window Chassis (Zero software blur overhead) */
     .armoury-window {
       position: relative;
-      background: linear-gradient(160deg, rgba(16, 20, 30, 0.86) 0%, rgba(8, 10, 15, 0.94) 100%);
-      backdrop-filter: blur(48px) saturate(140%);
-      -webkit-backdrop-filter: blur(48px) saturate(140%);
+      background: linear-gradient(160deg, rgba(16, 20, 30, 0.96) 0%, rgba(8, 10, 15, 0.99) 100%);
       border: 1px solid rgba(255, 255, 255, 0.1);
       box-shadow:
         0 45px 130px rgba(0, 0, 0, 0.92),
         0 0 0 1px rgba(0, 0, 0, 0.6),
         inset 0 1px 0 rgba(255, 255, 255, 0.09);
-      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Soft Dynamic Ambient Aura Inside Chassis */
+    /* Soft Dynamic Ambient Aura Inside Chassis (Zero-cost radial gradient) */
     .ambient-orb {
       position: absolute;
       border-radius: 9999px;
-      filter: blur(90px);
       pointer-events: none;
-      opacity: 0.22;
-      transition: background 0.6s ease, opacity 0.6s ease;
+      opacity: 0.24;
+      background: radial-gradient(circle, var(--orb-color, #38bdf8) 0%, transparent 68%);
     }
 
     /* Modern Rounded Frosted Glass Card */
@@ -155,10 +151,10 @@
     .device-card-modern {
       position: relative;
       border-radius: 20px;
-      background: linear-gradient(165deg, rgba(22, 27, 40, 0.78) 0%, rgba(11, 14, 21, 0.9) 100%);
-      backdrop-filter: blur(20px);
+      background: linear-gradient(165deg, rgba(22, 27, 40, 0.88) 0%, rgba(11, 14, 21, 0.96) 100%);
       border: 1px solid rgba(255, 255, 255, 0.085);
-      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+      will-change: transform;
       overflow: hidden;
     }
 
@@ -248,12 +244,12 @@
     }
 
     @keyframes viewFadeUp {
-      from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
-      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .view-reveal {
-      animation: viewFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: viewFadeUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Soft Pill Scrollbar */
@@ -271,8 +267,8 @@
   <div id="armoury-shell" class="armoury-window w-full h-full rounded-[24px] flex flex-col overflow-hidden">
 
     <!-- Dynamic Background Ambient Orbs -->
-    <div id="orb-primary" class="ambient-orb w-96 h-96 -top-28 -left-20" style="background: var(--accent);"></div>
-    <div id="orb-secondary" class="ambient-orb w-80 h-80 -bottom-24 -right-16" style="background: #f43f5e;"></div>
+    <div id="orb-primary" class="ambient-orb w-96 h-96 -top-28 -left-20" style="--orb-color: var(--accent);"></div>
+    <div id="orb-secondary" class="ambient-orb w-80 h-80 -bottom-24 -right-16" style="--orb-color: #f43f5e;"></div>
 
     <!-- MODERN FLOATING HEADER -->
     <header onmousedown="if(event.button===0 && !event.target.closest('button,input,a')) window.aphelioBridge?.startDrag()" ondblclick="if(!event.target.closest('button,input,a')) toggleWindowExpand()" class="relative z-10 h-14 px-5 sm:px-6 border-b border-white/[0.07] bg-black/25 flex items-center justify-between gap-3 shrink-0 cursor-grab active:cursor-grabbing">
@@ -421,7 +417,7 @@
   </div>
 
   <!-- Game Launch Overlay Modal -->
-  <div id="launch-modal" onclick="if(event.target===this) closeLaunchModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+  <div id="launch-modal" onclick="if(event.target===this) closeLaunchModal()" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="glass-card w-full max-w-md p-6 space-y-4 bg-[#0c1018]/95">
       <div class="flex items-center justify-between">
         <span class="px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono font-semibold text-rose-300">APHELIO-GAMEMODE</span>
@@ -443,7 +439,7 @@
   </div>
 
   <!-- Modern Floating Pill Toast -->
-  <div id="sys-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#10141e]/95 backdrop-blur-2xl border border-white/15 text-xs text-zinc-100 shadow-2xl"></div>
+  <div id="sys-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#10141e]/95 border border-white/15 text-xs text-zinc-100 shadow-2xl"></div>
 
   <script>
     // =========================================================================
@@ -487,7 +483,8 @@
         nvmeReadMb: 0,
         cores: [0, 0, 0, 0, 0, 0, 0, 0],
         historyCpu: Array.from({ length: 54 }, () => 0),
-        historyGpu: Array.from({ length: 54 }, () => 0)
+        historyGpu: Array.from({ length: 54 }, () => 0),
+        audioBands: Array.from({ length: 16 }, () => 0)
       },
 
       oc: {
@@ -528,7 +525,10 @@
 
       aura: {
         syncAll: true,
-        effect: 'wave',
+        effect: 'static',
+        direction: 'right',
+        kbdOn: true,
+        lightbarOn: true,
         color: '#38bdf8',
         speed: 68,
         brightness: 100
@@ -695,7 +695,7 @@
         auraDot.style.background = hex;
         auraDot.style.boxShadow = `0 0 10px ${hex}`;
       }
-      if (orb1) orb1.style.background = hex;
+      if (orb1) orb1.style.setProperty('--orb-color', hex);
     }
 
     function renderHeaderControls() {
@@ -825,6 +825,8 @@
     // 60FPS CANVAS ENGINES (REFINED MODERN ORGANIC CURVES)
     // =========================================================================
     let activeCanvasRaf = null;
+    let activeCanvasResizeObserver = null;
+    let activeCanvasResizeHandler = null;
     let radarSmooth = [0.76, 0.68, 0.64, 0.72, 0.78];
 
     function stopCanvasLoop() {
@@ -832,6 +834,37 @@
         cancelAnimationFrame(activeCanvasRaf);
         activeCanvasRaf = null;
       }
+      if (activeCanvasResizeObserver) {
+        activeCanvasResizeObserver.disconnect();
+        activeCanvasResizeObserver = null;
+      }
+      if (activeCanvasResizeHandler) {
+        window.removeEventListener('resize', activeCanvasResizeHandler);
+        activeCanvasResizeHandler = null;
+      }
+    }
+
+    function bindCanvasAutoResize(canvas) {
+      function resize() {
+        const box = canvas.parentElement || canvas;
+        const r = box.getBoundingClientRect();
+        if (r.width < 10 || r.height < 10) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tw = Math.round(r.width * dpr);
+        const th = Math.round(r.height * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw;
+          canvas.height = th;
+        }
+      }
+      resize();
+      if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+        activeCanvasResizeObserver = new ResizeObserver(() => resize());
+        activeCanvasResizeObserver.observe(canvas.parentElement);
+      }
+      activeCanvasResizeHandler = () => resize();
+      window.addEventListener('resize', activeCanvasResizeHandler);
+      return resize;
     }
 
     function startDashboardHeroCanvas() {
@@ -839,14 +872,7 @@
       const canvas = document.getElementById('hero-viz-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-
-      function resize() {
-        const r = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(240, Math.floor(r.width * dpr));
-        canvas.height = Math.max(220, Math.floor(r.height * dpr));
-      }
-      resize();
+      bindCanvasAutoResize(canvas);
 
       function frame(now) {
         if (!document.getElementById('hero-viz-canvas')) return;
@@ -876,6 +902,10 @@
       const cy = h * 0.52;
       const r = Math.min(w, h) * 0.37;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const ringW = Math.max(8 * dpr, Math.min(14 * dpr, r * 0.11));
+      const lblFont = Math.max(8.5 * dpr, Math.min(13 * dpr, r * 0.105));
+      const mainFont = Math.max(24 * dpr, Math.min(44 * dpr, r * 0.34));
+      const subFont = Math.max(9.5 * dpr, Math.min(14 * dpr, r * 0.115));
       const startAng = Math.PI * 0.76;
       const sweepTotal = Math.PI * 1.48;
       const normVal = Math.min(1, Math.max(0.06, state.live.cpuMhz / 5400));
@@ -916,7 +946,7 @@
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.96, startAng, startAng + sweepTotal);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 10 * dpr;
+      ctx.lineWidth = ringW;
       ctx.stroke();
 
       // Fluid luminous gradient arc
@@ -928,7 +958,7 @@
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.96, startAng, startAng + sweepTotal * normVal);
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 10 * dpr;
+      ctx.lineWidth = ringW;
       ctx.shadowColor = hotColor;
       ctx.shadowBlur = 18 * dpr;
       ctx.stroke();
@@ -936,26 +966,26 @@
       // Glowing dot indicator at arc tip
       const tipAng = startAng + sweepTotal * normVal;
       ctx.beginPath();
-      ctx.arc(cx + Math.cos(tipAng) * (r * 0.96), cy + Math.sin(tipAng) * (r * 0.96), 4.5 * dpr, 0, Math.PI * 2);
+      ctx.arc(cx + Math.cos(tipAng) * (r * 0.96), cy + Math.sin(tipAng) * (r * 0.96), ringW * 0.45, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = '#ffffff';
       ctx.shadowBlur = 12 * dpr;
       ctx.fill();
       ctx.restore();
 
-      // Clean Modern Readout
+      // Clean Modern Readout scaled with dial radius
       ctx.fillStyle = '#9ca3af';
-      ctx.font = `500 ${8.5 * dpr}px "Inter", sans-serif`;
+      ctx.font = `500 ${lblFont}px "Inter", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText('CPU Clock', cx, cy - 20 * dpr);
+      ctx.fillText('CPU Clock', cx, cy - r * 0.24);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = `600 ${26 * dpr}px "Inter", sans-serif`;
-      ctx.fillText(`${Math.round(state.live.cpuMhz)}`, cx, cy + 7 * dpr);
+      ctx.font = `600 ${mainFont}px "Inter", sans-serif`;
+      ctx.fillText(`${Math.round(state.live.cpuMhz)}`, cx, cy + r * 0.09);
 
       ctx.fillStyle = hotColor;
-      ctx.font = `500 ${9.5 * dpr}px "JetBrains Mono", monospace`;
-      ctx.fillText(`MHz · ${state.live.cpuUsage}%`, cx, cy + 25 * dpr);
+      ctx.font = `500 ${subFont}px "JetBrains Mono", monospace`;
+      ctx.fillText(`MHz · ${state.live.cpuUsage}%`, cx, cy + r * 0.29);
     }
 
     function drawLiveOscilloscope(ctx, w, h) {
@@ -1122,19 +1152,37 @@
       const canvas = document.getElementById('aura-stage-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-
-      function resize() {
-        const r = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(420, Math.floor(r.width * dpr));
-        canvas.height = Math.max(210, Math.floor(r.height * dpr));
-      }
-      resize();
+      bindCanvasAutoResize(canvas);
 
       const hexToRgb = hex => {
         const c = hex.replace('#', '');
         const n = parseInt(c, 16);
         return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      };
+
+      const thermalRgb = (temp) => {
+        const t = Math.max(40, Math.min(86, temp || 55));
+        const stops = [
+          [45, 56, 189, 248],
+          [58, 52, 211, 153],
+          [70, 251, 191, 36],
+          [82, 251, 113, 133]
+        ];
+        if (t <= stops[0][0]) return { r: stops[0][1], g: stops[0][2], b: stops[0][3] };
+        if (t >= stops[3][0]) return { r: stops[3][1], g: stops[3][2], b: stops[3][3] };
+        for (let i = 0; i < stops.length - 1; i++) {
+          const [t0, r0, g0, b0] = stops[i];
+          const [t1, r1, g1, b1] = stops[i + 1];
+          if (t >= t0 && t <= t1) {
+            const f = (t - t0) / (t1 - t0);
+            return {
+              r: Math.round(r0 + (r1 - r0) * f),
+              g: Math.round(g0 + (g1 - g0) * f),
+              b: Math.round(b0 + (b1 - b0) * f)
+            };
+          }
+        }
+        return { r: 56, g: 189, b: 248 };
       };
 
       function ledColor(phase, baseHex, effect, now) {
@@ -1154,9 +1202,35 @@
           const on = Math.sin(now * spd * 11) > 0 ? 1 : 0.12;
           return `rgba(${rgb.r},${rgb.g},${rgb.b},${(on * br).toFixed(2)})`;
         }
+        if (effect === 'comet') {
+          const dir = state.aura.direction === 'left' ? -1 : 1;
+          const head = (((now * spd * 0.28 * dir) % 1) + 1) % 1;
+          let dist = ((head - phase) * dir + 1) % 1;
+          if (dist < 0.08) {
+            const w = Math.round(110 * (1 - dist / 0.08));
+            return `rgba(${Math.min(255, rgb.r + w)},${Math.min(255, rgb.g + w)},${Math.min(255, rgb.b + w)},${br.toFixed(2)})`;
+          }
+          const tail = 0.12 + 0.88 * Math.exp(-5.4 * (dist - 0.08));
+          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(tail * br).toFixed(2)})`;
+        }
+        if (effect === 'stars') {
+          const bucket = Math.floor(now * spd * 1.4);
+          const seed = Math.sin((phase * 127.1 + bucket * 31.7) * 12.9898) * 43758.5453;
+          const frac = seed - Math.floor(seed);
+          const twinkle = frac > 0.84 ? Math.min(1, 0.4 + (frac - 0.84) * 4.5) : 0.14;
+          const gl = frac > 0.94 ? 95 : 0;
+          return `rgba(${Math.min(255, rgb.r + gl)},${Math.min(255, rgb.g + gl)},${Math.min(255, rgb.b + gl)},${(twinkle * br).toFixed(2)})`;
+        }
+        if (effect === 'thermal') {
+          const trgb = thermalRgb(state.live.cpuTemp);
+          return `rgba(${trgb.r},${trgb.g},${trgb.b},${br.toFixed(2)})`;
+        }
         if (effect === 'audio') {
-          const beat = 0.22 + 0.78 * Math.abs(Math.sin(now * spd * 4.5 + Math.cos(phase * 14)));
-          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(beat * br).toFixed(2)})`;
+          const bands = state.live.audioBands || [];
+          const bIdx = Math.min(15, Math.max(0, Math.floor(phase * 15.99)));
+          const amp = bands.length === 16 ? bands[bIdx] : (0.2 + 0.6 * Math.abs(Math.sin(now * spd * 4.5 + phase * 10)));
+          const level = 0.16 + 0.84 * amp;
+          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(level * br).toFixed(2)})`;
         }
         return `rgba(${rgb.r},${rgb.g},${rgb.b},${br.toFixed(2)})`;
       }
@@ -1197,14 +1271,21 @@
         const rows = 5, cols = 14, pad = 8 * dpr;
         const cw = (kw - pad * 2) / cols;
         const ch = (kh - pad * 2) / rows;
+        const bands = state.live.audioBands || [];
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const col = ledColor((c / cols) * 0.8 + (r / rows) * 0.2, colBase, efBase, now);
+            const ph = (c / cols) * 0.8 + (r / rows) * 0.2;
+            const col = ledColor(ph, colBase, efBase, now);
             const x = kx + pad + c * cw + 1.5 * dpr;
             const y = ky + pad + r * ch + 1.5 * dpr;
             ctx.beginPath();
             ctx.roundRect(x, y, cw - 3 * dpr, ch - 3 * dpr, 4 * dpr);
             ctx.fillStyle = '#0c1019';
+            if (efBase === 'audio' && bands.length === 16) {
+              const bVal = bands[Math.min(15, Math.floor((c / cols) * 16))] || 0;
+              const rowThresh = (rows - 1 - r) / rows;
+              if (bVal > rowThresh) ctx.fillStyle = col;
+            }
             ctx.fill();
             ctx.strokeStyle = col;
             ctx.lineWidth = 1.2 * dpr;
@@ -1404,41 +1485,78 @@
       pending.forEach((d, idx) => setTimeout(() => installDriverForDevice(d.id), idx * 260));
     }
 
+    function getSyncedAuraTarget() {
+      const list = state.devices.filter(d => d.auraSupported && d.synced);
+      const hasAsus = list.some(d => d.driverPkg === 'asusctl' || d.kind === 'laptop-kbd');
+      const hasOpenRgb = list.some(d => d.driverPkg !== 'asusctl' && d.kind !== 'laptop-kbd');
+      if (hasAsus && hasOpenRgb) return 'all';
+      if (hasAsus) return 'asus';
+      if (hasOpenRgb) return 'openrgb';
+      return 'none';
+    }
+
     function setDeviceColor(devId, hex) {
       const dev = state.devices.find(d => d.id === devId);
       if (!dev) return;
+      if (state.aura.brightness <= 0) state.aura.brightness = 100;
+      if (['wave', 'rainbow', 'thermal'].includes(dev.effect || '')) dev.effect = 'static';
       dev.color = hex;
+      let target = (dev.driverPkg === 'asusctl' || dev.kind === 'laptop-kbd') ? 'asus' : 'openrgb';
       if (state.aura.syncAll && dev.synced) {
+        if (['wave', 'rainbow', 'thermal'].includes(state.aura.effect)) state.aura.effect = 'static';
         state.aura.color = hex;
-        state.devices.forEach(d => { if (d.synced) d.color = hex; });
+        state.devices.forEach(d => { if (d.auraSupported && d.synced) d.color = hex; });
         applyThemeAccent(hex);
+        target = getSyncedAuraTarget();
       }
-      window.aphelioBridge?.applyAura(hex, dev.effect || state.aura.effect, state.aura.speed, state.aura.brightness);
+      window.aphelioBridge?.applyAura(hex, dev.effect || 'static', state.aura.speed, state.aura.brightness, target, state.aura.direction || 'right');
       renderWorkspace();
     }
 
     function setAuraMasterColor(hex) {
+      if (state.aura.brightness <= 0) state.aura.brightness = 100;
+      if (['wave', 'rainbow', 'thermal'].includes(state.aura.effect)) state.aura.effect = 'static';
       if (state.aura.syncAll) {
         state.aura.color = hex;
-        state.devices.forEach(d => { if (d.synced) d.color = hex; });
+        state.devices.forEach(d => { if (d.auraSupported && d.synced) d.color = hex; });
         applyThemeAccent(hex);
       } else {
         const d = state.devices.find(x => x.id === state.selectedDeviceId);
         if (d) d.color = hex;
       }
-      window.aphelioBridge?.applyAura(hex, state.aura.effect, state.aura.speed, state.aura.brightness);
+      window.aphelioBridge?.applyAura(hex, state.aura.effect, state.aura.speed, state.aura.brightness, getSyncedAuraTarget(), state.aura.direction || 'right');
       renderWorkspace();
     }
 
     function setAuraMasterEffect(ef) {
+      if (state.aura.brightness <= 0) state.aura.brightness = 100;
       if (state.aura.syncAll) {
         state.aura.effect = ef;
-        state.devices.forEach(d => { if (d.synced) d.effect = ef; });
+        state.devices.forEach(d => { if (d.auraSupported && d.synced) d.effect = ef; });
       } else {
         const d = state.devices.find(x => x.id === state.selectedDeviceId);
         if (d) d.effect = ef;
       }
-      window.aphelioBridge?.applyAura(state.aura.color, ef, state.aura.speed, state.aura.brightness);
+      window.aphelioBridge?.applyAura(state.aura.color, ef, state.aura.speed, state.aura.brightness, getSyncedAuraTarget(), state.aura.direction || 'right');
+      renderWorkspace();
+    }
+
+    function setAuraDirection(dir) {
+      state.aura.direction = dir;
+      window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness, getSyncedAuraTarget(), dir);
+      renderWorkspace();
+    }
+
+    function toggleAsusZone(zone) {
+      if (zone === 'kbd') state.aura.kbdOn = !state.aura.kbdOn;
+      else state.aura.lightbarOn = !state.aura.lightbarOn;
+      window.aphelioBridge?.setAsusZones(state.aura.kbdOn, state.aura.lightbarOn);
+      renderWorkspace();
+    }
+
+    function turnOffAuraLeds() {
+      state.aura.brightness = 0;
+      window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, 0, getSyncedAuraTarget(), state.aura.direction || 'right');
       renderWorkspace();
     }
 
@@ -1496,6 +1614,7 @@
       const setW = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = `${pct}%`; };
 
       setTxt('hud-float-temp', state.live.cpuTemp > 0 ? `${state.live.cpuTemp}°C` : '--°C');
+      setTxt('aura-thermal-temp', state.live.cpuTemp > 0 ? `${state.live.cpuTemp}°C` : '--°C');
       setTxt('val-cpu-mhz', `${Math.round(state.live.targetCpuMhz)} MHz`);
       setTxt('val-cpu-use', `${state.live.cpuUsage}%`);
       setTxt('val-cpu-use-hero', `${state.live.cpuUsage}%`);
@@ -1536,6 +1655,11 @@
         setTxt(`core-val-${idx}`, `${mhz}`);
         setW(`core-bar-${idx}`, Math.min(100, (mhz / 5350) * 100));
       });
+
+      if (state.live.cpuModel) setTxt('hdr-cpu-name', state.live.cpuModel);
+      if (state.live.gpuName) setTxt('hdr-gpu-name', state.live.gpuName);
+      if (state.live.kernelShort) setTxt('hdr-kernel-badge', state.live.kernelShort);
+      setTxt('hdr-bore-badge', state.live.isBore ? 'BORE 1000Hz' : 'Linux Aphelio');
     }
 
     // =========================================================================
@@ -1640,10 +1764,10 @@
                 </div>
 
                 <!-- 60fps Canvas + Floating Thermal Pill -->
-                <div class="relative flex-1 min-h-[215px] flex items-center justify-center">
-                  <canvas id="hero-viz-canvas" class="w-full h-full block"></canvas>
+                <div class="relative flex-1 min-h-[220px] overflow-hidden flex items-center justify-center">
+                  <canvas id="hero-viz-canvas" class="absolute inset-0 w-full h-full block"></canvas>
                   ${state.heroView === 'tachometer' ? `
-                    <div class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 px-3 py-2 rounded-2xl bg-[#0b0e16]/90 backdrop-blur-xl border border-white/15 shadow-2xl">
+                    <div class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 px-3 py-2 rounded-2xl bg-[#0b0e16]/95 border border-white/15 shadow-2xl">
                       <div class="text-[9px] text-zinc-400">Temp CPU</div>
                       <div id="hud-float-temp" class="text-base font-semibold font-mono text-white">${state.live.cpuTemp > 0 ? state.live.cpuTemp + '°C' : '--°C'}</div>
                     </div>
@@ -1846,7 +1970,7 @@
 
             <!-- FLOATING PILL OPERATING MODE DOCK -->
             <footer class="flex justify-center">
-              <div class="p-1.5 rounded-full bg-white/[0.035] border border-white/[0.085] backdrop-blur-xl grid grid-cols-5 gap-1 w-full max-w-2xl shadow-2xl">
+              <div class="p-1.5 rounded-full bg-[#0d111a]/95 border border-white/[0.085] grid grid-cols-5 gap-1 w-full max-w-2xl shadow-2xl">
                 ${['windows', 'silent', 'balanced', 'turbo', 'manual'].map(m => {
                   const p = modePresets[m];
                   const act = state.powerMode === m;
@@ -2030,26 +2154,29 @@
                   <div class="space-y-2 text-xs">
                     <div class="flex justify-between">
                       <span class="text-zinc-400">${sel.customParamLabel}</span>
-                      <span class="font-mono text-white font-medium">${sel.customParamVal} ${sel.customParamUnit}</span>
+                      <span id="insp-param-val" class="font-mono text-white font-medium">${sel.customParamVal} ${sel.customParamUnit}</span>
                     </div>
                     <input type="range"
                       min="${sel.customParamUnit === 'DPI' ? 400 : (sel.customParamUnit === 'Hz' ? 250 : 10)}"
                       max="${sel.customParamUnit === 'DPI' ? 6400 : (sel.customParamUnit === 'Hz' ? 4000 : 100)}"
                       step="${sel.customParamUnit === 'DPI' ? 200 : (sel.customParamUnit === 'Hz' ? 250 : 5)}"
                       value="${sel.customParamVal}"
-                      oninput="state.devices.find(d=>d.id==='${sel.id}').customParamVal=Number(this.value); renderWorkspace()"
+                      oninput="state.devices.find(d=>d.id==='${sel.id}').customParamVal=Number(this.value); const el=document.getElementById('insp-param-val'); if(el) el.textContent=this.value+' ${sel.customParamUnit}';"
                       onchange="window.aphelioBridge?.applyDeviceParam('${sel.id}', '${sel.kind}', Number(this.value))"
                       class="modern-slider"/>
                   </div>
 
                   <div class="space-y-2">
                     <div class="text-[11px] text-zinc-400">Color de iluminación</div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                       ${['#38bdf8', '#fb7185', '#f7f2e6', '#a855f7', '#34d399', '#fbbf24'].map(hex => `
                         <button onclick="setDeviceColor('${sel.id}', '${hex}')"
                           class="w-7 h-7 rounded-full border-2 transition ${(state.aura.syncAll && sel.synced ? state.aura.color : sel.color) === hex ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-75 hover:opacity-100'}"
                           style="background:${hex}"></button>
                       `).join('')}
+                      <label title="Color personalizado" class="w-7 h-7 rounded-full border border-white/25 bg-white/[0.06] flex items-center justify-center cursor-pointer overflow-hidden hover:border-white">
+                        <input type="color" value="${(state.aura.syncAll && sel.synced ? state.aura.color : sel.color)}" onchange="setDeviceColor('${sel.id}', this.value)" class="w-10 h-10 -m-2 cursor-pointer opacity-90"/>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -2161,23 +2288,23 @@
                   <div class="text-sm font-semibold text-white">Límites Térmicos & Relojes</div>
 
                   <div class="space-y-2">
-                    <div class="flex justify-between"><span class="text-zinc-400">CPU SPL (Sostenido)</span><span class="font-mono text-sky-300 font-medium">${state.oc.cpuSplW} W</span></div>
-                    <input type="range" min="25" max="85" value="${state.oc.cpuSplW}" oninput="state.oc.cpuSplW=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                    <div class="flex justify-between"><span class="text-zinc-400">CPU SPL (Sostenido)</span><span id="oc-spl-val" class="font-mono text-sky-300 font-medium">${state.oc.cpuSplW} W</span></div>
+                    <input type="range" min="25" max="85" value="${state.oc.cpuSplW}" oninput="state.oc.cpuSplW=Number(this.value); const el=document.getElementById('oc-spl-val'); if(el) el.textContent=this.value+' W';" class="modern-slider"/>
                   </div>
 
                   <div class="space-y-2">
-                    <div class="flex justify-between"><span class="text-zinc-400">CPU SPPT (Boost 2min)</span><span class="font-mono text-sky-300 font-medium">${state.oc.cpuSpptW} W</span></div>
-                    <input type="range" min="35" max="100" value="${state.oc.cpuSpptW}" oninput="state.oc.cpuSpptW=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                    <div class="flex justify-between"><span class="text-zinc-400">CPU SPPT (Boost 2min)</span><span id="oc-sppt-val" class="font-mono text-sky-300 font-medium">${state.oc.cpuSpptW} W</span></div>
+                    <input type="range" min="35" max="100" value="${state.oc.cpuSpptW}" oninput="state.oc.cpuSpptW=Number(this.value); const el=document.getElementById('oc-sppt-val'); if(el) el.textContent=this.value+' W';" class="modern-slider"/>
                   </div>
 
                   <div class="space-y-2">
-                    <div class="flex justify-between"><span class="text-zinc-400">GPU Core Offset</span><span class="font-mono text-rose-300 font-medium">+${state.oc.gpuCoreOffset} MHz</span></div>
-                    <input type="range" min="0" max="240" step="10" value="${state.oc.gpuCoreOffset}" oninput="state.oc.gpuCoreOffset=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                    <div class="flex justify-between"><span class="text-zinc-400">GPU Core Offset</span><span id="oc-gpucore-val" class="font-mono text-rose-300 font-medium">+${state.oc.gpuCoreOffset} MHz</span></div>
+                    <input type="range" min="0" max="240" step="10" value="${state.oc.gpuCoreOffset}" oninput="state.oc.gpuCoreOffset=Number(this.value); const el=document.getElementById('oc-gpucore-val'); if(el) el.textContent='+'+this.value+' MHz';" class="modern-slider"/>
                   </div>
 
                   <div class="space-y-2">
-                    <div class="flex justify-between"><span class="text-zinc-400">GPU VRAM Offset</span><span class="font-mono text-rose-300 font-medium">+${state.oc.gpuMemOffset} MHz</span></div>
-                    <input type="range" min="0" max="400" step="20" value="${state.oc.gpuMemOffset}" oninput="state.oc.gpuMemOffset=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                    <div class="flex justify-between"><span class="text-zinc-400">GPU VRAM Offset</span><span id="oc-gpumem-val" class="font-mono text-rose-300 font-medium">+${state.oc.gpuMemOffset} MHz</span></div>
+                    <input type="range" min="0" max="400" step="20" value="${state.oc.gpuMemOffset}" oninput="state.oc.gpuMemOffset=Number(this.value); const el=document.getElementById('oc-gpumem-val'); if(el) el.textContent='+'+this.value+' MHz';" class="modern-slider"/>
                   </div>
                 </div>
 
@@ -2196,49 +2323,67 @@
       // VIEW 4: AURA SYNC STUDIO
       // -----------------------------------------------------------------------
       if (state.tab === 'aura') {
-        const syncedList = state.devices.filter(d => d.synced);
+        const rgbDevices = state.devices.filter(d => d.auraSupported);
+        const syncedList = rgbDevices.filter(d => d.synced);
         root.innerHTML = `
           <div class="view-reveal space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-lg font-semibold text-white">Aura Sync Studio</h2>
-                <p class="text-xs text-zinc-400">${syncedList.length} de ${state.devices.length} dispositivos sincronizados en vivo</p>
+                <p class="text-xs text-zinc-400">${syncedList.length} de ${rgbDevices.length} dispositivos RGB sincronizados en vivo</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="turnOffAuraLeds()" class="px-3.5 py-2 rounded-full border border-rose-400/30 bg-rose-400/10 hover:bg-rose-400/20 text-xs text-rose-200 transition">
+                  Apagar LEDs
+                </button>
                 <button onclick="switchTab('devices')" class="px-4 py-2 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/10 text-xs text-zinc-200 transition">
                   Gestionar Dispositivos
                 </button>
-                <button onclick="applyThemeAccent(state.aura.color); showToast('Aura Sync sincronizado con Aphelio Shell')"
+                <button onclick="applyThemeAccent(state.aura.color); window.aphelioBridge?.syncShellColor(state.aura.color); if(!window.aphelioBridge) showToast('Aura Sync sincronizado con Aphelio Shell')"
                   class="px-4 py-2 rounded-full bg-[#f7f2e6] hover:bg-white text-zinc-950 text-xs font-semibold transition">
                   Sincronizar Shell
                 </button>
               </div>
             </div>
 
-            <!-- Rounded Device Toggle Pills -->
-            <div class="flex flex-wrap items-center gap-2">
-              ${state.devices.map(d => `
-                <button onclick="d_toggleSync('${d.id}')"
-                  class="px-3.5 py-1.5 rounded-full border text-xs flex items-center gap-2 transition ${
-                    d.synced
-                      ? 'bg-sky-400/15 border-sky-400/40 text-white'
-                      : 'bg-white/[0.025] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
-                  }">
-                  <span class="w-2 h-2 rounded-full" style="background:${d.synced ? state.aura.color : '#52525b'}"></span>
-                  <span>${d.name}</span>
-                  <span class="font-mono text-[9.5px] ${d.status === 'installed' ? 'text-emerald-400' : 'text-amber-300'}">${d.status === 'installed' ? 'OK' : 'DRV'}</span>
+            <!-- Rounded Device Toggle Pills & ASUS Laptop Zones -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                ${rgbDevices.map(d => `
+                  <button onclick="d_toggleSync('${d.id}')"
+                    class="px-3.5 py-1.5 rounded-full border text-xs flex items-center gap-2 transition ${
+                      d.synced
+                        ? 'bg-sky-400/15 border-sky-400/40 text-white'
+                        : 'bg-white/[0.025] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
+                    }">
+                    <span class="w-2 h-2 rounded-full" style="background:${d.synced ? state.aura.color : '#52525b'}"></span>
+                    <span>${d.name}</span>
+                    <span class="font-mono text-[9.5px] ${d.status === 'installed' ? 'text-emerald-400' : 'text-amber-300'}">${d.status === 'installed' ? 'OK' : 'DRV'}</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="flex items-center gap-1.5 rounded-full bg-white/[0.03] border border-white/[0.08] p-1 text-[11px]">
+                <span class="text-[10px] text-zinc-500 px-2">Zonas Portátil</span>
+                <button onclick="toggleAsusZone('kbd')"
+                  class="px-3 py-1 rounded-full transition ${state.aura.kbdOn ? 'bg-sky-400/20 text-sky-200 border border-sky-400/35 font-medium' : 'text-zinc-500 hover:text-white'}">
+                  Teclado ${state.aura.kbdOn ? 'ON' : 'OFF'}
                 </button>
-              `).join('')}
+                <button onclick="toggleAsusZone('lightbar')"
+                  class="px-3 py-1 rounded-full transition ${state.aura.lightbarOn ? 'bg-sky-400/20 text-sky-200 border border-sky-400/35 font-medium' : 'text-zinc-500 hover:text-white'}">
+                  Barra Base ${state.aura.lightbarOn ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               <div class="lg:col-span-7 glass-card p-5 flex flex-col justify-between gap-3">
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-zinc-200 font-medium">Vista Previa RGB (60 FPS)</span>
-                  <span class="font-mono text-sky-300 text-[11px] capitalize">${state.aura.effect} · ${state.aura.brightness}%</span>
+                  <span id="aura-stage-meta" class="font-mono text-sky-300 text-[11px] capitalize">${state.aura.effect} · ${state.aura.brightness}%</span>
                 </div>
-                <div class="h-52 rounded-2xl bg-black/50 border border-white/[0.07] overflow-hidden">
-                  <canvas id="aura-stage-canvas" class="w-full h-full block"></canvas>
+                <div class="relative flex-1 min-h-[225px] rounded-2xl bg-black/50 border border-white/[0.07] overflow-hidden">
+                  <canvas id="aura-stage-canvas" class="absolute inset-0 w-full h-full block"></canvas>
                 </div>
               </div>
 
@@ -2249,40 +2394,82 @@
                     ${[
                       { id: 'static', l: 'Estático' },
                       { id: 'breathing', l: 'Pulso' },
-                      { id: 'wave', l: 'Onda' },
+                      { id: 'wave', l: 'Ciclo RGB' },
                       { id: 'rainbow', l: 'Arcoíris' },
                       { id: 'strobe', l: 'Destello' },
-                      { id: 'audio', l: 'Música' }
+                      { id: 'comet', l: 'Cometa' },
+                      { id: 'audio', l: 'Audio Live' },
+                      { id: 'stars', l: 'Estrellas' },
+                      { id: 'thermal', l: 'Térmico CPU' }
                     ].map(e => `
                       <button onclick="setAuraMasterEffect('${e.id}')"
-                        class="py-2.5 px-2 rounded-2xl border transition ${
+                        class="py-2 px-2 rounded-2xl border transition ${
                           state.aura.effect === e.id
                             ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold'
                             : 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:border-white/20'
                         }">${e.l}</button>
                     `).join('')}
                   </div>
+                  ${state.aura.effect === 'rainbow' ? `
+                    <div class="grid grid-cols-4 gap-1.5 pt-1 text-[10.5px]">
+                      ${[
+                        { id: 'right', l: 'Derecha' },
+                        { id: 'left', l: 'Izquierda' },
+                        { id: 'up', l: 'Arriba' },
+                        { id: 'down', l: 'Abajo' }
+                      ].map(dir => `
+                        <button onclick="setAuraDirection('${dir.id}')"
+                          class="py-1 rounded-full border transition ${(state.aura.direction || 'right') === dir.id ? 'bg-sky-400/20 border-sky-400/45 text-white font-medium' : 'border-white/10 text-zinc-400 hover:text-white'}">${dir.l}</button>
+                      `).join('')}
+                    </div>
+                  ` : state.aura.effect === 'comet' ? `
+                    <div class="grid grid-cols-2 gap-1.5 pt-1 text-[10.5px]">
+                      ${[
+                        { id: 'right', l: 'Cometa → Derecha' },
+                        { id: 'left', l: 'Cometa ← Izquierda' }
+                      ].map(dir => `
+                        <button onclick="setAuraDirection('${dir.id}')"
+                          class="py-1 rounded-full border transition ${(state.aura.direction || 'right') === dir.id ? 'bg-sky-400/20 border-sky-400/45 text-white font-medium' : 'border-white/10 text-zinc-400 hover:text-white'}">${dir.l}</button>
+                      `).join('')}
+                    </div>
+                  ` : state.aura.effect === 'audio' ? `
+                    <div class="px-3 py-1.5 rounded-full bg-sky-400/10 border border-sky-400/25 text-[10.5px] font-mono text-sky-200 flex items-center justify-between">
+                      <span>PipeWire · Espectro en vivo</span>
+                      <span class="text-emerald-300">16 bandas</span>
+                    </div>
+                  ` : state.aura.effect === 'thermal' ? `
+                    <div class="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-[10.5px] font-mono text-zinc-300 flex items-center justify-between gap-2">
+                      <span class="truncate">&lt;45 Cyan · 58 Verde · 70 Ámbar · &gt;80 Rojo</span>
+                      <span id="aura-thermal-temp" class="text-amber-300 font-semibold shrink-0">${state.live.cpuTemp > 0 ? state.live.cpuTemp + '°C' : '--°C'}</span>
+                    </div>
+                  ` : ''}
                 </div>
 
                 <div class="space-y-2">
-                  <div class="text-xs text-zinc-400">Paleta de color</div>
-                  <div class="flex items-center gap-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs text-zinc-400">Paleta de color</span>
+                    <span class="font-mono text-[10px] text-zinc-400 uppercase">${state.aura.color}</span>
+                  </div>
+                  <div class="flex items-center gap-2.5 flex-wrap">
                     ${['#38bdf8', '#fb7185', '#f7f2e6', '#a855f7', '#34d399', '#fbbf24'].map(hex => `
                       <button onclick="setAuraMasterColor('${hex}')"
                         class="w-7 h-7 rounded-full border-2 transition ${state.aura.color === hex ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-75 hover:opacity-100'}"
                         style="background:${hex}"></button>
                     `).join('')}
+                    <label title="Selector RGB personalizado" class="w-7 h-7 rounded-full border border-white/25 bg-white/[0.06] flex items-center justify-center cursor-pointer overflow-hidden hover:border-white">
+                      <input type="color" value="${state.aura.color}" onchange="setAuraMasterColor(this.value)" class="w-10 h-10 -m-2 cursor-pointer opacity-90"/>
+                    </label>
                   </div>
                 </div>
 
                 <div class="space-y-3 text-xs">
                   <div>
-                    <div class="flex justify-between text-zinc-400 mb-1.5"><span>Velocidad</span><span class="font-mono text-white">${state.aura.speed}%</span></div>
-                    <input type="range" min="10" max="100" value="${state.aura.speed}" oninput="state.aura.speed=Number(this.value)" onchange="window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness)" class="modern-slider"/>
+                    <div class="flex justify-between text-zinc-400 mb-1.5"><span>Velocidad</span><span id="aura-speed-val" class="font-mono text-white">${state.aura.speed}%</span></div>
+                    <input type="range" min="10" max="100" value="${state.aura.speed}" oninput="state.aura.speed=Number(this.value); const el=document.getElementById('aura-speed-val'); if(el) el.textContent=this.value+'%';" onchange="window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness, getSyncedAuraTarget(), state.aura.direction || 'right')" class="modern-slider"/>
                   </div>
                   <div>
-                    <div class="flex justify-between text-zinc-400 mb-1.5"><span>Brillo LED</span><span class="font-mono text-white">${state.aura.brightness}%</span></div>
-                    <input type="range" min="10" max="100" value="${state.aura.brightness}" oninput="state.aura.brightness=Number(this.value)" onchange="window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness)" class="modern-slider"/>
+                    <div class="flex justify-between text-zinc-400 mb-1.5"><span>Brillo LED</span><span id="aura-bright-val" class="font-mono text-white">${state.aura.brightness}%</span></div>
+                    <input type="range" min="0" max="100" value="${state.aura.brightness}" oninput="state.aura.brightness=Number(this.value); const el=document.getElementById('aura-bright-val'); if(el) el.textContent=this.value+'%'; const m=document.getElementById('aura-stage-meta'); if(m) m.textContent=state.aura.effect+' · '+this.value+'%';" onchange="window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness, getSyncedAuraTarget(), state.aura.direction || 'right')" class="modern-slider"/>
                   </div>
                 </div>
               </div>
@@ -2314,13 +2501,13 @@
                 <h2 class="text-lg font-semibold text-white">GameVisual HDR</h2>
                 <p class="text-xs text-zinc-400">Calibración ICC / Shader GPU en tiempo real para pantalla Wayland 144Hz</p>
               </div>
-              <span class="px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] font-mono text-xs text-sky-300">${state.visualMode} · ${state.visualTempK}K</span>
+              <span id="vis-header-badge" class="px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] font-mono text-xs text-sky-300">${state.visualMode} · ${state.visualTempK}K</span>
             </div>
 
             <div class="glass-card p-3">
-              <div class="h-56 rounded-2xl relative overflow-hidden flex items-end p-5 transition-all duration-300"
+              <div id="vis-preview-box" class="h-56 rounded-2xl relative overflow-hidden flex items-end p-5 transition-all duration-150"
                 style="filter: ${filters[state.visualMode]} contrast(${state.visualContrast}%); background: linear-gradient(125deg, #070b14 0%, #0284c7 38%, #e11d48 74%, #f59e0b 100%);">
-                <div class="bg-black/65 backdrop-blur-xl px-4 py-3 rounded-2xl border border-white/15">
+                <div class="bg-[#080a10]/90 px-4 py-3 rounded-2xl border border-white/15">
                   <div class="text-sm font-semibold text-white">Perfil activo: ${state.visualMode}</div>
                   <div class="text-[11px] text-zinc-300">Panel IPS 144Hz · Overdrive 3ms · 100% DCI-P3</div>
                 </div>
@@ -2329,19 +2516,19 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
               ${Object.keys(filters).map(m => `
-                <button onclick="state.visualMode='${m}'; renderWorkspace(); showToast('GameVisual: ${m}')"
+                <button onclick="state.visualMode='${m}'; renderWorkspace(); window.aphelioBridge?.applyGameVisual('${m}', state.visualTempK, state.visualContrast); if(!window.aphelioBridge) showToast('GameVisual: ${m}')"
                   class="py-3 rounded-2xl border text-center transition ${state.visualMode === m ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold' : 'glass-card glass-card-hover text-zinc-300'}">${m}</button>
               `).join('')}
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div class="glass-card p-5 space-y-2.5">
-                <div class="flex justify-between"><span class="text-zinc-400">Temperatura de color</span><span class="font-mono text-white font-medium">${state.visualTempK} K</span></div>
-                <input type="range" min="4500" max="8000" step="100" value="${state.visualTempK}" oninput="state.visualTempK=Number(this.value); renderWorkspace()" onchange="window.aphelioBridge?.applyGameVisual(state.visualMode, state.visualTempK, state.visualContrast)" class="modern-slider"/>
+                <div class="flex justify-between"><span class="text-zinc-400">Temperatura de color</span><span id="vis-temp-val" class="font-mono text-white font-medium">${state.visualTempK} K</span></div>
+                <input type="range" min="4500" max="8000" step="100" value="${state.visualTempK}" oninput="state.visualTempK=Number(this.value); const el=document.getElementById('vis-temp-val'); if(el) el.textContent=this.value+' K'; const hb=document.getElementById('vis-header-badge'); if(hb) hb.textContent=state.visualMode+' · '+this.value+'K';" onchange="window.aphelioBridge?.applyGameVisual(state.visualMode, state.visualTempK, state.visualContrast)" class="modern-slider"/>
               </div>
               <div class="glass-card p-5 space-y-2.5">
-                <div class="flex justify-between"><span class="text-zinc-400">Contraste dinámico</span><span class="font-mono text-white font-medium">${state.visualContrast}%</span></div>
-                <input type="range" min="80" max="130" value="${state.visualContrast}" oninput="state.visualContrast=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                <div class="flex justify-between"><span class="text-zinc-400">Contraste dinámico</span><span id="vis-contrast-val" class="font-mono text-white font-medium">${state.visualContrast}%</span></div>
+                <input type="range" min="80" max="130" value="${state.visualContrast}" oninput="state.visualContrast=Number(this.value); const el=document.getElementById('vis-contrast-val'); if(el) el.textContent=this.value+'%'; const pb=document.getElementById('vis-preview-box'); if(pb) pb.style.filter='${filters[state.visualMode]} contrast('+this.value+'%)';" class="modern-slider"/>
               </div>
             </div>
           </div>
@@ -2597,7 +2784,6 @@
       state.live.historyGpu.push(state.live.gpuUsage);
       if (state.live.historyGpu.length > 54) state.live.historyGpu.shift();
 
-      renderHeaderControls();
       updateTelemetryDOM();
     }
 
@@ -2611,6 +2797,13 @@
 
         bridge.telemetryJson.connect((raw) => {
           try { applyNativeTelemetry(JSON.parse(raw)); } catch (e) {}
+        });
+
+        bridge.audioBandsJson.connect((raw) => {
+          try {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length === 16) state.live.audioBands = arr;
+          } catch (e) {}
         });
 
         bridge.devicesJson.connect((raw) => {

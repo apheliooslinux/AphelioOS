@@ -13,12 +13,11 @@ from dataclasses import dataclass, asdict
 DRIVER_TABLE: list[dict] = [
     {"match": ("asus", "rog", "tuf"), "kind": "laptop-kbd", "pkg": "asusctl"},
     {"match": ("logitech", "razer", "steelseries", "corsair", "glorious", "pulsar", "g502", "deathadder", "mouse", "tablet"), "kind": "mouse", "pkg": "libratbag"},
-    {"match": ("qmk", "via", "keychron", "wooting", "ducky", "epomaker", "keyboard", "teclado", "at translated"), "kind": "ext-kbd", "pkg": "qmk-udev-rules"},
-    {"match": ("hyperx", "cloud", "arctis", "headset", "dac", "fiio", "audio", "sennheiser", "pipewire", "hda"), "kind": "headset", "pkg": "headsetcontrol"},
+    {"match": ("qmk", "via", "keychron", "wooting", "ducky", "epomaker"), "kind": "ext-kbd", "pkg": "qmk-udev-rules"},
+    {"match": ("keyboard", "teclado", "lenovo", "calliope", "at translated"), "kind": "ext-kbd", "pkg": "usbhid"},
+    {"match": ("hyperx", "cloud", "arctis", "headset", "dac", "fiio", "audio", "sennheiser"), "kind": "headset", "pkg": "headsetcontrol"},
     {"match": ("dualsense", "dualshock", "xbox", "8bitdo", "gamepad", "controller", "joystick"), "kind": "gamepad", "pkg": "dualsensectl"},
     {"match": ("openrgb", "argb", "aura", "led", "mystic", "rgb"), "kind": "strip", "pkg": "openrgb"},
-    {"match": ("smbus", "i2c", "dram", "spd", "ddr"), "kind": "ram", "pkg": "i2c-tools"},
-    {"match": ("nvidia",), "kind": "gpu", "pkg": "nvidia-open-dkms"},
 ]
 
 PARAM_BY_KIND = {
@@ -62,7 +61,7 @@ class DeviceCard:
 
 
 class DevicesManager:
-    """Scans real Linux hardware buses with strict timeouts and zero fake devices."""
+    """Scans real physical Linux peripherals cleanly with zero duplicates or VM clutter."""
 
     def __init__(self) -> None:
         self._installed_cache: set[str] = set()
@@ -77,7 +76,7 @@ class DevicesManager:
             self._installed_cache = set()
 
     def _is_pkg_installed(self, pkg: str) -> bool:
-        if not pkg:
+        if not pkg or pkg in ("usbhid", "acpi", "libinput", "pipewire"):
             return True
         if pkg in self._installed_cache:
             return True
@@ -147,14 +146,42 @@ class DevicesManager:
         devices: list[dict] = []
         seen_names: set[str] = set()
 
-        # 1. Host Chassis / Motherboard (DMI + /sys/class/leds)
-        product = "Placa Base / Chasis Linux"
+        # 1. Inspect lsusb first so we know if ASUS N-KEY (0b05:19b6) is present & collect real USB peripherals
+        usb_entries: list[tuple[str, str, str, str]] = []
+        has_asus_nkey = False
+        asus_nkey_id = ""
+        internal_usb_skip = (
+            "root hub", "linux foundation", "hub", "foxconn", "hon hai", "mediatek",
+            "realtek", "broadcom", "qualcomm", "bluetooth", "wireless_device",
+            "camera", "webcam", "integrated rate matching", "card reader",
+        )
+        if shutil.which("lsusb"):
+            out = self._run_quick(["lsusb"])
+            for line in out.splitlines():
+                low_line = line.lower()
+                if any(s in low_line for s in internal_usb_skip):
+                    continue
+                m = re.search(r"Bus\s+(\d+)\s+Device\s+(\d+):\s+ID\s+([0-9a-fA-F:]+)\s+(.*)", line)
+                if not m:
+                    continue
+                bus_n, dev_n, usbid, name = m.groups()
+                name = name.strip()
+                if not name:
+                    continue
+                if usbid.lower() == "0b05:19b6" or "n-key" in name.lower():
+                    has_asus_nkey = True
+                    asus_nkey_id = usbid
+                    continue  # Merge into single laptop host card below
+                usb_entries.append((bus_n, dev_n, usbid, name))
+
+        # 2. Host Chassis / Laptop Keyboard + Underglow Bar
+        product = "Portátil / Equipo Linux"
         vendor = "DMI / ACPI"
         for dmi in ("/sys/class/dmi/id/product_name", "/sys/class/dmi/id/board_name"):
             try:
                 val = open(dmi, encoding="utf-8", errors="ignore").read().strip()
                 if val and val.lower() not in ("to be filled by o.e.m.",):
-                    product = val[:44]
+                    product = val.split("_")[0][:36]
                     break
             except OSError:
                 pass
@@ -166,151 +193,113 @@ class DevicesManager:
             pass
 
         leds = sorted(glob.glob("/sys/class/leds/*kbd*") + glob.glob("/sys/class/leds/*rgb*"))
-        has_asus = "asus" in product.lower() or os.path.exists("/sys/devices/platform/asus-nb-wmi")
+        has_asus = has_asus_nkey or "asus" in product.lower() or "rog" in product.lower() or os.path.exists("/sys/devices/platform/asus-nb-wmi")
         host_pkg = "asusctl" if has_asus else "acpi"
+        host_name = f"{product} · Teclado & Barra LED" if (has_asus or leds) else product
         devices.append(
             self._make_card(
                 dev_id="dev-host-chassis",
                 kind="laptop-kbd",
-                name=product,
-                brand=f"{vendor} · Sistema",
-                connection="ACPI / DMI · Interno",
+                name=host_name[:46],
+                brand=f"{vendor} · Integrado",
+                connection="ACPI WMI · Aura ROG" if has_asus else "ACPI / DMI",
                 bus_path=leds[0] if leds else "/sys/class/dmi/id",
-                usb_id="DMI:HOST",
-                zones=f"{len(leds)} zonas LED" if leds else "Chasis principal",
+                usb_id=asus_nkey_id if asus_nkey_id else "DMI:HOST",
+                zones="Teclado RGB + Barra LED Base" if has_asus else (f"{len(leds)} zonas LED" if leds else "Chasis principal"),
                 battery=None,
-                firmware="ACPI",
+                firmware="asusd" if has_asus else "ACPI",
                 driver_pkg=host_pkg,
-                installed=True if not has_asus else self._is_pkg_installed("asusctl"),
+                installed=self._is_pkg_installed(host_pkg),
                 accent=accent_color,
                 aura_supported=bool(leds) or has_asus,
             )
         )
-        seen_names.add(product.lower())
+        seen_names.add(host_name.lower())
 
-        # 2. Real PCI GPU (lspci -k)
-        if shutil.which("lspci"):
-            lspci_out = self._run_quick(["lspci", "-k"])
-            lines = lspci_out.splitlines()
-            for i, line in enumerate(lines):
-                if any(k in line for k in ("VGA compatible controller", "3D controller", "Display controller")):
-                    slot = line.split()[0]
-                    desc = re.sub(r"\[.*?\]", "", line.split(":", 2)[-1]).strip()
-                    drv = "kernel-drm"
-                    for sub in lines[i + 1 : i + 4]:
-                        if "Kernel driver in use:" in sub:
-                            drv = sub.split(":", 1)[1].strip()
-                            break
-                    is_nv = "nvidia" in desc.lower()
-                    pkg = "nvidia-open-dkms" if is_nv else drv
-                    inst = self._is_pkg_installed("nvidia-open-dkms") if is_nv else (drv != "kernel-drm")
-                    devices.append(
-                        self._make_card(
-                            dev_id=f"pci-gpu-{slot}",
-                            kind="gpu",
-                            name=desc[:46],
-                            brand=f"PCIe {slot} · {drv}",
-                            connection=f"PCIe · {drv}",
-                            bus_path="/sys/class/drm/card0",
-                            usb_id=f"PCI:{slot}",
-                            zones="Mesa / DRM / Wayland",
-                            battery=None,
-                            firmware=drv,
-                            driver_pkg=pkg,
-                            installed=inst,
-                            accent=accent_color,
-                        )
-                    )
-                    seen_names.add(desc.lower())
-                    break
-
-        # 3. Real USB Devices (lsusb)
+        # 3. Real USB Peripherals from lsusb (non-internal, non-N-KEY)
         hidraws = sorted(glob.glob("/dev/hidraw*"))
-        if shutil.which("lsusb"):
-            out = self._run_quick(["lsusb"])
-            for idx, line in enumerate(out.splitlines()):
-                if "root hub" in line.lower() or "linux foundation" in line.lower():
-                    continue
-                m = re.search(r"Bus\s+(\d+)\s+Device\s+(\d+):\s+ID\s+([0-9a-fA-F:]+)\s+(.*)", line)
-                if not m:
-                    continue
-                bus_n, dev_n, usbid, name = m.groups()
-                name = name.strip()
-                if not name or "hub" in name.lower():
-                    continue
-                if name.lower() in seen_names:
-                    continue
-                kind, pkg = self._classify(name)
-                seen_names.add(name.lower())
-                bpath = hidraws[idx % len(hidraws)] if hidraws else f"/dev/bus/usb/{bus_n}/{dev_n}"
-                is_qemu_hid = "qemu" in name.lower()
-                is_rgb_usb = not is_qemu_hid and any(
-                    tok in name.lower()
-                    for tok in ("asus", "rog", "tuf", "logitech", "razer", "steelseries", "corsair", "glorious", "qmk", "keychron", "wooting", "rgb", "aura", "n-key")
-                )
-                devices.append(
-                    self._make_card(
-                        dev_id=f"usb-{usbid}-{idx}",
-                        kind=kind,
-                        name=name[:46],
-                        brand=f"USB {bus_n}:{dev_n}",
-                        connection=f"USB HID · {usbid}",
-                        bus_path=bpath,
-                        usb_id=usbid,
-                        zones="RGB / HID" if is_rgb_usb else "usbhid / hidraw",
-                        battery=None,
-                        firmware="usbhid",
-                        driver_pkg="usbhid" if is_qemu_hid else pkg,
-                        installed=True if is_qemu_hid else self._is_pkg_installed(pkg),
-                        accent=accent_color,
-                        aura_supported=is_rgb_usb,
-                    )
-                )
-
-        # 4. Real Input Devices (/sys/class/input/event*) if not already covered
-        for ev in sorted(glob.glob("/sys/class/input/event*"))[:10]:
-            npath = os.path.join(ev, "device", "name")
-            try:
-                ename = open(npath, encoding="utf-8", errors="ignore").read().strip()
-            except OSError:
+        found_usb_kbd_or_mouse = False
+        for idx, (bus_n, dev_n, usbid, name) in enumerate(usb_entries):
+            if name.lower() in seen_names:
                 continue
-            low = ename.lower()
-            if not ename or any(skip in low for skip in ("power button", "sleep button", "pc speaker", "video bus", "lid switch")):
-                continue
-            if not any(k in low for k in ("keyboard", "mouse", "touchpad", "trackpad", "tablet", "razer", "logitech", "at translated", "ps/2")):
-                continue
-            if ename.lower() in seen_names:
-                continue
-            seen_names.add(ename.lower())
-            is_kbd = "keyboard" in low or "at translated" in low
-            kind = "ext-kbd" if is_kbd else "mouse"
-            ev_name = os.path.basename(ev)
+            kind, pkg = self._classify(name)
+            if kind in ("mouse", "ext-kbd"):
+                found_usb_kbd_or_mouse = True
+            seen_names.add(name.lower())
+            bpath = hidraws[idx % len(hidraws)] if hidraws else f"/dev/bus/usb/{bus_n}/{dev_n}"
+            is_qemu_hid = "qemu" in name.lower()
+            is_rgb_usb = not is_qemu_hid and any(
+                tok in name.lower()
+                for tok in ("asus", "rog", "tuf", "logitech", "razer", "steelseries", "corsair", "glorious", "qmk", "keychron", "wooting", "rgb", "aura")
+            )
             devices.append(
                 self._make_card(
-                    dev_id=f"input-{ev_name}",
+                    dev_id=f"usb-{usbid}-{idx}",
                     kind=kind,
-                    name=ename[:46],
-                    brand="Linux evdev / libinput",
-                    connection=f"Input · /dev/input/{ev_name}",
-                    bus_path=f"/dev/input/{ev_name}",
-                    usb_id="EVDEV",
-                    zones="libinput",
+                    name=name[:46],
+                    brand=f"USB {bus_n}:{dev_n}",
+                    connection=f"USB HID · {usbid}",
+                    bus_path=bpath,
+                    usb_id=usbid,
+                    zones="RGB / HID" if is_rgb_usb else "USB HID",
                     battery=None,
-                    firmware="evdev",
-                    driver_pkg="libinput",
-                    installed=True,
+                    firmware="usbhid",
+                    driver_pkg="usbhid" if is_qemu_hid else pkg,
+                    installed=True if is_qemu_hid else self._is_pkg_installed(pkg),
                     accent=accent_color,
+                    aura_supported=is_rgb_usb,
                 )
             )
 
-        # 5. Real PipeWire Audio Sinks (pactl)
+        # 4. Evdev input fallback ONLY when no USB keyboard/mouse was found (e.g. inside QEMU VM)
+        if not found_usb_kbd_or_mouse:
+            for ev in sorted(glob.glob("/sys/class/input/event*"))[:10]:
+                npath = os.path.join(ev, "device", "name")
+                try:
+                    ename = open(npath, encoding="utf-8", errors="ignore").read().strip()
+                except OSError:
+                    continue
+                low = ename.lower()
+                if not ename or any(
+                    skip in low
+                    for skip in ("power button", "sleep button", "pc speaker", "video bus", "lid switch", "consumer control", "system control", "touchpad", "trackpad")
+                ):
+                    continue
+                if not any(k in low for k in ("keyboard", "mouse", "tablet", "at translated", "ps/2")):
+                    continue
+                if ename.lower() in seen_names:
+                    continue
+                seen_names.add(ename.lower())
+                is_kbd = "keyboard" in low or "at translated" in low
+                kind = "ext-kbd" if is_kbd else "mouse"
+                ev_name = os.path.basename(ev)
+                devices.append(
+                    self._make_card(
+                        dev_id=f"input-{ev_name}",
+                        kind=kind,
+                        name=ename[:46],
+                        brand="Linux evdev / libinput",
+                        connection=f"Input · /dev/input/{ev_name}",
+                        bus_path=f"/dev/input/{ev_name}",
+                        usb_id="EVDEV",
+                        zones="libinput",
+                        battery=None,
+                        firmware="evdev",
+                        driver_pkg="libinput",
+                        installed=True,
+                        accent=accent_color,
+                    )
+                )
+
+        # 5. PipeWire Audio Outputs — ONLY external USB DACs or Bluetooth headsets (skip onboard PCI audio)
         if shutil.which("pactl"):
             pw = self._run_quick(["pactl", "list", "short", "sinks"])
             for idx, line in enumerate(pw.splitlines()):
                 cols = line.split("\t")
                 if len(cols) >= 2:
                     sname = cols[1].strip()
-                    if "dummy" in sname.lower() or "null" in sname.lower():
+                    low_s = sname.lower()
+                    if "usb" not in low_s and "bluez" not in low_s:
                         continue
                     pretty = "Audio · " + sname.split(".")[-1].replace("-", " ").replace("_", " ").title()
                     if pretty.lower() not in seen_names:
@@ -320,53 +309,34 @@ class DevicesManager:
                                 dev_id=f"pw-sink-{idx}",
                                 kind="headset",
                                 name=pretty[:46],
-                                brand="PipeWire · Baja Latencia",
-                                connection="PipeWire · Audio",
+                                brand="PipeWire USB/BT",
+                                connection="PipeWire · Audio Externo",
                                 bus_path=f"pipewire:{sname[:28]}",
-                                usb_id="PW:SINK",
-                                zones="DAC / Salida",
+                                usb_id="PW:EXT",
+                                zones="DAC / Auriculares",
                                 battery=None,
                                 firmware="PipeWire",
-                                driver_pkg="pipewire",
+                                driver_pkg="headsetcontrol",
                                 installed=True,
                                 accent=accent_color,
                             )
                         )
-                        break
 
-        # 6. Real I2C / SMBus (/dev/i2c-*)
-        i2c_nodes = sorted(glob.glob("/dev/i2c-*"))
-        if i2c_nodes:
-            devices.append(
-                self._make_card(
-                    dev_id="dev-ram-i2c",
-                    kind="ram",
-                    name=f"Bus SMBus / I2C ({len(i2c_nodes)} canales)",
-                    brand="I2C / SMBus Kernel",
-                    connection=f"I2C Bus · {i2c_nodes[0]}",
-                    bus_path=i2c_nodes[0],
-                    usb_id="SMBus:I2C",
-                    zones="Sensores / RAM RGB",
-                    battery=None,
-                    firmware="i2c-dev",
-                    driver_pkg="i2c-tools",
-                    installed=self._is_pkg_installed("i2c-tools"),
-                    accent=accent_color,
-                )
-            )
-
-        # 7. Real Gamepads (/dev/input/js*)
+        # 6. Real Gamepads (/dev/input/js* — skip keyboard Consumer Control fake joysticks)
         for js in sorted(glob.glob("/dev/input/js*"))[:4]:
             base = os.path.basename(js)
-            js_name = f"Gamepad {base}"
+            js_name = ""
             try:
                 npath = f"/sys/class/input/{base}/device/name"
                 if os.path.exists(npath):
-                    js_name = open(npath, encoding="utf-8", errors="ignore").read().strip() or js_name
+                    js_name = open(npath, encoding="utf-8", errors="ignore").read().strip()
             except OSError:
                 pass
-            if js_name.lower() not in seen_names:
-                seen_names.add(js_name.lower())
+            low_js = js_name.lower()
+            if not js_name or any(s in low_js for s in ("keyboard", "consumer control", "system control", "mouse", "touchpad", "chicony")):
+                continue
+            if low_js not in seen_names:
+                seen_names.add(low_js)
                 devices.append(
                     self._make_card(
                         dev_id=f"gamepad-{base}",
@@ -376,7 +346,7 @@ class DevicesManager:
                         connection=f"Gamepad · /dev/input/{base}",
                         bus_path=f"/dev/input/{base}",
                         usb_id="INPUT:JS",
-                        zones="Controlador",
+                        zones="Vibración + Control",
                         battery=None,
                         firmware="joydev",
                         driver_pkg="dualsensectl",
@@ -385,7 +355,7 @@ class DevicesManager:
                     )
                 )
 
-        # 8. Real Bluetooth Connected Devices
+        # 7. Real Bluetooth Connected Devices
         if shutil.which("bluetoothctl"):
             bt = self._run_quick(["bluetoothctl", "devices", "Connected"])
             for line in bt.splitlines():
