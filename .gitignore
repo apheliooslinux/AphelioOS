@@ -1,8 +1,8 @@
 # ISOs, VM disks & build workdirs (never push binaries >100MB to Git)
-out/
-work/
-vm/
-repo/
+/out/
+/work/
+/vm/
+/repo/
 kernel/*/src/
 kernel/*/pkg/
 kernel/*/*.tar.*

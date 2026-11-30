@@ -20,6 +20,9 @@ PKGDEST="$OTA_DIR" makepkg -f --noconfirm --clean
 shopt -s nullglob
 pkgs=("$OTA_DIR"/aphelio-core-*.pkg.tar.*)
 repo-add "$OTA_DIR/aphelio.db.tar.gz" "${pkgs[@]}"
+rm -f "$OTA_DIR/aphelio.db" "$OTA_DIR/aphelio.files"
+cp -f "$OTA_DIR/aphelio.db.tar.gz" "$OTA_DIR/aphelio.db"
+cp -f "$OTA_DIR/aphelio.files.tar.gz" "$OTA_DIR/aphelio.files"
 
 echo ""
 echo "¡Paquete OTA generado en $OTA_DIR!"
