@@ -1036,7 +1036,12 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 const n = Number(text.trim());
-                if (!isNaN(n)) Theme.pendingUpdates = n;
+                if (!isNaN(n)) {
+                    if (n > 0 && n !== Theme.pendingUpdates) {
+                        Quickshell.execDetached(["notify-send", "-a", "Aphelio OS", "-i", "system-software-update", "Actualizaciones disponibles", "Hay " + n + " paquete(s) listos para actualizar. Haz clic en 'act.' en la barra superior."]);
+                    }
+                    Theme.pendingUpdates = n;
+                }
             }
         }
     }
