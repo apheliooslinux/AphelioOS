@@ -465,29 +465,29 @@
         { cls: 'zinc', text: 'BG_CPUIO (+15 idle): gcc · clang++ · rustc · makepkg' }
       ],
       live: {
-        cpuModel: 'Aphelio CPU',
-        gpuName: 'GPU Wayland',
+        cpuModel: 'Detectando CPU...',
+        gpuName: 'Detectando GPU...',
         gpuBadge: 'DRM · Wayland',
         vramLabel: 'Wayland DRM',
         kernelShort: 'aphelio',
         isBore: true,
-        cpuMhz: 4120,
-        targetCpuMhz: 4120,
-        cpuUsage: 22,
-        cpuTemp: 57,
-        cpuVolt: 1140,
-        cpuWatts: 38,
-        gpuMhz: 1740,
-        gpuUsage: 16,
-        gpuTemp: 51,
-        gpuVolt: 780,
-        gpuWatts: 42,
-        fanCpuRpm: 2650,
-        fanGpuRpm: 2700,
-        nvmeReadMb: 142,
-        cores: [4120, 4080, 4150, 3980, 3890, 4110, 3950, 4140],
-        historyCpu: Array.from({ length: 54 }, () => 22),
-        historyGpu: Array.from({ length: 54 }, () => 16)
+        cpuMhz: 0,
+        targetCpuMhz: 0,
+        cpuUsage: 0,
+        cpuTemp: 0,
+        cpuVolt: 0,
+        cpuWatts: 0,
+        gpuMhz: 0,
+        gpuUsage: 0,
+        gpuTemp: 0,
+        gpuVolt: 0,
+        gpuWatts: 0,
+        fanCpuRpm: 0,
+        fanGpuRpm: 0,
+        nvmeReadMb: 0,
+        cores: [0, 0, 0, 0, 0, 0, 0, 0],
+        historyCpu: Array.from({ length: 54 }, () => 0),
+        historyGpu: Array.from({ length: 54 }, () => 0)
       },
 
       oc: {
@@ -518,148 +518,13 @@
       },
 
       deviceFilter: 'all',
-      scanningBuses: false,
-      selectedDeviceId: 'dev-kbd-int',
+      scanningBuses: true,
+      selectedDeviceId: '',
       driverConsole: [
-        '[udev] Monitor de hardware activo · Buses USB 3.2, ACPI WMI, I2C SMBus y Bluetooth',
-        '[ok] aphelio-kbd-rgb-dkms enlazado en /sys/class/leds/aphelio::kbd_backlight',
-        '[info] 3 dispositivos conectados tienen drivers DKMS disponibles para descarga'
+        '[udev] Iniciando escaneo real de buses DMI, PCIe, USB, Input, PipeWire e I2C...'
       ],
 
-      devices: [
-        {
-          id: 'dev-kbd-int',
-          kind: 'laptop-kbd',
-          name: 'Chasis & Teclado Aphelio RGB',
-          brand: 'Aphelio OEM · Integrado',
-          connection: 'ACPI WMI · Interno',
-          busPath: '/sys/class/leds/aphelio::kbd',
-          usbId: '0b05:19b6',
-          zones: '84 LEDs Per-Key',
-          battery: null,
-          firmware: 'v3.14.0',
-          driverPkg: 'aphelio-kbd-rgb-dkms',
-          driverVer: '2.4.1-aphelio',
-          status: 'installed',
-          progress: 100,
-          synced: true,
-          color: '#38bdf8',
-          effect: 'wave',
-          customParamLabel: 'Brillo Teclado',
-          customParamVal: 90,
-          customParamUnit: '%'
-        },
-        {
-          id: 'dev-mouse',
-          kind: 'mouse',
-          name: 'ROG Strix Impact III Wireless',
-          brand: 'ASUS ROG · Ratón 2.4GHz',
-          connection: 'Dongle 2.4GHz · USB HID',
-          busPath: '/dev/hidraw1',
-          usbId: '0b05:1949',
-          zones: 'Scroll + Logo RGB',
-          battery: 86,
-          firmware: 'v1.08.2',
-          driverPkg: 'libratbag + openrgb-asus-hid',
-          driverVer: '0.18.2',
-          status: 'missing',
-          progress: 0,
-          synced: true,
-          color: '#fb7185',
-          effect: 'breathing',
-          customParamLabel: 'Sensibilidad DPI',
-          customParamVal: 1600,
-          customParamUnit: 'DPI'
-        },
-        {
-          id: 'dev-ext-kbd',
-          kind: 'ext-kbd',
-          name: 'Teclado Mecánico TUF K7 / QMK',
-          brand: 'QMK / VIA · USB-C',
-          connection: 'USB 3.2 Gen1 · 1000Hz',
-          busPath: '/dev/hidraw2',
-          usbId: '3434:0311',
-          zones: '104 teclas + Halo',
-          battery: null,
-          firmware: 'v2.1.9-qmk',
-          driverPkg: 'qmk-udev-rules + openrgb',
-          driverVer: '1.9.4',
-          status: 'installed',
-          progress: 100,
-          synced: true,
-          color: '#38bdf8',
-          effect: 'wave',
-          customParamLabel: 'Polling Rate',
-          customParamVal: 1000,
-          customParamUnit: 'Hz'
-        },
-        {
-          id: 'dev-strip',
-          kind: 'strip',
-          name: 'Monitor & Tira ARGB Ambiental',
-          brand: 'Aura Gen2 · 5V Direccionable',
-          connection: 'USB Serial HID · 36 LEDs',
-          busPath: '/dev/ttyUSB0',
-          usbId: '1a86:7523',
-          zones: '36 LEDs Ambilight',
-          battery: null,
-          firmware: 'v1.4.0',
-          driverPkg: 'aphelio-argb-bridge-udev',
-          driverVer: '1.2.0',
-          status: 'missing',
-          progress: 0,
-          synced: true,
-          color: '#a855f7',
-          effect: 'rainbow',
-          customParamLabel: 'Intensidad Ambilight',
-          customParamVal: 85,
-          customParamUnit: '%'
-        },
-        {
-          id: 'dev-headset',
-          kind: 'headset',
-          name: 'Auriculares USB DAC & Base LED',
-          brand: 'PipeWire 24-bit · Audio Espacial',
-          connection: 'USB Audio · Baja Latencia',
-          busPath: 'pipewire:alsa_output.usb',
-          usbId: '1038:12ad',
-          zones: '2 anillos laterales',
-          battery: 74,
-          firmware: 'v4.0.2',
-          driverPkg: 'headsetcontrol-aphelio',
-          driverVer: '3.0.1',
-          status: 'installed',
-          progress: 100,
-          synced: true,
-          color: '#34d399',
-          effect: 'audio',
-          customParamLabel: 'Refuerzo Graves',
-          customParamVal: 60,
-          customParamUnit: '%'
-        },
-        {
-          id: 'dev-ram',
-          kind: 'ram',
-          name: 'DDR5-4800 RGB & Hub Ventiladores',
-          brand: 'SMBus I2C · 2x16GB + 3 PWM',
-          connection: 'I2C Bus · /dev/i2c-0',
-          busPath: '/dev/i2c-0 (0x70-0x73)',
-          usbId: 'PCI:1022:790b',
-          zones: '16 LEDs DIMM + Hub',
-          battery: null,
-          firmware: 'SPD-DDR5',
-          driverPkg: 'i2c-dev + openrgb-smbus-dkms',
-          driverVer: '7.3.6-pro',
-          status: 'missing',
-          progress: 0,
-          synced: true,
-          color: '#38bdf8',
-          effect: 'static',
-          customParamLabel: 'Velocidad Hub PWM',
-          customParamVal: 55,
-          customParamUnit: '%'
-        }
-      ],
+      devices: [],
 
       aura: {
         syncAll: true,
@@ -673,26 +538,19 @@
       visualTempK: 6500,
       visualContrast: 100,
 
-      selectedGameId: 'cp2077',
-      games: [
-        { id: 'cp2077', title: 'Cyberpunk 2077: Phantom Liberty', engine: 'Steam · Proton Experimental', hours: '142.4 h', mode: 'turbo', ntsync: true, fsr: true, mangohud: true, res: '1920x1080 @ 144Hz', tag: 'DX12 / VKD3D' },
-        { id: 'elden', title: 'Elden Ring: Shadow of the Erdtree', engine: 'Steam · Proton 9.0-4', hours: '98.1 h', mode: 'turbo', ntsync: true, fsr: false, mangohud: true, res: '2560x1440 @ 120Hz', tag: 'DX12 / EAC' },
-        { id: 'cs2', title: 'Counter-Strike 2', engine: 'Nativo Linux Vulkan', hours: '310.6 h', mode: 'turbo', ntsync: false, fsr: false, mangohud: true, res: '1920x1080 @ 144Hz', tag: 'Vulkan Nativo' },
-        { id: 'bg3', title: "Baldur's Gate 3", engine: 'Steam · Vulkan Direct', hours: '115.0 h', mode: 'balanced', ntsync: true, fsr: true, mangohud: true, res: '1920x1080 @ 144Hz', tag: 'Vulkan' },
-        { id: 'silksong', title: 'Hollow Knight: Silksong', engine: 'Steam · Wayland Nativo', hours: '36.2 h', mode: 'silent', ntsync: false, fsr: false, mangohud: false, res: 'Nativo 144Hz', tag: 'Wayland' },
-        { id: 'blender', title: 'Blender 4.3 Studio (OptiX)', engine: 'Nativo Wayland · ananicy-cpp', hours: '64.8 h', mode: 'manual', ntsync: false, fsr: false, mangohud: false, res: 'Nativo', tag: 'CUDA / OptiX' }
-      ],
+      selectedGameId: '',
+      games: [],
 
       dpiStages: [800, 1600, 3200, 6400],
       activeDpi: 1600,
       pollingRate: '1000Hz',
       macros: [
-        { key: 'M1', name: 'Compilar Kernel (-j16)', cmd: 'makepkg -si --noconfirm', enabled: true },
+        { key: 'M1', name: 'Abrir Monitor btop', cmd: 'kitty -e btop', enabled: true },
         { key: 'M2', name: 'Captura Área Wayland', cmd: 'aphelio-winshot area', enabled: true },
-        { key: 'M3', name: 'Activar Turbo + GameMode', cmd: 'aphelio-gamemode on', enabled: true },
-        { key: 'M4', name: 'Sincronizar Aura Todos', cmd: 'openrgb --profile aphelio_sync.orp', enabled: true }
+        { key: 'M3', name: 'Silenciar Micrófono', cmd: 'pactl set-source-mute @DEFAULT_SOURCE@ toggle', enabled: true },
+        { key: 'M4', name: 'Activar GameMode Turbo', cmd: 'aphelio-gamemode on', enabled: true }
       ],
-      macroConsole: ['[ydotool] Demonio de macros Wayland activo (latencia < 0.8ms)']
+      macroConsole: ['[aphelio] Macros Wayland & PipeWire listas']
     };
 
     const modePresets = {
@@ -1310,9 +1168,9 @@
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         ctx.clearRect(0, 0, w, h);
 
-        const sel = state.devices.find(d => d.id === state.selectedDeviceId) || state.devices[0];
-        const colBase = state.aura.syncAll ? state.aura.color : sel.color;
-        const efBase = state.aura.syncAll ? state.aura.effect : sel.effect;
+        const sel = state.devices.find(d => d.id === state.selectedDeviceId) || state.devices[0] || null;
+        const colBase = (state.aura.syncAll || !sel) ? state.aura.color : sel.color;
+        const efBase = (state.aura.syncAll || !sel) ? state.aura.effect : sel.effect;
 
         // Top Rounded Ambient Strip
         const leds = 32;
@@ -1996,7 +1854,7 @@
           if (state.deviceFilter === 'missing') return d.status !== 'installed';
           return true;
         });
-        const sel = state.devices.find(d => d.id === state.selectedDeviceId) || state.devices[0];
+        const sel = state.devices.find(d => d.id === state.selectedDeviceId) || state.devices[0] || null;
 
         root.innerHTML = `
           <div class="view-reveal flex-1 flex flex-col gap-4">
@@ -2060,7 +1918,7 @@
                 <!-- Visual Devices Grid -->
                 <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 flex-1 content-start">
                   ${filtered.map(dev => {
-                    const isSel = dev.id === sel.id;
+                    const isSel = sel && dev.id === sel.id;
                     const activeLed = state.aura.syncAll && dev.synced ? state.aura.color : dev.color;
                     return `
                       <div onclick="state.selectedDeviceId='${dev.id}'; renderWorkspace()"
@@ -2118,6 +1976,7 @@
 
               <!-- RIGHT 4 COLS: MODERN GLASS DEVICE INSPECTOR -->
               <aside class="lg:col-span-4 glass-card p-5 flex flex-col justify-between gap-4">
+                ${sel ? `
                 <div class="space-y-4">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
@@ -2153,6 +2012,7 @@
                       step="${sel.customParamUnit === 'DPI' ? 200 : (sel.customParamUnit === 'Hz' ? 250 : 5)}"
                       value="${sel.customParamVal}"
                       oninput="state.devices.find(d=>d.id==='${sel.id}').customParamVal=Number(this.value); renderWorkspace()"
+                      onchange="window.aphelioBridge?.applyDeviceParam('${sel.id}', '${sel.kind}', Number(this.value))"
                       class="modern-slider"/>
                   </div>
 
@@ -2175,7 +2035,7 @@
                   </button>
                 ` : sel.status === 'installing' ? `
                   <div class="w-full py-3 rounded-full bg-sky-400/15 border border-sky-400/35 text-sky-200 font-mono text-xs font-semibold text-center">
-                    Instalando módulo DKMS... ${sel.progress}%
+                    Instalando paquete pacman... ${sel.progress}%
                   </div>
                 ` : `
                   <button onclick="switchTab('aura')"
@@ -2183,6 +2043,7 @@
                     Personalizar en Aura Sync →
                   </button>
                 `}
+                ` : `<div class="flex-1 flex items-center justify-center text-xs text-zinc-500">Escaneando hardware Linux...</div>`}
               </aside>
             </div>
           </div>
@@ -2466,7 +2327,28 @@
       // VIEW 6: GAME LIBRARY
       // -----------------------------------------------------------------------
       if (state.tab === 'library') {
-        const g = state.games.find(x => x.id === state.selectedGameId) || state.games[0];
+        const g = state.games.find(x => x.id === state.selectedGameId) || state.games[0] || null;
+        if (!g) {
+          root.innerHTML = `
+            <div class="view-reveal flex-1 flex items-center justify-center">
+              <div class="glass-card p-8 max-w-md w-full text-center space-y-4">
+                <div class="text-lg font-semibold text-white">No hay juegos instalados detectados</div>
+                <p class="text-xs text-zinc-400 leading-relaxed">
+                  Escaneamos Steam (<span class="font-mono text-zinc-300">~/.local/share/Steam</span>), Heroic, Lutris y aplicaciones Linux (<span class="font-mono text-zinc-300">Categories=Game</span>).
+                </p>
+                <div class="flex items-center justify-center gap-2 pt-2">
+                  <button onclick="window.aphelioBridge?.scanGames()" class="px-4 py-2 rounded-full border border-white/15 bg-white/[0.05] hover:bg-white/10 text-xs text-white transition">
+                    Re-escanear
+                  </button>
+                  <button onclick="window.aphelioBridge?.openStore()" class="px-4 py-2 rounded-full bg-[#f7f2e6] hover:bg-white text-zinc-950 text-xs font-semibold transition">
+                    Abrir Aphelio Store
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          return;
+        }
         root.innerHTML = `
           <div class="view-reveal grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
             <div class="lg:col-span-7 space-y-3">
@@ -2709,10 +2591,12 @@
           try {
             const list = JSON.parse(raw);
             state.scanningBuses = false;
-            if (Array.isArray(list) && list.length > 0) {
+            if (Array.isArray(list)) {
               const keep = state.selectedDeviceId;
               state.devices = list;
-              if (!list.some(d => d.id === keep)) state.selectedDeviceId = list[0].id;
+              if (list.length > 0 && !list.some(d => d.id === keep)) state.selectedDeviceId = list[0].id;
+              const miss = list.filter(d => d.status !== 'installed').length;
+              state.driverConsole.unshift(`[ok] ${list.length} dispositivos reales detectados (${miss} driver(s) disponibles en pacman)`);
             }
             renderHeaderControls();
             if (['dashboard', 'devices', 'aura'].includes(state.tab)) renderWorkspace();
@@ -2755,7 +2639,28 @@
           } catch (e) {}
         });
 
-        bridge.requestInitialState();
+        bridge.getInitialBundleJson((raw) => {
+          try {
+            const bundle = JSON.parse(raw);
+            if (bundle.telemetry) applyNativeTelemetry(bundle.telemetry);
+            if (Array.isArray(bundle.devices)) {
+              state.scanningBuses = false;
+              state.devices = bundle.devices;
+              if (bundle.devices.length > 0) state.selectedDeviceId = bundle.devices[0].id;
+              const miss = bundle.devices.filter(d => d.status !== 'installed').length;
+              state.driverConsole.unshift(`[ok] ${bundle.devices.length} dispositivos reales detectados (${miss} driver(s) disponibles en pacman)`);
+            }
+            if (Array.isArray(bundle.games)) {
+              state.games = bundle.games;
+              if (bundle.games.length > 0) state.selectedGameId = bundle.games[0].id;
+            }
+            if (Array.isArray(bundle.ananicy) && bundle.ananicy.length > 0) {
+              state.ananicyRules = bundle.ananicy;
+            }
+            renderHeaderControls();
+            renderWorkspace();
+          } catch (e) {}
+        });
       });
     }
 

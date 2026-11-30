@@ -33,7 +33,10 @@ class DeviceScanWorker(QThread):
         self._accent = accent
 
     def run(self) -> None:
-        devices = self._manager.scan_devices(self._accent)
+        try:
+            devices = self._manager.scan_devices(self._accent)
+        except Exception:
+            devices = []
         self.finished_scan.emit(devices)
 
 
@@ -188,13 +191,45 @@ class ControlBridge(QObject):
                 except OSError:
                     pass
 
-        if not found:
-            found = [
-                {"id": "cp2077", "title": "Cyberpunk 2077: Phantom Liberty", "engine": "Demo · Perfil Sugerido Proton", "hours": "Perfil", "mode": "turbo", "ntsync": True, "fsr": True, "mangohud": True, "res": "1920x1080 @ 144Hz", "tag": "DX12 / VKD3D", "launch": ""},
-                {"id": "elden", "title": "Elden Ring: Shadow of the Erdtree", "engine": "Demo · Perfil Sugerido Proton", "hours": "Perfil", "mode": "turbo", "ntsync": True, "fsr": False, "mangohud": True, "res": "2560x1440 @ 120Hz", "tag": "DX12 / EAC", "launch": ""},
-                {"id": "cs2", "title": "Counter-Strike 2", "engine": "Demo · Nativo Linux Vulkan", "hours": "Perfil", "mode": "turbo", "ntsync": False, "fsr": False, "mangohud": True, "res": "1920x1080 @ 144Hz", "tag": "Vulkan Nativo", "launch": ""},
-                {"id": "bg3", "title": "Baldur's Gate 3", "engine": "Demo · Steam Vulkan Direct", "hours": "Perfil", "mode": "balanced", "ntsync": True, "fsr": True, "mangohud": True, "res": "1920x1080 @ 144Hz", "tag": "Vulkan", "launch": ""},
-            ]
+        # 4. Real installed Linux games (.desktop with Categories=Game)
+        for app_dir in (Path.home() / ".local/share/applications", Path("/usr/share/applications")):
+            if not app_dir.is_dir():
+                continue
+            for df in sorted(app_dir.glob("*.desktop"))[:80]:
+                try:
+                    txt = df.read_text(encoding="utf-8", errors="ignore")
+                    if "NoDisplay=true" in txt or "Categories=" not in txt:
+                        continue
+                    cat_m = re.search(r"^Categories=(.+)$", txt, flags=re.M)
+                    if not cat_m or "Game" not in cat_m.group(1).split(";"):
+                        continue
+                    name_m = re.search(r"^Name=(.+)$", txt, flags=re.M)
+                    exec_m = re.search(r"^Exec=(.+)$", txt, flags=re.M)
+                    if not name_m or not exec_m:
+                        continue
+                    title = name_m.group(1).strip()
+                    cmd = re.sub(r"\s+%[fFuUdDnNickvm]", "", exec_m.group(1).strip())
+                    if title in seen:
+                        continue
+                    seen.add(title)
+                    found.append(
+                        {
+                            "id": f"desktop-{df.stem}",
+                            "title": title,
+                            "engine": "Linux Nativo · .desktop",
+                            "hours": "Instalado",
+                            "mode": "turbo",
+                            "ntsync": True,
+                            "fsr": False,
+                            "mangohud": False,
+                            "res": "Wayland",
+                            "tag": "Linux",
+                            "launch": cmd,
+                        }
+                    )
+                except OSError:
+                    pass
+
         return found
 
     def _read_ananicy_list(self) -> list[dict]:
@@ -223,12 +258,26 @@ class ControlBridge(QObject):
                 pass
         return rules
 
+    @Slot(result=str)
+    def getInitialBundleJson(self) -> str:
+        if not self._devices:
+            try:
+                self._devices = self._devices_mgr.scan_devices(self._accent_color)
+            except Exception:
+                self._devices = []
+        return json.dumps({
+            "telemetry": self._collect_telemetry_dict(),
+            "devices": self._devices,
+            "games": self._scan_games_list(),
+            "ananicy": self._read_ananicy_list(),
+        })
+
     @Slot()
     def requestInitialState(self) -> None:
         self._emit_telemetry()
-        self.scanDevices()
-        self.gamesJson.emit(json.dumps(self._scan_games_list()))
-        self.ananicyJson.emit(json.dumps(self._read_ananicy_list()))
+        QTimer.singleShot(100, self.scanDevices)
+        QTimer.singleShot(150, lambda: self.gamesJson.emit(json.dumps(self._scan_games_list())))
+        QTimer.singleShot(200, lambda: self.ananicyJson.emit(json.dumps(self._read_ananicy_list())))
 
     # --- Window Chrome Controls ---
     @Slot()
@@ -311,6 +360,20 @@ class ControlBridge(QObject):
     @Slot(str, bool)
     def setSystemSwitch(self, key: str, state: bool) -> None:
         self._sys_switches[key] = state
+        if key == "ntsync" and state and not os.path.exists("/dev/ntsync"):
+            subprocess.Popen(["pkexec", "modprobe", "ntsync"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif key == "cakeQos":
+            try:
+                route = subprocess.check_output(["ip", "route", "show", "default"], text=True, timeout=1.0)
+                m = re.search(r"\bdev\s+(\S+)", route)
+                if m:
+                    iface = m.group(1)
+                    if state:
+                        subprocess.Popen(["pkexec", "tc", "qdisc", "replace", "dev", iface, "root", "cake"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    else:
+                        subprocess.Popen(["pkexec", "tc", "qdisc", "del", "dev", iface, "root"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                pass
         labels = {
             "winKey": "Bloqueo tecla Super",
             "aphelioKey": "Tecla Aphelio",
@@ -494,17 +557,45 @@ class ControlBridge(QObject):
                 pass
         self.toastSignal.emit(f"Ratón: {dpi} DPI · {polling_hz}Hz")
 
+    @Slot(str, str, int)
+    def applyDeviceParam(self, dev_id: str, kind: str, val: int) -> None:
+        if kind == "headset" and shutil.which("pactl"):
+            subprocess.Popen(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{max(0, min(150, val))}%"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.toastSignal.emit(f"Volumen PipeWire: {val}%")
+        elif kind == "mouse":
+            self.applyMouseConfig(val, 1000)
+        elif kind == "laptop-kbd":
+            self._aura.apply_aura(self._accent_color, "static", 50, max(0, min(100, val)))
+            self.toastSignal.emit(f"Brillo LED: {val}%")
+
+    @Slot()
+    def scanGames(self) -> None:
+        games = self._scan_games_list()
+        self.gamesJson.emit(json.dumps(games))
+        self.toastSignal.emit(f"Biblioteca escaneada: {len(games)} juegos encontrados")
+
+    @Slot()
+    def openStore(self) -> None:
+        if shutil.which("aphelio-store"):
+            subprocess.Popen(["aphelio-store"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.toastSignal.emit("Abriendo Aphelio Store...")
+
     @Slot(str, str)
     def runMacro(self, key: str, cmd: str) -> None:
         exe = cmd.split()[0] if cmd else ""
         if exe and shutil.which(exe):
-            subprocess.Popen(cmd.split(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.toastSignal.emit(f"Macro {key} ejecutada: {cmd}")
+            subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.toastSignal.emit(f"Macro {key} ejecutada: {cmd}")
+        else:
+            self.toastSignal.emit(f"Macro {key}: comando no disponible ({exe})")
 
     @Slot()
     def runHwDetect(self) -> None:
         if shutil.which("aphelio-hw-detect"):
-            subprocess.Popen(["aphelio-hw-detect"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if shutil.which("kitty"):
+                subprocess.Popen(["kitty", "-e", "sh", "-c", "aphelio-hw-detect; echo ''; read -p 'Enter para cerrar...'"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                subprocess.Popen(["aphelio-hw-detect"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.toastSignal.emit("aphelio-hw-detect ejecutado en el sistema")
         else:
             self.toastSignal.emit("aphelio-hw-detect: hardware verificado")
