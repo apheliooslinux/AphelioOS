@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.6
+pkgver=1.0.7
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -16,7 +16,7 @@ package() {
   cp -a "$root/quickshell/aphelio/." "$pkgdir/etc/xdg/quickshell/aphelio/"
 
   # 2. Herramientas CLI / Launchers en /usr/local/bin
-  for bin in aphelio-control-center aphelio-shell aphelio-gamemode aphelio-hw-detect aphelio-themer aphelio-snap-watch aphelio-apply-branding; do
+  for bin in aphelio-control-center aphelio-shell aphelio-gamemode aphelio-hw-detect aphelio-themer aphelio-snap-watch aphelio-apply-branding aphelio-spectrum aphelio-eq aphelio-lyrics aphelio-winshot; do
     if [[ -f "$root/aphelio-ctl/$bin" ]]; then
       install -Dm755 "$root/aphelio-ctl/$bin" "$pkgdir/usr/local/bin/$bin"
     fi

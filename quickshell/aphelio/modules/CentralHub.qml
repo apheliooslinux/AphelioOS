@@ -167,12 +167,6 @@ PanelWindow {
         }
     }
 
-    Component.onCompleted: {
-        if (Theme.hubOpen) {
-            hubWin.currentTab = Theme.hubInitialTab || "dashboard";
-        }
-    }
-
     function refreshCalendar() {
         const now = new Date();
         clockHour = String(now.getHours()).padStart(2, "0");
@@ -190,7 +184,12 @@ PanelWindow {
         calendarCells = arr;
     }
 
-    Component.onCompleted: refreshCalendar()
+    Component.onCompleted: {
+        refreshCalendar();
+        if (Theme.hubOpen) {
+            hubWin.currentTab = Theme.hubInitialTab || "dashboard";
+        }
+    }
 
     Timer {
         interval: 2000
