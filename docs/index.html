@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aphelio OS — Speed Without Compromise</title>
-  <meta name="description" content="Aphelio OS: distribución Linux basada en Arch con kernel propio (BORE, ThinLTO -O3, BBRv3, CAKE, MGLRU, ZRAM zstd, NTSYNC). Ediciones Pro y Lite." />
+  <title>Aphelio OS — Velocidad sin concesiones (Pro &amp; Lite)</title>
+  <meta name="description" content="Aphelio OS: distribución Linux basada en Arch con kernel propio (linux-aphelio: BORE, Clang ThinLTO -O3, BBRv3, CAKE, MGLRU, ZRAM zstd, NTSYNC). Ediciones Pro y Lite." />
   <link rel="icon" type="image/png" href="./assets/aphelio-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,7 +13,7 @@
     :root {
       --bg: #050608;
       --surface: #0b0d12;
-      --surface-2: #10131a;
+      --surface-2: #11151d;
       --border: rgba(255, 255, 255, 0.085);
       --border-accent: rgba(45, 212, 191, 0.38);
       --text: #f4f4f5;
@@ -27,7 +27,7 @@
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background:
-        radial-gradient(ellipse 55% 42% at 75% 28%, rgba(16, 185, 129, 0.11) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 42% at 75% 24%, rgba(16, 185, 129, 0.11) 0%, transparent 65%),
         radial-gradient(ellipse 40% 35% at 18% 10%, rgba(45, 212, 191, 0.05) 0%, transparent 60%),
         var(--bg);
       color: var(--text);
@@ -40,7 +40,7 @@
     a { color: inherit; text-decoration: none; }
 
     .container {
-      max-width: 1140px;
+      max-width: 1160px;
       margin: 0 auto;
       padding: 0 24px;
     }
@@ -50,14 +50,14 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(5, 6, 8, 0.86);
+      background: rgba(5, 6, 8, 0.88);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .nav-inner {
-      height: 68px;
+      height: 70px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -67,16 +67,18 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       font-weight: 700;
       font-size: 16px;
       letter-spacing: -0.02em;
     }
 
     .brand img {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(45, 212, 191, 0.25);
     }
 
     .nav-links {
@@ -95,7 +97,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 22px;
+      padding: 11px 24px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
@@ -117,7 +119,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 22px;
+      padding: 11px 22px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 500;
@@ -135,11 +137,30 @@
 
     /* Hero */
     .hero {
-      padding: 60px 0 52px;
+      padding: 58px 0 48px;
       display: grid;
-      grid-template-columns: 1fr 1.04fr;
+      grid-template-columns: 1fr 1.05fr;
       gap: 44px;
       align-items: center;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: #d4d4d8;
+      margin-bottom: 20px;
+    }
+
+    .brand-badge img {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
     }
 
     .hero h1 {
@@ -160,14 +181,69 @@
     .hero p {
       font-size: 16px;
       color: var(--muted);
-      max-width: 470px;
-      margin-bottom: 28px;
+      max-width: 490px;
+      margin-bottom: 24px;
+    }
+
+    /* Global Edition Switcher */
+    .edition-switch {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+      gap: 4px;
+    }
+
+    .ed-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .ed-btn.active {
+      background: linear-gradient(135deg, #2dd4bf 0%, #34d399 100%);
+      color: #04100d;
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    /* Dynamic System Specs Card */
+    .sys-specs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .spec-cell span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .spec-cell strong {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ffffff;
     }
 
     /* Floating Real Preview Frame */
@@ -182,7 +258,7 @@
     }
 
     .preview-topbar {
-      padding: 8px 12px;
+      padding: 9px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -191,33 +267,6 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 11px;
       color: var(--muted);
-    }
-
-    .preview-tabs {
-      display: inline-flex;
-      gap: 4px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 2px;
-      border-radius: 999px;
-    }
-
-    .preview-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 500;
-      padding: 3px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .preview-tab.active {
-      background: linear-gradient(135deg, #2dd4bf 0%, #34d399 100%);
-      color: #04100d;
-      font-weight: 600;
     }
 
     .preview-img-wrap {
@@ -366,42 +415,6 @@
 
     .shot-body h3 { font-size: 15px; font-weight: 600; }
     .shot-body p { font-size: 12.5px; color: var(--muted); }
-
-    /* Editions Download Cards */
-    .editions-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-bottom: 60px;
-    }
-
-    .edition-card {
-      background: linear-gradient(175deg, rgba(16, 20, 27, 0.9) 0%, rgba(8, 10, 14, 0.96) 100%);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 26px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 20px;
-    }
-
-    .edition-card.pro { border-color: rgba(45, 212, 191, 0.3); }
-
-    .edition-card ul {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-      font-size: 13px;
-      color: #d4d4d8;
-      margin-top: 14px;
-    }
-
-    .edition-card li::before {
-      content: "✓ ";
-      color: var(--cyan);
-      font-weight: 700;
-    }
 
     /* Responsive Table */
     .table-wrapper {
@@ -587,7 +600,7 @@
 
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; padding: 44px 0 36px; }
-      .cards-3, .gallery-grid, .editions-grid { grid-template-columns: 1fr; }
+      .cards-3, .gallery-grid { grid-template-columns: 1fr; }
       .nav-links { display: none; }
     }
   </style>
@@ -601,50 +614,78 @@
       </a>
 
       <nav class="nav-links" aria-label="Principal">
-        <a href="#screenshots">Capturas</a>
         <a href="#kernel">Kernel</a>
-        <a href="#ediciones">Ediciones</a>
+        <a href="#screenshots">Capturas</a>
         <a href="#comparativa">Comparativa</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener">GitHub</a>
       </nav>
 
-      <button type="button" class="btn-pill-cyan" onclick="openDownloadModal('pro')">Download ISO</button>
+      <button type="button" class="btn-pill-cyan" onclick="openDownloadModal(currentEd)">Descargar ISO</button>
     </div>
   </header>
 
   <main class="container">
-    <!-- Hero -->
+    <!-- Hero with Global Pro / Lite Selector -->
     <section class="hero">
       <div>
+        <div class="brand-badge mono">
+          <img src="./assets/aphelio-icon.png" alt="" aria-hidden="true" />
+          <span>Aphelio OS v1.0 · Arch Linux + Kernel Propio</span>
+        </div>
+
         <h1>
-          Aphelio OS — <span class="hero-accent">Speed Without Compromise</span>
+          Aphelio OS — <span class="hero-accent">Velocidad sin concesiones</span>
         </h1>
-        <p>
-          Distribución Linux basada en Arch con kernel propio (<strong>BORE + Clang ThinLTO -O3</strong>), optimizada para juegos, diseño, programación y equipos de bajos recursos.
+        <p id="hero-desc">
+          Edición <strong>Pro</strong> (<span class="mono">x86-64-v3</span>): Wayland nativo con Labwc + Quickshell, kernel propio <strong>BORE + ThinLTO -O3</strong>, diseñada para gaming, programación y edición pesada.
         </p>
+
+        <!-- Selector Pro / Lite -->
+        <div class="edition-switch" role="tablist" aria-label="Seleccionar edición">
+          <button type="button" id="sw-pro" class="ed-btn active" role="tab" aria-selected="true" onclick="selectEdition('pro')">Aphelio Pro</button>
+          <button type="button" id="sw-lite" class="ed-btn" role="tab" aria-selected="false" onclick="selectEdition('lite')">Aphelio Lite</button>
+        </div>
+
         <div class="hero-actions">
-          <button type="button" class="btn-pill-cyan" onclick="openDownloadModal('pro')">Download Pro</button>
-          <button type="button" class="btn-pill-dark" onclick="openDownloadModal('lite')">Download Lite</button>
+          <button type="button" id="hero-dl-btn" class="btn-pill-cyan" onclick="openDownloadModal(currentEd)">Descargar Aphelio Pro (3.8 GB)</button>
+          <a href="#screenshots" class="btn-pill-dark">Ver capturas reales</a>
+        </div>
+
+        <!-- Dynamic System Info -->
+        <div class="sys-specs mono" aria-live="polite">
+          <div class="spec-cell">
+            <span>Kernel Propio</span>
+            <strong id="sp-kernel">linux-aphelio-pro 7.3.6</strong>
+          </div>
+          <div class="spec-cell">
+            <span>Escritorio</span>
+            <strong id="sp-de">Wayland (Labwc + Quickshell)</strong>
+          </div>
+          <div class="spec-cell">
+            <span>RAM en reposo</span>
+            <strong id="sp-ram">~850 MB (THP always)</strong>
+          </div>
+          <div class="spec-cell">
+            <span>CPU / Compatibilidad</span>
+            <strong id="sp-cpu">x86-64-v3 (AVX2 / FMA)</strong>
+          </div>
         </div>
       </div>
 
-      <!-- Real Floating Preview Switcher -->
+      <!-- Real Floating Preview -->
       <div class="preview-frame">
         <div class="preview-topbar mono">
           <span id="hero-shot-label">Aphelio OS Pro · 7.3.6-1-aphelio-pro</span>
-          <div class="preview-tabs">
-            <button type="button" id="htab-pro" class="preview-tab active" onclick="setHeroPreview('pro')">Pro</button>
-            <button type="button" id="htab-lite" class="preview-tab" onclick="setHeroPreview('lite')">Lite</button>
-          </div>
+          <span style="color:var(--cyan);">Clic para ampliar ↗</span>
         </div>
         <div class="preview-img-wrap" onclick="openLightboxFromHero()" title="Clic para ampliar">
-          <img id="hero-shot-img" src="./assets/pro-desktop.jpg" alt="Aphelio OS Pro ejecutando Kernel 7.3.6-1-aphelio-pro en Labwc Wayland" />
+          <img id="hero-shot-img" src="./assets/pro-desktop.jpg" alt="Aphelio OS Pro ejecutando Kernel 7.3.6-1-aphelio-pro" />
         </div>
       </div>
     </section>
 
-    <!-- 3 Feature Cards -->
+    <!-- 3 Core Pillars -->
     <section id="kernel" class="cards-3">
       <article class="feature-card">
         <div class="icon-box" aria-hidden="true">
@@ -653,12 +694,12 @@
             <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
           </svg>
         </div>
-        <h2>Custom Kernel (linux-aphelio)</h2>
-        <p>Compilado desde código fuente con Clang ThinLTO + -O3, MGLRU, ZRAM zstd y compatibilidad total con Arch/DKMS.</p>
+        <h2>Kernel Propio (linux-aphelio)</h2>
+        <p>Compilado con Clang ThinLTO + -O3, BORE Scheduler, preempción fija a 1000 Hz, MGLRU, ZRAM zstd y Btrfs integrados.</p>
         <div class="badge-row mono">
           <span class="badge">BORE</span>
           <span class="badge">BBRv3</span>
-          <span class="badge">1000Hz</span>
+          <span class="badge">CAKE</span>
           <span class="badge">NTSYNC</span>
         </div>
       </article>
@@ -670,8 +711,8 @@
             <path d="M7 18h12a2 2 0 0 0 2-2V8"/>
           </svg>
         </div>
-        <h2>Pro &amp; Lite Editions</h2>
-        <p>Pro (Wayland + Quickshell, x86-64-v3) para máxima potencia, y Lite (XFCE 4, universal x86_64) con ~450 MB de RAM.</p>
+        <h2>Ediciones Pro y Lite</h2>
+        <p>Pro exprime CPUs modernas con Wayland + Quickshell; Lite revive laptops antiguas y equipos de 2–8 GB RAM con XFCE 4.</p>
         <div class="badge-row mono">
           <span class="badge">Pro v3</span>
           <span class="badge">Lite ~450MB</span>
@@ -684,12 +725,12 @@
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
           </svg>
         </div>
-        <h2>Built-in Tools</h2>
+        <h2>Suite Propia Integrada</h2>
         <p>Instalador gráfico Btrfs, Aphelio Doctor, Aphelio Store, reglas ananicy-cpp propias y aphelio-gamemode con mimalloc.</p>
         <div class="badge-row mono">
           <span class="badge">Doctor</span>
           <span class="badge">Store</span>
-          <span class="badge">GameMode</span>
+          <span class="badge">Installer</span>
         </div>
       </article>
     </section>
@@ -733,53 +774,11 @@
       </div>
     </section>
 
-    <!-- Download Editions -->
-    <section id="ediciones">
-      <div class="section-head">
-        <h2>Descarga tu edición</h2>
-        <p>Basado en Arch Linux oficial + repositorio propio de Aphelio OS</p>
-      </div>
-      <div class="editions-grid">
-        <article class="edition-card pro">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:baseline;">
-              <h3 style="font-size:20px;font-weight:700;">Aphelio OS Pro</h3>
-              <span class="mono" style="font-size:12px;color:var(--cyan);">3.8 GB · x86-64-v3</span>
-            </div>
-            <p style="font-size:13px;color:var(--muted);margin-top:6px;">Para PCs modernas, gaming, edición 3D y programación intensiva.</p>
-            <ul>
-              <li>Kernel <span class="mono">linux-aphelio-pro</span> (x86-64-v3 + ThinLTO -O3 + BORE)</li>
-              <li>Wayland (Labwc + Quickshell) + Aphelio Center y Control Center</li>
-              <li>Steam, Gamescope, NTSYNC, <span class="mono">mimalloc</span> y <span class="mono">aphelio-gamemode run</span></li>
-              <li>Aphelio Doctor, Aphelio Store y NVIDIA Open DKMS / AMD / Intel</li>
-            </ul>
-          </div>
-          <button type="button" class="btn-pill-cyan" onclick="openDownloadModal('pro')">Descargar Aphelio Pro ↓</button>
-        </article>
-
-        <article class="edition-card">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:baseline;">
-              <h3 style="font-size:20px;font-weight:700;">Aphelio OS Lite</h3>
-              <span class="mono" style="font-size:12px;color:var(--muted);">2.8 GB · Universal x86_64</span>
-            </div>
-            <p style="font-size:13px;color:var(--muted);margin-top:6px;">Para laptops antiguas, discos HDD y equipos de 2–8 GB de RAM.</p>
-            <ul>
-              <li>Kernel <span class="mono">linux-aphelio</span> universal (sin exigir AVX2)</li>
-              <li>XFCE 4 + LightDM (~450 MB RAM en reposo) con tema Materia Dark</li>
-              <li>THP <span class="mono">madvise</span>, BFQ para HDD, VA-API, <span class="mono">mpv</span> y Zen/Firefox optimizados</li>
-              <li>Aphelio Lite Center, Aphelio Doctor y Aphelio Store incluidos</li>
-            </ul>
-          </div>
-          <button type="button" class="btn-pill-dark" onclick="openDownloadModal('lite')">Descargar Aphelio Lite ↓</button>
-        </article>
-      </div>
-    </section>
-
     <!-- Comparison Table -->
     <section id="comparativa">
       <div class="section-head">
-        <h2 id="compare-caption">Comparativa técnica</h2>
+        <h2 id="compare-caption">Comparativa técnica Pro vs Lite</h2>
+        <p>Ambas basadas en Arch Linux oficial + repositorio propio de Aphelio OS</p>
       </div>
       <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper">
         <table class="compare-table">
@@ -793,7 +792,7 @@
           <tbody>
             <tr>
               <th scope="row">Arquitectura</th>
-              <td class="mono">x86-64-v3 (AVX2)</td>
+              <td class="mono">x86-64-v3 (AVX2 / FMA)</td>
               <td class="mono">Universal x86_64</td>
             </tr>
             <tr>
@@ -804,12 +803,22 @@
             <tr>
               <th scope="row">Escritorio</th>
               <td>Wayland (Labwc + Quickshell)</td>
-              <td>XFCE 4 + LightDM (~450 MB RAM)</td>
+              <td>XFCE 4 + LightDM</td>
+            </tr>
+            <tr>
+              <th scope="row">RAM en reposo</th>
+              <td class="mono">~850 MB</td>
+              <td class="mono" style="color:var(--cyan);">~450 MB</td>
             </tr>
             <tr>
               <th scope="row">HugePages (THP)</th>
-              <td class="mono">always</td>
-              <td class="mono">madvise</td>
+              <td class="mono">always (máximo throughput)</td>
+              <td class="mono">madvise (ahorro de RAM)</td>
+            </tr>
+            <tr>
+              <th scope="row">Doctor, Store e Instalador</th>
+              <td>Incluidos</td>
+              <td>Incluidos</td>
             </tr>
             <tr>
               <th scope="row">Tamaño ISO</th>
@@ -828,16 +837,16 @@
       </div>
       <div class="faq-list">
         <details class="faq-item">
-          <summary><span>¿Cómo grabo la ISO en una USB?</span><span class="mono">+</span></summary>
+          <summary><span>¿Cómo grabo la ISO en una memoria USB?</span><span class="mono">+</span></summary>
           <p>Puedes usar Ventoy (solo copia la ISO), Rufus en modo DD en Windows, BalenaEtcher o <span class="mono">sudo dd bs=4M if=aphelio.iso of=/dev/sdX status=progress oflag=sync</span> en Linux.</p>
         </details>
         <details class="faq-item">
-          <summary><span>¿Cómo lanzo un juego con máxima potencia?</span><span class="mono">+</span></summary>
-          <p>En Steam usa como parámetro de lanzamiento <span class="mono">aphelio-gamemode run %command%</span> para activar NTSYNC, <span class="mono">mimalloc</span>, FSR y <span class="mono">gamemoderun</span> automáticamente.</p>
+          <summary><span>¿Cómo lanzo un juego o app pesada con máxima potencia?</span><span class="mono">+</span></summary>
+          <p>En Steam usa <span class="mono">aphelio-gamemode run %command%</span> para activar NTSYNC, <span class="mono">libmimalloc.so</span>, FSR y <span class="mono">gamemoderun</span> automáticamente.</p>
         </details>
         <details class="faq-item">
           <summary><span>¿Dónde está el código fuente?</span><span class="mono">+</span></summary>
-          <p>Todo el proyecto, scripts de compilación y PKGBUILD del kernel están publicados en <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:underline;">github.com/apheliooslinux/AphelioOS</a>.</p>
+          <p>Todo el código, scripts de construcción y PKGBUILD del kernel están en <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:underline;">github.com/apheliooslinux/AphelioOS</a>.</p>
         </details>
       </div>
     </section>
@@ -846,7 +855,7 @@
       <span>Aphelio OS · Arch Linux Base + Kernel Propio</span>
       <div class="mono" style="display:flex;gap:18px;">
         <a href="#screenshots">Capturas</a>
-        <a href="#ediciones">Ediciones</a>
+        <a href="#comparativa">Comparativa</a>
         <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener">GitHub</a>
       </div>
     </footer>
@@ -890,6 +899,12 @@
     const catalog = {
       pro: {
         title: 'Aphelio OS Pro',
+        btn: 'Descargar Aphelio Pro (3.8 GB)',
+        desc: 'Edición Pro (x86-64-v3): Wayland nativo con Labwc + Quickshell y kernel propio BORE + ThinLTO -O3 para gaming, programación y edición pesada.',
+        kernel: 'linux-aphelio-pro 7.3.6',
+        de: 'Wayland (Labwc + Quickshell)',
+        ram: '~850 MB (THP always)',
+        cpu: 'x86-64-v3 (AVX2 / FMA)',
         sub: 'Wayland + Quickshell · linux-aphelio-pro 7.3.6 · 3.8 GB',
         file: 'aphelio-os-2026.11.29-x86_64.iso',
         img: './assets/pro-desktop.jpg',
@@ -897,6 +912,12 @@
       },
       lite: {
         title: 'Aphelio OS Lite',
+        btn: 'Descargar Aphelio Lite (2.8 GB)',
+        desc: 'Edición Lite (Universal x86_64): XFCE 4 + LightDM con ~450 MB de RAM en reposo, ideal para laptops antiguas, discos HDD y equipos de 2–8 GB RAM.',
+        kernel: 'linux-aphelio 7.3.6',
+        de: 'XFCE 4 + LightDM',
+        ram: '~450 MB (THP madvise)',
+        cpu: 'Universal x86_64 (sin AVX2)',
         sub: 'XFCE 4 + LightDM · linux-aphelio 7.3.6 · 2.8 GB',
         file: 'aphelioos-lite-2026.11.27-x86_64.iso',
         img: './assets/lite-desktop.jpg',
@@ -904,7 +925,7 @@
       }
     };
 
-    let currentHeroEd = 'pro';
+    let currentEd = 'pro';
     const downloadDialog = document.getElementById('download-modal');
     const lightboxDialog = document.getElementById('lightbox-modal');
     let toastTimer = null;
@@ -918,11 +939,22 @@
       toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
 
-    function setHeroPreview(ed) {
-      currentHeroEd = ed;
+    function selectEdition(ed) {
+      currentEd = ed;
       const item = catalog[ed];
-      document.getElementById('htab-pro').classList.toggle('active', ed === 'pro');
-      document.getElementById('htab-lite').classList.toggle('active', ed === 'lite');
+      const isPro = ed === 'pro';
+      document.getElementById('sw-pro').classList.toggle('active', isPro);
+      document.getElementById('sw-lite').classList.toggle('active', !isPro);
+      document.getElementById('sw-pro').setAttribute('aria-selected', String(isPro));
+      document.getElementById('sw-lite').setAttribute('aria-selected', String(!isPro));
+
+      document.getElementById('hero-desc').textContent = item.desc;
+      document.getElementById('hero-dl-btn').textContent = item.btn;
+      document.getElementById('sp-kernel').textContent = item.kernel;
+      document.getElementById('sp-de').textContent = item.de;
+      document.getElementById('sp-ram').textContent = item.ram;
+      document.getElementById('sp-cpu').textContent = item.cpu;
+
       document.getElementById('hero-shot-img').src = item.img;
       document.getElementById('hero-shot-img').alt = item.label;
       document.getElementById('hero-shot-label').textContent = item.label;
@@ -936,7 +968,7 @@
     }
 
     function openLightboxFromHero() {
-      const item = catalog[currentHeroEd];
+      const item = catalog[currentEd];
       openLightbox(item.img, item.label);
     }
 
