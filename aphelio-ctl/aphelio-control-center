@@ -1,2 +1,2 @@
 #!/bin/bash
-exec aphelio-shell --cc
+exec aphelio-shell --settings
