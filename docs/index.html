@@ -3,40 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aphelio OS — Arch Linux con Kernel Propio</title>
-  <meta name="description" content="Aphelio OS: distribución Linux basada en Arch con kernel propio (BORE, ThinLTO -O3, BBRv3, CAKE, MGLRU, ZRAM zstd, NTSYNC), ediciones Pro y Lite." />
+  <title>Aphelio OS — Speed Without Compromise</title>
+  <meta name="description" content="Aphelio OS: Arch-based high-performance Linux distribution powered by a custom BORE + ThinLTO -O3 Linux kernel. Pro & Lite editions." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #07080b;
-      --surface: #0c0e13;
-      --surface-elevated: #11141c;
-      --border: #1e232e;
-      --border-hover: #323a4c;
+      --bg: #050608;
+      --surface: #0b0d12;
+      --surface-2: #10131a;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-accent: rgba(45, 212, 191, 0.35);
       --text: #f4f4f5;
-      --muted: #949ba8;
-      --ivory: #f7f2e6;
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.12);
+      --muted: #9ca3af;
+      --cyan: #2dd4bf;
+      --emerald: #10b981;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 50% -10%, rgba(247, 242, 230, 0.045) 0%, transparent 55%), var(--bg);
+      background:
+        radial-gradient(ellipse 55% 45% at 75% 32%, rgba(16, 185, 129, 0.12) 0%, transparent 65%),
+        radial-gradient(ellipse 40% 35% at 20% 12%, rgba(45, 212, 191, 0.05) 0%, transparent 60%),
+        var(--bg);
       color: var(--text);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     .mono { font-family: 'JetBrains Mono', monospace; }
     a { color: inherit; text-decoration: none; }
 
     .container {
-      max-width: 1100px;
+      max-width: 1140px;
       margin: 0 auto;
       padding: 0 24px;
     }
@@ -46,14 +49,14 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(7, 8, 11, 0.86);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
+      background: rgba(5, 6, 8, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .nav-inner {
-      height: 64px;
+      height: 68px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -64,72 +67,93 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 600;
-      font-size: 15px;
+      font-weight: 700;
+      font-size: 16px;
       letter-spacing: -0.02em;
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 30px;
       font-size: 13px;
       color: var(--muted);
     }
 
-    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover { color: #ffffff; }
 
-    .version-pill {
-      font-size: 11px;
-      padding: 4px 10px;
+    /* Pill Buttons */
+    .btn-pill-cyan {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 22px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ivory);
+      font-size: 13px;
+      font-weight: 600;
+      color: #04100d;
+      background: linear-gradient(135deg, #2dd4bf 0%, #34d399 100%);
+      box-shadow: 0 0 26px rgba(45, 212, 191, 0.36);
+      border: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-pill-cyan:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 36px rgba(45, 212, 191, 0.52);
+    }
+
+    .btn-pill-dark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .btn-pill-dark:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(45, 212, 191, 0.45);
     }
 
     /* Hero */
     .hero {
-      padding: 72px 0 56px;
+      padding: 64px 0 54px;
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 48px;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 44px;
       align-items: center;
-    }
-
-    .hero-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 20px;
-    }
-
-    .hero-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
     }
 
     .hero h1 {
-      font-size: clamp(36px, 5vw, 56px);
-      font-weight: 600;
+      font-size: clamp(36px, 4.7vw, 54px);
+      font-weight: 700;
       letter-spacing: -0.035em;
       line-height: 1.08;
-      margin-bottom: 16px;
-      color: #ffffff;
+      margin-bottom: 18px;
+    }
+
+    .hero-accent {
+      background: linear-gradient(90deg, #2dd4bf 0%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .hero p {
       font-size: 16px;
       color: var(--muted);
-      max-width: 480px;
+      max-width: 470px;
       margin-bottom: 28px;
     }
 
@@ -139,225 +163,177 @@
       gap: 12px;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 20px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
-    }
-
-    .btn:hover { transform: translateY(-1px); }
-
-    .btn-primary {
-      background: var(--ivory);
-      color: #090a0d;
-    }
-
-    .btn-primary:hover { background: #ffffff; }
-
-    .btn-secondary {
-      background: var(--surface);
-      border-color: var(--border);
-      color: var(--text);
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--border-hover);
-      background: var(--surface-elevated);
-    }
-
-    /* Terminal Window */
-    .terminal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+    /* Floating Desktop Preview Card */
+    .preview-frame {
+      position: relative;
+      background: linear-gradient(160deg, #0d1016 0%, #07090d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    }
-
-    .terminal-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 14px;
-      background: rgba(255, 255, 255, 0.02);
-      border-bottom: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .dots span {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #272c38;
-    }
-
-    .term-tabs {
-      display: inline-flex;
-      gap: 4px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 2px;
-      border-radius: 7px;
-    }
-
-    .term-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .term-tab.active {
-      background: var(--ivory);
-      color: #090a0d;
-      font-weight: 600;
-    }
-
-    .terminal-body {
-      padding: 18px 20px;
-      font-size: 12px;
-      line-height: 1.65;
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 20px;
-      align-items: center;
-    }
-
-    .ascii-logo {
-      color: var(--ivory);
-      font-size: 11px;
-      line-height: 1.15;
-      white-space: pre;
-      opacity: 0.9;
-    }
-
-    .fetch-lines div span.k {
-      color: var(--accent);
-      font-weight: 500;
-    }
-
-    /* Editions */
-    .editions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-bottom: 18px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.85),
+        0 0 70px rgba(45, 212, 191, 0.14);
+      aspect-ratio: 16 / 10;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 18px;
-      transition: border-color 0.18s ease;
     }
 
-    .card:hover { border-color: var(--border-hover); }
-
-    .card-head {
+    .preview-topbar {
+      height: 28px;
+      padding: 0 12px;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
-    }
-
-    .card h2 {
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    .card-tag {
-      font-size: 11px;
-      color: var(--ivory);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
-
-    .card-sub {
-      font-size: 13px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 10px;
       color: var(--muted);
-      margin-top: 6px;
     }
 
-    .card ul {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-      font-size: 13px;
+    .preview-canvas {
+      position: relative;
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .mini-term {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 44%;
+      background: rgba(8, 10, 14, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 10px;
+      line-height: 1.5;
       color: #d4d4d8;
-      margin-top: 14px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+      z-index: 2;
     }
 
-    .card li::before {
-      content: "• ";
-      color: var(--accent);
+    .cpu-ring-wrap {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .cpu-ring-center {
+      text-align: center;
+    }
+
+    .cpu-ring-center strong {
+      display: block;
+      font-size: 18px;
       font-weight: 700;
+      letter-spacing: 0.04em;
     }
 
-    /* 3-item Spec Strip */
-    .spec-strip {
+    .cpu-ring-center span {
+      font-size: 10px;
+      color: var(--cyan);
+    }
+
+    .wave-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    /* 3 Feature Cards */
+    .cards-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
+      gap: 18px;
       margin-bottom: 56px;
     }
 
-    .spec-item {
-      padding: 16px 20px;
+    .feature-card {
+      background: linear-gradient(175deg, rgba(16, 20, 27, 0.88) 0%, rgba(8, 10, 14, 0.95) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-accent);
+    }
+
+    .icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(45, 212, 191, 0.08);
+      border: 1px solid rgba(45, 212, 191, 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      font-size: 13px;
-      color: #e4e4e7;
-      border-right: 1px solid var(--border);
+      color: var(--cyan);
+      margin-bottom: 16px;
     }
 
-    .spec-item:last-child { border-right: none; }
-
-    /* Responsive Table */
-    .section-title {
-      font-size: 18px;
+    .feature-card h2 {
+      font-size: 16px;
       font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #e4e4e7;
+    }
+
+    /* Responsive Comparison Table */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
       margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      font-size: 19px;
+      font-weight: 600;
       letter-spacing: -0.02em;
     }
 
     .table-wrapper {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: auto;
       max-inline-size: 100%;
       container-type: inline-size;
-      margin-bottom: 56px;
+      margin-bottom: 52px;
     }
 
     .compare-table {
@@ -371,7 +347,7 @@
 
     .compare-table th,
     .compare-table td {
-      padding: 13px 18px;
+      padding: 14px 18px;
       text-align: left;
       border-bottom: 1px solid var(--border);
     }
@@ -382,7 +358,7 @@
     .compare-table thead th {
       position: sticky;
       inset-block-start: 0;
-      background: var(--surface-elevated);
+      background: var(--surface-2);
       color: var(--muted);
       font-size: 12px;
       font-weight: 500;
@@ -404,7 +380,7 @@
       .compare-table tbody tr { border-bottom: 1px solid var(--border); }
       .compare-table tbody th {
         position: static;
-        background: var(--surface-elevated);
+        background: var(--surface-2);
         color: #ffffff;
       }
       .compare-table tbody td {
@@ -412,11 +388,10 @@
         justify-content: space-between;
         gap: 12px;
       }
-      .compare-table tbody td:nth-child(2)::before { content: var(--label-2) ": "; color: var(--ivory); }
+      .compare-table tbody td:nth-child(2)::before { content: var(--label-2) ": "; color: var(--cyan); }
       .compare-table tbody td:nth-child(3)::before { content: var(--label-3) ": "; color: var(--muted); }
     }
 
-    /* Footer */
     footer {
       border-top: 1px solid var(--border);
       padding: 26px 0 36px;
@@ -433,18 +408,18 @@
     dialog.aphelio-dialog {
       background: var(--surface);
       color: var(--text);
-      border: 1px solid var(--border-hover);
-      border-radius: 16px;
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      border-radius: 18px;
       padding: 24px;
       max-width: 460px;
       width: calc(100% - 32px);
       margin: auto;
-      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.88);
     }
 
     dialog.aphelio-dialog::backdrop {
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
     }
 
     .modal-head {
@@ -456,21 +431,21 @@
     }
 
     .modal-close {
-      background: var(--surface-elevated);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
       width: 30px;
       height: 30px;
-      border-radius: 8px;
+      border-radius: 999px;
       cursor: pointer;
     }
 
-    .modal-close:hover { color: #ffffff; border-color: var(--border-hover); }
+    .modal-close:hover { color: #ffffff; border-color: var(--border-accent); }
 
     .modal-box {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 14px;
       font-size: 12px;
       margin-bottom: 18px;
@@ -490,8 +465,8 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-hover);
+      background: var(--surface-2);
+      border: 1px solid var(--border-accent);
       color: var(--text);
       padding: 9px 16px;
       border-radius: 999px;
@@ -500,12 +475,11 @@
       display: none;
     }
 
-    @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; padding: 48px 0 40px; }
-      .editions, .spec-strip { grid-template-columns: 1fr; }
-      .spec-item { border-right: none; border-bottom: 1px solid var(--border); justify-content: flex-start; }
-      .spec-item:last-child { border-bottom: none; }
+    @media (max-width: 880px) {
+      .hero { grid-template-columns: 1fr; padding: 44px 0 36px; }
+      .cards-3 { grid-template-columns: 1fr; }
       .nav-links { display: none; }
+      .mini-term { width: 58%; }
     }
   </style>
 </head>
@@ -515,21 +489,23 @@
       <a href="#" class="brand">
         <svg width="24" height="22" viewBox="0 0 220 190" fill="none" aria-hidden="true">
           <g transform="rotate(-37 110 100)">
-            <ellipse cx="110" cy="100" rx="82" ry="32" stroke="#7c93b2" stroke-width="6"/>
+            <ellipse cx="110" cy="100" rx="82" ry="32" stroke="#2dd4bf" stroke-width="6"/>
           </g>
-          <path d="M 60 156 L 110 26 L 160 156 L 130 116" stroke="#f7f2e6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="107" cy="107" r="9" fill="#f7f2e6"/>
+          <path d="M 60 156 L 110 26 L 160 156 L 130 116" stroke="#f4f4f5" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="107" cy="107" r="9" fill="#2dd4bf"/>
         </svg>
         <span>Aphelio OS</span>
       </a>
 
-      <nav class="nav-links" aria-label="Navegación principal">
-        <a href="#ediciones">Ediciones</a>
-        <a href="#comparativa">Comparativa</a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="#ediciones">Editions</a>
+        <a href="#kernel">Kernel</a>
+        <a href="#comparativa">Features</a>
+        <a href="#ediciones">Download</a>
         <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener">GitHub</a>
       </nav>
 
-      <span class="version-pill mono">v1.0</span>
+      <button type="button" class="btn-pill-cyan" onclick="openDownloadModal('pro')">Download ISO</button>
     </div>
   </header>
 
@@ -537,109 +513,126 @@
     <!-- Hero -->
     <section class="hero">
       <div>
-        <div class="hero-eyebrow mono">
-          <span class="hero-dot"></span>
-          <span>Kernel 7.3.6-aphelio · Arch Linux</span>
-        </div>
-        <h1>Aphelio OS</h1>
+        <h1>
+          Aphelio OS — <span class="hero-accent">Speed Without Compromise</span>
+        </h1>
         <p>
-          Arch Linux rápido y limpio con kernel propio (<strong>BORE + ThinLTO -O3</strong>), optimizado para juegos, diseño, programación y equipos de bajos recursos.
+          Arch-based high-performance Linux distribution powered by a custom <strong>BORE + ThinLTO -O3</strong> Linux kernel.
         </p>
         <div class="hero-actions">
-          <button type="button" class="btn btn-primary" onclick="openDownloadModal('pro')">Descargar Pro</button>
-          <button type="button" class="btn btn-secondary" onclick="openDownloadModal('lite')">Descargar Lite</button>
+          <button type="button" class="btn-pill-cyan" onclick="openDownloadModal('pro')">Download Pro</button>
+          <button type="button" class="btn-pill-dark" onclick="openDownloadModal('lite')">Download Lite</button>
         </div>
       </div>
 
-      <div class="terminal">
-        <div class="terminal-bar mono">
-          <div class="dots"><span></span><span></span><span></span></div>
-          <span>aphelio@os ~ fastfetch</span>
-          <div class="term-tabs">
-            <button type="button" id="tab-pro" class="term-tab active" onclick="setTerm('pro')">Pro</button>
-            <button type="button" id="tab-lite" class="term-tab" onclick="setTerm('lite')">Lite</button>
-          </div>
+      <!-- Floating Desktop Preview -->
+      <div class="preview-frame" aria-label="Vista previa de escritorio Aphelio OS">
+        <div class="preview-topbar mono">
+          <span>Aphelio OS · 7.3.6-1-aphelio-pro</span>
+          <span style="color:var(--cyan);">1000 Hz · BORE</span>
         </div>
-        <div class="terminal-body mono">
-<pre class="ascii-logo" aria-hidden="true">      /\
-     /  \
-    / /\ \
-   / /  \ \
-  / /____\ \
- /_/      \_\</pre>
-          <div class="fetch-lines">
-            <div><span class="k">OS:</span> <span id="t-os">Aphelio OS Pro</span></div>
-            <div><span class="k">Kernel:</span> <span id="t-kern">7.3.6-1-aphelio-pro</span></div>
-            <div><span class="k">DE:</span> <span id="t-de">Labwc + Quickshell</span></div>
-            <div><span class="k">Sched:</span> BORE + ThinLTO -O3</div>
-            <div><span class="k">Memory:</span> <span id="t-mem">ZRAM zstd + MGLRU</span></div>
-            <div><span class="k">Net:</span> BBRv3 + CAKE</div>
+        <div class="preview-canvas">
+          <svg class="wave-bg" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 175 Q 90 125 180 175 T 360 175 T 540 165 T 600 175" fill="none" stroke="rgba(45,212,191,0.45)" stroke-width="1.6"/>
+            <path d="M0 190 Q 110 230 220 185 T 440 185 T 600 190" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="1.2"/>
+          </svg>
+
+          <div class="mini-term mono">
+            <div style="color:var(--cyan);">$ uname -r</div>
+            <div>7.3.6-1-aphelio-pro</div>
+            <div style="color:#9ca3af;margin-top:4px;">BBRv3 · CAKE · NTSYNC</div>
+          </div>
+
+          <div class="cpu-ring-wrap">
+            <svg width="158" height="158" viewBox="0 0 160 160" style="position:absolute;inset:0;" aria-hidden="true">
+              <circle cx="80" cy="80" r="64" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9"/>
+              <circle cx="80" cy="80" r="64" fill="none" stroke="url(#aphelioRing)" stroke-width="9" stroke-linecap="round" stroke-dasharray="300 402" transform="rotate(-90 80 80)"/>
+              <circle cx="80" cy="80" r="50" fill="none" stroke="rgba(45,212,191,0.28)" stroke-width="2" stroke-dasharray="140 314" transform="rotate(35 80 80)"/>
+              <defs>
+                <linearGradient id="aphelioRing" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#2dd4bf"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="cpu-ring-center">
+              <strong>CPU</strong>
+              <span class="mono">BORE · -O3</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Editions -->
-    <section id="ediciones" class="editions">
-      <article class="card">
-        <div>
-          <div class="card-head">
-            <h2>Aphelio Pro</h2>
-            <span class="card-tag mono">3.8 GB · x86-64-v3</span>
-          </div>
-          <p class="card-sub">Wayland + Quickshell · Máxima potencia para PCs modernas</p>
-          <ul>
-            <li>Compositor Labwc + Quickshell y Aphelio Control Center</li>
-            <li>Binarios x86-64-v3, THP always y kernel ThinLTO BORE</li>
-            <li>Steam, Gamescope, NTSYNC y <code>aphelio-gamemode run</code></li>
-            <li>Aphelio Doctor, Aphelio Store e Instalador gráfico propio</li>
-          </ul>
+    <!-- 3 Feature Cards -->
+    <section id="kernel" class="cards-3">
+      <article class="feature-card">
+        <div class="icon-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="7" y="7" width="10" height="10" rx="2"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+          </svg>
         </div>
-        <button type="button" class="btn btn-primary" onclick="openDownloadModal('pro')">Descargar Pro ↓</button>
+        <h2>Custom Kernel (linux-aphelio)</h2>
+        <p>Compilado con Clang ThinLTO + -O3, MGLRU, ZRAM zstd y drivers universales Arch.</p>
+        <div class="badge-row mono">
+          <span class="badge">BORE</span>
+          <span class="badge">BBRv3</span>
+          <span class="badge">1000Hz</span>
+          <span class="badge">NTSYNC</span>
+        </div>
       </article>
 
-      <article class="card">
-        <div>
-          <div class="card-head">
-            <h2>Aphelio Lite</h2>
-            <span class="card-tag mono">2.8 GB · Universal x86_64</span>
-          </div>
-          <p class="card-sub">XFCE 4 + LightDM · ~450 MB RAM en reposo</p>
-          <ul>
-            <li>Entorno XFCE 4 minimalista con tema Materia Dark + Papirus</li>
-            <li>Universal x86_64 para laptops antiguas y equipos de 2–8 GB RAM</li>
-            <li>VA-API, <code>mpv</code>, BFQ para HDD, ZRAM zstd y THP madvise</li>
-            <li>Aphelio Lite Center, Doctor, Store e Instalador incluidos</li>
-          </ul>
+      <article id="ediciones" class="feature-card">
+        <div class="icon-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="14" height="10" rx="2"/>
+            <path d="M7 18h12a2 2 0 0 0 2-2V8"/>
+          </svg>
         </div>
-        <button type="button" class="btn btn-secondary" onclick="openDownloadModal('lite')">Descargar Lite ↓</button>
+        <h2>Pro &amp; Lite Editions</h2>
+        <p>Wayland + Quickshell (x86-64-v3, 3.8 GB) vs Ultra-light XFCE 4 (~450 MB RAM, 2.8 GB).</p>
+        <div class="badge-row mono">
+          <span class="badge">Pro v3</span>
+          <span class="badge">Lite Universal</span>
+        </div>
+      </article>
+
+      <article class="feature-card">
+        <div class="icon-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <h2>Built-in Tools</h2>
+        <p>Aphelio Doctor · Aphelio Store · Native Installer · Ananicy-cpp · GameMode + mimalloc.</p>
+        <div class="badge-row mono">
+          <span class="badge">Doctor</span>
+          <span class="badge">Store</span>
+          <span class="badge">Installer</span>
+        </div>
       </article>
     </section>
-
-    <!-- 3-Item Spec Strip -->
-    <div class="spec-strip mono">
-      <div class="spec-item">BBRv3 + CAKE</div>
-      <div class="spec-item">ZRAM zstd + MGLRU</div>
-      <div class="spec-item">Aphelio Doctor &amp; Store</div>
-    </div>
 
     <!-- Comparison Table -->
     <section id="comparativa">
-      <h2 id="compare-caption" class="section-title">Comparativa técnica</h2>
+      <div class="section-head">
+        <h2 id="compare-caption">Aphelio Pro vs Aphelio Lite</h2>
+      </div>
       <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper">
         <table class="compare-table">
           <thead>
             <tr>
-              <th scope="col">Especificación</th>
+              <th scope="col">Característica</th>
               <th scope="col">Aphelio Pro</th>
               <th scope="col">Aphelio Lite</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <th scope="row">CPU objetivo</th>
+              <th scope="row">Arquitectura</th>
               <td class="mono">x86-64-v3 (AVX2)</td>
-              <td class="mono">x86_64 Universal (v1)</td>
+              <td class="mono">Universal x86_64</td>
             </tr>
             <tr>
               <th scope="row">Kernel</th>
@@ -648,23 +641,13 @@
             </tr>
             <tr>
               <th scope="row">Escritorio</th>
-              <td>Labwc + Quickshell (Wayland)</td>
-              <td>XFCE 4 + LightDM</td>
+              <td>Wayland (Labwc + Quickshell)</td>
+              <td>XFCE 4 + LightDM (~450 MB RAM)</td>
             </tr>
             <tr>
-              <th scope="row">RAM en reposo</th>
-              <td class="mono">~850 MB</td>
-              <td class="mono">~450 MB</td>
-            </tr>
-            <tr>
-              <th scope="row">HugePages (THP)</th>
-              <td class="mono">always</td>
-              <td class="mono">madvise</td>
-            </tr>
-            <tr>
-              <th scope="row">Base de paquetes</th>
-              <td>Arch Linux + aphelio-local</td>
-              <td>Arch Linux + aphelio-local</td>
+              <th scope="row">Tamaño ISO</th>
+              <td class="mono">3.8 GB</td>
+              <td class="mono">2.8 GB</td>
             </tr>
           </tbody>
         </table>
@@ -672,9 +655,9 @@
     </section>
 
     <footer>
-      <span>Aphelio OS · Distribución Linux independiente basada en Arch</span>
+      <span>Aphelio OS · Arch Linux Base + Kernel Propio</span>
       <div class="mono" style="display:flex;gap:18px;">
-        <a href="#ediciones">ISOs</a>
+        <a href="#ediciones">Editions</a>
         <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener">GitHub</a>
       </div>
     </footer>
@@ -697,8 +680,8 @@
     </div>
 
     <div class="modal-actions">
-      <a href="https://github.com/apheliooslinux/AphelioOS/releases" target="_blank" rel="noopener" class="btn btn-primary">Ir a Releases ↗</a>
-      <button type="button" class="btn btn-secondary" onclick="copyDd()">Copiar dd</button>
+      <a href="https://github.com/apheliooslinux/AphelioOS/releases" target="_blank" rel="noopener" class="btn-pill-cyan">Ir a Releases ↗</a>
+      <button type="button" class="btn-pill-dark" onclick="copyDd()">Copiar dd</button>
     </div>
   </dialog>
 
@@ -708,12 +691,12 @@
     const catalog = {
       pro: {
         title: 'Aphelio OS Pro',
-        sub: 'Wayland + Quickshell · Kernel linux-aphelio-pro 7.3.6 · 3.8 GB',
+        sub: 'Wayland + Quickshell · linux-aphelio-pro 7.3.6 · 3.8 GB',
         file: 'aphelio-os-2026.11.29-x86_64.iso'
       },
       lite: {
         title: 'Aphelio OS Lite',
-        sub: 'XFCE 4 + LightDM · Kernel linux-aphelio 7.3.6 · 2.8 GB',
+        sub: 'XFCE 4 + LightDM · linux-aphelio 7.3.6 · 2.8 GB',
         file: 'aphelioos-lite-2026.11.27-x86_64.iso'
       }
     };
@@ -728,16 +711,6 @@
       t.style.display = 'block';
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
-    }
-
-    function setTerm(ed) {
-      const isPro = ed === 'pro';
-      document.getElementById('tab-pro').classList.toggle('active', isPro);
-      document.getElementById('tab-lite').classList.toggle('active', !isPro);
-      document.getElementById('t-os').textContent = isPro ? 'Aphelio OS Pro' : 'Aphelio OS Lite';
-      document.getElementById('t-kern').textContent = isPro ? '7.3.6-1-aphelio-pro' : '7.3.6-1-aphelio';
-      document.getElementById('t-de').textContent = isPro ? 'Labwc + Quickshell' : 'XFCE 4 + LightDM';
-      document.getElementById('t-mem').textContent = isPro ? 'ZRAM zstd + MGLRU' : 'ZRAM zstd (~450MB RAM)';
     }
 
     function openDownloadModal(key) {
