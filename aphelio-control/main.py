@@ -398,6 +398,14 @@ class ControlBridge(QObject):
         self.toastSignal.emit(f"Modo GPU MUX: {mode.upper()}")
 
     # --- Devices & Real Driver Installer ---
+    @Slot(result=str)
+    def scanDevicesJson(self) -> str:
+        try:
+            self._devices = self._devices_mgr.scan_devices(self._accent_color)
+        except Exception:
+            self._devices = []
+        return json.dumps(self._devices)
+
     @Slot()
     def scanDevices(self) -> None:
         if self._scanning:

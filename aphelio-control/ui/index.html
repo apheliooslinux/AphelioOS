@@ -1267,7 +1267,29 @@
       state.driverConsole.unshift('[scan] Escaneando puertos USB 3.2, ACPI WMI, Bluetooth LE, PipeWire e I2C...');
       renderWorkspace();
       if (window.aphelioBridge) {
-        window.aphelioBridge.scanDevices();
+        const safety = setTimeout(() => {
+          if (state.scanningBuses) {
+            state.scanningBuses = false;
+            renderWorkspace();
+          }
+        }, 4000);
+        window.aphelioBridge.scanDevicesJson((raw) => {
+          clearTimeout(safety);
+          state.scanningBuses = false;
+          try {
+            const list = JSON.parse(raw);
+            if (Array.isArray(list)) {
+              const keep = state.selectedDeviceId;
+              state.devices = list;
+              if (list.length > 0 && !list.some(d => d.id === keep)) state.selectedDeviceId = list[0].id;
+              const miss = list.filter(d => d.status !== 'installed').length;
+              state.driverConsole.unshift(`[ok] Escaneo completado: ${list.length} dispositivos reales (${miss} driver(s) faltantes)`);
+              showToast(`Buses verificados (${list.length} dispositivos)`);
+            }
+          } catch (e) {}
+          renderHeaderControls();
+          renderWorkspace();
+        });
         return;
       }
 
@@ -1933,7 +1955,7 @@
                           ${dev.battery !== null ? `
                             <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 font-mono text-[9.5px] shrink-0">${dev.battery}%</span>
                           ` : `
-                            <span class="px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-400 font-mono text-[9.5px] shrink-0">${dev.synced ? 'Aura' : 'Solo'}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-400 font-mono text-[9.5px] shrink-0">${dev.auraSupported ? (dev.synced ? 'Aura' : 'Solo') : 'Sin LED'}</span>
                           `}
                         </div>
 
@@ -1984,10 +2006,14 @@
                       <h3 class="text-base font-semibold text-white leading-snug mt-0.5">${sel.name}</h3>
                       <div class="text-[11px] text-zinc-400">${sel.brand}</div>
                     </div>
+                    ${sel.auraSupported ? `
                     <button onclick="state.devices.find(d=>d.id==='${sel.id}').synced=!state.devices.find(d=>d.id==='${sel.id}').synced; renderWorkspace()"
                       class="px-3 py-1 rounded-full text-[10px] font-medium border shrink-0 transition ${sel.synced ? 'border-sky-400/40 bg-sky-400/15 text-sky-300' : 'border-white/10 text-zinc-400'}">
                       ${sel.synced ? 'Enlazado Aura' : 'Independiente'}
                     </button>
+                    ` : `
+                    <span class="px-3 py-1 rounded-full text-[10px] font-medium border border-white/10 text-zinc-500 shrink-0">Sin LED RGB</span>
+                    `}
                   </div>
 
                   <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.07] flex items-center justify-center">

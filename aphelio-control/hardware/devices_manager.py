@@ -49,6 +49,7 @@ class DeviceCard:
     driverVer: str
     status: str  # installed | missing
     progress: int
+    auraSupported: bool
     synced: bool
     color: str
     effect: str
@@ -114,6 +115,7 @@ class DevicesManager:
         driver_pkg: str,
         installed: bool,
         accent: str,
+        aura_supported: bool = False,
     ) -> dict:
         lbl, val, unit = PARAM_BY_KIND.get(kind, ("Nivel", 80, "%"))
         return DeviceCard(
@@ -131,7 +133,8 @@ class DevicesManager:
             driverVer="kernel/pacman",
             status="installed" if installed else "missing",
             progress=100 if installed else 0,
-            synced=True,
+            auraSupported=aura_supported,
+            synced=aura_supported,
             color=accent,
             effect="wave",
             customParamLabel=lbl,
@@ -180,6 +183,7 @@ class DevicesManager:
                 driver_pkg=host_pkg,
                 installed=True if not has_asus else self._is_pkg_installed("asusctl"),
                 accent=accent_color,
+                aura_supported=bool(leds) or has_asus,
             )
         )
         seen_names.add(product.lower())
@@ -240,6 +244,10 @@ class DevicesManager:
                 seen_names.add(name.lower())
                 bpath = hidraws[idx % len(hidraws)] if hidraws else f"/dev/bus/usb/{bus_n}/{dev_n}"
                 is_qemu_hid = "qemu" in name.lower()
+                is_rgb_usb = not is_qemu_hid and any(
+                    tok in name.lower()
+                    for tok in ("asus", "rog", "tuf", "logitech", "razer", "steelseries", "corsair", "glorious", "qmk", "keychron", "wooting", "rgb", "aura", "n-key")
+                )
                 devices.append(
                     self._make_card(
                         dev_id=f"usb-{usbid}-{idx}",
@@ -249,12 +257,13 @@ class DevicesManager:
                         connection=f"USB HID · {usbid}",
                         bus_path=bpath,
                         usb_id=usbid,
-                        zones="usbhid / hidraw",
+                        zones="RGB / HID" if is_rgb_usb else "usbhid / hidraw",
                         battery=None,
                         firmware="usbhid",
                         driver_pkg="usbhid" if is_qemu_hid else pkg,
                         installed=True if is_qemu_hid else self._is_pkg_installed(pkg),
                         accent=accent_color,
+                        aura_supported=is_rgb_usb,
                     )
                 )
 
