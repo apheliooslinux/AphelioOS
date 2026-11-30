@@ -283,6 +283,8 @@ arch-chroot /mnt /bin/bash -c "
 echo "[4/6] Aplicando seguridad, mirrors rápidos, Flathub y detección de GPU..."
 arch-chroot /mnt /bin/bash -c "
   /usr/local/bin/aphelio-apply-branding || true
+  pacman-key --init 2>/dev/null || true
+  pacman-key --populate archlinux 2>/dev/null || true
   reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist 2>/dev/null || true
   /usr/local/bin/aphelio-hw-detect || true
   flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || true
