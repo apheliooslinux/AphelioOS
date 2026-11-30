@@ -1,7 +1,9 @@
 _apply_grub_theme() {
-  if [ -d /usr/share/grub/themes/aphelio ] && [ -f /etc/default/grub ]; then
+  local src="/usr/share/aphelio/grub-theme"
+  [ -d "$src" ] || src="/usr/share/grub/themes/aphelio"
+  if [ -d "$src" ] && [ -f /etc/default/grub ]; then
     mkdir -p /boot/grub/themes/aphelio
-    cp -af /usr/share/grub/themes/aphelio/. /boot/grub/themes/aphelio/
+    cp -af "$src/." /boot/grub/themes/aphelio/
     sed -i '/^GRUB_THEME=/d; /^GRUB_GFXMODE=/d' /etc/default/grub
     printf 'GRUB_GFXMODE=1920x1080x32,auto\nGRUB_THEME="/boot/grub/themes/aphelio/theme.txt"\n' >> /etc/default/grub
     if [ -f /boot/grub/grub.cfg ]; then

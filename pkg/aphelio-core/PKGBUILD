@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.4
+pkgver=1.0.5
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -39,7 +39,7 @@ package() {
   install -Dm644 "$root/aphelio-ctl/ananicy/50-aphelio-suite.rules" "$pkgdir/etc/ananicy.d/50-aphelio-suite.rules"
   install -Dm644 "$root/aphelio-ctl/ananicy/aphelio-dev.rules"     "$pkgdir/etc/ananicy.d/99-aphelio-dev.rules"
   if [[ -d "$root/grub-theme/aphelio" ]]; then
-    install -dm755 "$pkgdir/usr/share/grub/themes/aphelio"
-    cp -a "$root/grub-theme/aphelio/." "$pkgdir/usr/share/grub/themes/aphelio/"
+    install -dm755 "$pkgdir/usr/share/aphelio/grub-theme"
+    cp -a "$root/grub-theme/aphelio/." "$pkgdir/usr/share/aphelio/grub-theme/"
   fi
 }
