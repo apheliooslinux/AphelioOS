@@ -35,19 +35,17 @@ Item {
         anchors.fill: parent
         spacing: 14
 
-        // Main 3-Column Bento Grid
-        GridLayout {
+        // Main 3-Column Bento Grid (strictly 1:1:1 equal width)
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            columns: 3
-            columnSpacing: 14
-            rowSpacing: 14
+            spacing: 14
 
             // COLUMN 1: Interchangeable Central Visualizer
             GlassCard {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: 340
+                Layout.preferredWidth: 1
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -256,6 +254,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredWidth: 1
                 spacing: 12
 
                 // CPU Card
@@ -354,6 +353,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredWidth: 1
                 spacing: 12
 
                 // Dual Turbines Card

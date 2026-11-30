@@ -31,12 +31,14 @@ Item {
         }
 
         ScrollView {
+            id: gameScroll
             Layout.fillWidth: true
             Layout.fillHeight: true
+            contentWidth: availableWidth
             clip: true
 
             GridLayout {
-                width: parent.width
+                width: gameScroll.availableWidth
                 columns: 2
                 columnSpacing: 14
                 rowSpacing: 14
@@ -47,7 +49,8 @@ Item {
                     GlassCard {
                         id: gCard
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 158
+                        Layout.preferredWidth: (gameScroll.availableWidth - 14) / 2
+                        Layout.preferredHeight: 164
                         interactive: true
 
                         property bool useNtsync: modelData.ntsync !== false

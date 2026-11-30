@@ -125,13 +125,15 @@ Item {
 
         // Devices Grid Stage
         ScrollView {
+            id: devScroll
             Layout.fillWidth: true
             Layout.fillHeight: true
+            contentWidth: availableWidth
             clip: true
 
             GridLayout {
-                width: parent.width
-                columns: 3
+                width: devScroll.availableWidth
+                columns: devScroll.availableWidth > 860 ? 3 : 2
                 columnSpacing: 14
                 rowSpacing: 14
 
@@ -140,7 +142,8 @@ Item {
 
                     GlassCard {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 190
+                        Layout.preferredWidth: (devScroll.availableWidth - (devScroll.availableWidth > 860 ? 28 : 14)) / (devScroll.availableWidth > 860 ? 3 : 2)
+                        Layout.preferredHeight: 196
                         interactive: true
 
                         ColumnLayout {
