@@ -6,4 +6,7 @@ if ! grep -q '^\[aphelio\]' /etc/pacman.conf; then
 fi
 
 pacman -Syu --noconfirm --overwrite '*' aphelio-core
-echo "Listo: aphelio-core actualizado y repo [aphelio] activado."
+if pacman -Q quickshell &>/dev/null; then
+  pacman -S --noconfirm --ask=4 quickshell-git || true
+fi
+echo "Listo: aphelio-core + quickshell-git actualizados y repo [aphelio] activado."
