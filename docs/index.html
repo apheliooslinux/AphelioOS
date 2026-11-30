@@ -4,17 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aphelio OS — Distribución Linux de Alto Rendimiento (Pro &amp; Lite)</title>
-  <meta name="description" content="Aphelio OS: distribución Linux basada en Arch con kernel propio (BORE, ThinLTO -O3, BBRv3, CAKE, MGLRU, ZRAM zstd, NTSYNC), ediciones Pro (Wayland + Quickshell) y Lite (XFCE 4)." />
+  <meta name="description" content="Aphelio OS: distribución Linux basada en Arch con kernel propio (linux-aphelio: BORE, Clang ThinLTO -O3, BBRv3, CAKE, MGLRU, ZRAM zstd, NTSYNC), ediciones Pro y Lite." />
+  <meta property="og:title" content="Aphelio OS — Velocidad orbital. Cero bloat." />
+  <meta property="og:description" content="Kernel Linux propio compilado con Clang ThinLTO -O3 + BORE + BBRv3. Ediciones Pro (Wayland + Quickshell) y Lite (XFCE 4 ~450 MB RAM)." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg-void: #030407;
+      --bg-surface: #0a0d14;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --ivory: #f7f2e6;
+      --steel: #7c93b2;
+      --steel-light: #9fb4cf;
+    }
+
     * { box-sizing: border-box; }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #030407;
+      background: var(--bg-void);
       color: #f4f4f5;
       margin: 0;
       overflow-x: hidden;
@@ -25,73 +36,70 @@
 
     .space-hero-bg {
       background:
-        radial-gradient(ellipse at 20% 15%, rgba(124, 147, 178, 0.16) 0%, transparent 48%),
-        radial-gradient(ellipse at 82% 28%, rgba(247, 242, 230, 0.06) 0%, transparent 45%),
+        radial-gradient(ellipse 80% 50% at 15% 10%, rgba(124, 147, 178, 0.14) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 45% at 85% 20%, rgba(247, 242, 230, 0.06) 0%, transparent 50%),
         radial-gradient(circle at 50% 0%, #0b0f17 0%, #030407 72%);
     }
 
     .bg-grid-dots {
-      background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
-      background-size: 30px 30px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
     }
 
     .obsidian-nav {
-      background: rgba(8, 10, 14, 0.78);
-      backdrop-filter: blur(32px) saturate(135%);
-      -webkit-backdrop-filter: blur(32px) saturate(135%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(6, 8, 12, 0.82);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .obsidian-card {
-      background: linear-gradient(170deg, rgba(16, 19, 27, 0.88) 0%, rgba(8, 10, 14, 0.94) 100%);
-      backdrop-filter: blur(36px) saturate(125%);
-      -webkit-backdrop-filter: blur(36px) saturate(125%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(170deg, rgba(16, 19, 27, 0.9) 0%, rgba(8, 10, 14, 0.96) 100%);
+      border: 1px solid var(--border-hairline);
       box-shadow:
-        0 28px 80px rgba(0, 0, 0, 0.82),
+        0 24px 64px rgba(0, 0, 0, 0.78),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.25s ease;
     }
 
     .obsidian-card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(247, 242, 230, 0.24);
+      transform: translateY(-2px);
+      border-color: rgba(247, 242, 230, 0.22);
       box-shadow:
-        0 36px 96px rgba(0, 0, 0, 0.92),
-        0 0 0 1px rgba(247, 242, 230, 0.1),
+        0 30px 80px rgba(0, 0, 0, 0.9),
         inset 0 1px 0 rgba(255, 255, 255, 0.09);
     }
 
     .obsidian-card.featured {
-      border-color: rgba(247, 242, 230, 0.34);
+      border-color: rgba(247, 242, 230, 0.32);
       box-shadow:
-        0 36px 100px rgba(0, 0, 0, 0.95),
-        0 0 60px rgba(124, 147, 178, 0.14),
+        0 32px 90px rgba(0, 0, 0, 0.92),
+        0 0 54px rgba(124, 147, 178, 0.12),
         inset 0 1px 0 rgba(247, 242, 230, 0.14);
     }
 
     .ivory-btn {
       background: linear-gradient(135deg, #ffffff 0%, #f7f2e6 100%);
       color: #090a0d;
-      box-shadow: 0 8px 28px rgba(247, 242, 230, 0.22);
-      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 8px 26px rgba(247, 242, 230, 0.2);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
     }
 
     .ivory-btn:hover {
-      transform: translateY(-1.5px);
-      box-shadow: 0 12px 36px rgba(247, 242, 230, 0.34);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 34px rgba(247, 242, 230, 0.32);
     }
 
     .steel-btn {
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       color: #e4e4e7;
-      transition: all 0.2s ease;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
     .steel-btn:hover {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: rgba(247, 242, 230, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(247, 242, 230, 0.28);
       color: #ffffff;
     }
 
@@ -107,7 +115,7 @@
     }
 
     dialog.aphelio-dialog::backdrop {
-      background-color: rgba(0, 0, 0, 0.78);
+      background-color: rgba(0, 0, 0, 0.8);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
@@ -141,13 +149,13 @@
       position: sticky;
       inset-block-start: 0;
       z-index: 1;
-      background: rgba(12, 15, 22, 0.96);
+      background: rgba(12, 15, 22, 0.97);
     }
 
     .compare-table tbody th {
       position: sticky;
       inset-inline-start: 0;
-      background: rgba(10, 12, 18, 0.96);
+      background: rgba(10, 12, 18, 0.97);
       font-weight: 500;
       text-align: left;
     }
@@ -158,9 +166,7 @@
       .compare-table tbody,
       .compare-table tr,
       .compare-table th,
-      .compare-table td {
-        display: block;
-      }
+      .compare-table td { display: block; }
 
       .compare-table thead { display: none; }
 
@@ -186,24 +192,32 @@
 
       .compare-table tbody td:nth-child(2)::before {
         content: var(--label-2) ": ";
-        color: #f7f2e6;
+        color: var(--ivory);
         font-family: 'JetBrains Mono', monospace;
       }
 
       .compare-table tbody td:nth-child(3)::before {
         content: var(--label-3) ": ";
-        color: #9fb4cf;
+        color: var(--steel-light);
         font-family: 'JetBrains Mono', monospace;
       }
     }
+
+    /* Native FAQ Accordion */
+    details.faq-item > summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    details.faq-item > summary::-webkit-details-marker { display: none; }
+    details.faq-item[open] summary .faq-plus { transform: rotate(45deg); }
   </style>
 </head>
 <body class="space-hero-bg relative">
 
   <canvas id="space-canvas" class="fixed inset-0 pointer-events-none z-0" aria-hidden="true"></canvas>
-  <div class="fixed inset-0 bg-grid-dots opacity-25 pointer-events-none z-0" aria-hidden="true"></div>
+  <div class="fixed inset-0 bg-grid-dots opacity-20 pointer-events-none z-0" aria-hidden="true"></div>
 
-  <!-- STICKY NAVIGATION -->
+  <!-- NAVIGATION -->
   <header class="obsidian-nav sticky top-0 z-40">
     <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
       <a href="#" class="flex items-center gap-3 group">
@@ -222,19 +236,20 @@
 
       <nav class="hidden md:flex items-center gap-7 text-xs text-zinc-400" aria-label="Principal">
         <a href="#ediciones" class="hover:text-white transition">Ediciones</a>
-        <a href="#kernel" class="hover:text-white transition">Kernel Propio</a>
-        <a href="#ecosistema" class="hover:text-white transition">Ecosistema</a>
+        <a href="#kernel" class="hover:text-white transition">Kernel</a>
+        <a href="#ecosistema" class="hover:text-white transition">Suite</a>
         <a href="#comparativa" class="hover:text-white transition">Comparativa</a>
+        <a href="#faq" class="hover:text-white transition">FAQ</a>
         <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener" class="hover:text-white transition">GitHub</a>
       </nav>
 
       <div class="flex items-center gap-2.5">
         <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] text-[11px] font-mono text-zinc-300">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>v1.0 · Kernel 7.3.6</span>
+          <span>v1.0 · 7.3.6-aphelio</span>
         </span>
         <a href="#ediciones" class="ivory-btn px-4 py-2 rounded-full text-xs font-semibold">
-          Descargar ISO
+          Descargar
         </a>
       </div>
     </div>
@@ -245,71 +260,84 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
       <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
         <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.08] text-[11px] font-mono text-zinc-300">
-          <span class="text-[#f7f2e6]">linux-aphelio 7.3.6</span>
+          <span class="text-[#f7f2e6]">Kernel 7.3.6-aphelio</span>
           <span class="text-zinc-600">·</span>
           <span>BORE + ThinLTO -O3</span>
           <span class="text-zinc-600">·</span>
-          <span class="text-[#9fb4cf]">Base Arch Linux Pura</span>
+          <span class="text-[#9fb4cf]">Arch Linux Base</span>
         </div>
 
-        <h1 class="text-4xl sm:text-6xl font-light tracking-tight text-white leading-[1.08]">
+        <h1 class="text-4xl sm:text-6xl font-light tracking-tight text-white leading-[1.06]">
           Velocidad orbital.<br />
-          <span class="font-medium text-[#f7f2e6]">Sin sacrificar tu RAM.</span>
+          <span class="font-medium text-[#f7f2e6]">Hecha para rendir.</span>
         </h1>
 
         <p class="text-sm sm:text-base text-zinc-400 max-w-xl mx-auto lg:mx-0 leading-relaxed font-light">
-          Distribución Linux independiente basada en Arch con kernel compilado desde cero (<span class="font-mono text-zinc-200">linux-aphelio</span>), pensada para gaming, programación, diseño y equipos de bajos recursos en dos ediciones: <strong class="text-zinc-200 font-medium">Pro</strong> y <strong class="text-zinc-200 font-medium">Lite</strong>.
+          Distribución Linux independiente basada en Arch con kernel propio (<span class="font-mono text-zinc-200">linux-aphelio</span>), optimizada para <strong class="text-zinc-200 font-medium">juegos, programación, diseño gráfico y equipos de bajos recursos</strong> en dos ediciones: <strong class="text-zinc-200 font-medium">Pro</strong> y <strong class="text-zinc-200 font-medium">Lite</strong>.
         </p>
 
-        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
           <button type="button" onclick="openDownloadModal('pro')" class="ivory-btn px-6 py-3 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2">
-            <span>Descargar Pro</span>
+            <span>Descargar Pro (3.8 GB)</span>
             <span>↓</span>
           </button>
           <button type="button" onclick="openDownloadModal('lite')" class="steel-btn px-5 py-3 rounded-full text-xs sm:text-sm font-medium flex items-center gap-2">
-            <span>Descargar Lite</span>
+            <span>Descargar Lite (2.8 GB)</span>
             <span>↓</span>
           </button>
           <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener" class="steel-btn px-5 py-3 rounded-full text-xs font-mono">
-            GitHub ↗
+            Código en GitHub ↗
           </a>
         </div>
 
-        <div class="grid grid-cols-3 gap-4 pt-4 max-w-md mx-auto lg:mx-0 border-t border-white/[0.06] text-left">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 max-w-xl mx-auto lg:mx-0 border-t border-white/[0.06] text-left">
           <div>
-            <div class="text-lg sm:text-xl font-light font-mono text-[#f7f2e6]">~450 MB</div>
-            <div class="text-[11px] text-zinc-500">RAM en reposo (Lite)</div>
+            <div class="text-lg font-light font-mono text-[#f7f2e6]">~450 MB</div>
+            <div class="text-[11px] text-zinc-500">RAM en reposo Lite</div>
           </div>
           <div>
-            <div class="text-lg sm:text-xl font-light font-mono text-white">1000 Hz</div>
-            <div class="text-[11px] text-zinc-500">BORE + PREEMPT</div>
+            <div class="text-lg font-light font-mono text-white">1000 Hz</div>
+            <div class="text-[11px] text-zinc-500">BORE + PREEMPT fijo</div>
           </div>
           <div>
-            <div class="text-lg sm:text-xl font-light font-mono text-[#9fb4cf]">BBRv3</div>
-            <div class="text-[11px] text-zinc-500">CAKE + ZRAM zstd</div>
+            <div class="text-lg font-light font-mono text-[#9fb4cf]">BBRv3</div>
+            <div class="text-[11px] text-zinc-500">CAKE Anti-Bufferbloat</div>
+          </div>
+          <div>
+            <div class="text-lg font-light font-mono text-emerald-400">NTSYNC</div>
+            <div class="text-[11px] text-zinc-500">Proton + mimalloc</div>
           </div>
         </div>
       </div>
 
-      <!-- Right Live Orbital Card -->
+      <!-- Interactive Terminal + Orbital Emblem Card -->
       <div class="lg:col-span-5 flex flex-col items-center">
-        <div class="obsidian-card w-full max-w-[390px] rounded-[32px] p-7 flex flex-col items-center text-center relative overflow-hidden">
-          <div class="w-full flex items-center justify-between text-[10px] font-mono text-zinc-500 mb-2">
-            <span>APHELIO KERNEL</span>
-            <span class="text-emerald-400">● 7.3.6-1-aphelio-pro</span>
+        <div class="obsidian-card w-full max-w-[420px] rounded-[28px] p-6 space-y-4">
+          <div class="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-zinc-700"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-zinc-700"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-zinc-700"></span>
+              <span class="ml-1.5 text-zinc-400">aphelio — terminal</span>
+            </div>
+            <div class="inline-flex rounded-full bg-white/[0.04] p-0.5 border border-white/[0.06]">
+              <button type="button" id="term-btn-pro" onclick="setTerminalEdition('pro')" class="px-2.5 py-0.5 rounded-full bg-[#f7f2e6] text-zinc-950 font-semibold transition">Pro</button>
+              <button type="button" id="term-btn-lite" onclick="setTerminalEdition('lite')" class="px-2.5 py-0.5 rounded-full text-zinc-400 hover:text-white transition">Lite</button>
+            </div>
           </div>
 
-          <canvas id="hero-logo-canvas" width="240" height="200" class="w-56 h-44" aria-hidden="true"></canvas>
-
-          <div class="-mt-1 space-y-1">
-            <div class="text-3xl font-light text-white tracking-tight">aphelio</div>
-            <div class="text-[10px] font-mono tracking-[0.42em] text-zinc-400 pl-1">OS</div>
+          <div class="flex items-center justify-center py-1">
+            <canvas id="hero-logo-canvas" width="220" height="175" class="w-48 h-36" aria-hidden="true"></canvas>
           </div>
 
-          <div class="w-full mt-5 p-3 rounded-2xl bg-[#050609] border border-white/[0.06] text-left font-mono text-[11px] space-y-1 text-zinc-300">
-            <div><span class="text-zinc-500">$</span> uname -r</div>
-            <div class="text-[#f7f2e6]">7.3.6-1-aphelio-pro</div>
-            <div class="text-zinc-400 text-[10px] pt-0.5">BORE · BBRv3 · CAKE · MGLRU · NTSYNC</div>
+          <div class="p-4 rounded-2xl bg-[#050609] border border-white/[0.07] font-mono text-[11px] leading-relaxed space-y-1">
+            <div><span class="text-emerald-400">aphelio</span><span class="text-zinc-500">@os</span> <span class="text-zinc-400">~</span> fastfetch</div>
+            <div class="pt-1 text-zinc-300"><span class="text-[#9fb4cf]">OS:</span> <span id="term-os">Aphelio OS Pro (x86-64-v3)</span></div>
+            <div class="text-zinc-300"><span class="text-[#9fb4cf]">Kernel:</span> <span id="term-kernel" class="text-[#f7f2e6]">7.3.6-1-aphelio-pro</span></div>
+            <div class="text-zinc-300"><span class="text-[#9fb4cf]">Desktop:</span> <span id="term-de">Labwc + Quickshell (Wayland)</span></div>
+            <div class="text-zinc-300"><span class="text-[#9fb4cf]">Sched:</span> BORE + PREEMPT + 1000Hz</div>
+            <div class="text-zinc-300"><span class="text-[#9fb4cf]">Memory:</span> <span id="term-mem">ZRAM zstd + MGLRU + THP always</span></div>
+            <div class="text-zinc-300"><span class="text-[#9fb4cf]">Network:</span> BBRv3 + CAKE QoS</div>
           </div>
         </div>
       </div>
@@ -322,7 +350,7 @@
       <div class="space-y-1.5">
         <div class="text-[11px] font-mono text-[#9fb4cf] uppercase tracking-widest">Descargas Oficiales · x86_64</div>
         <h2 class="text-2xl sm:text-4xl font-light tracking-tight text-white">
-          Dos ediciones. <span class="font-medium text-[#f7f2e6]">Máximo rendimiento en ambas.</span>
+          Dos ediciones. <span class="font-medium text-[#f7f2e6]">Un mismo estándar de velocidad.</span>
         </h2>
       </div>
     </div>
@@ -341,7 +369,7 @@
           <div>
             <h3 class="text-2xl font-medium text-white">Aphelio OS Pro</h3>
             <p class="text-xs sm:text-sm text-zinc-300 mt-1.5 leading-relaxed">
-              Para equipos modernos (`x86-64-v3` AVX2), gaming, diseño 3D y desarrollo con Wayland + Quickshell nativo.
+              Compilada para CPUs modernas (<span class="font-mono text-zinc-100">x86-64-v3</span> AVX2/FMA), pensada para gaming, desarrollo, edición 3D y multitarea pesada en Wayland.
             </p>
           </div>
 
@@ -383,7 +411,7 @@
           <div>
             <h3 class="text-2xl font-medium text-white">Aphelio OS Lite</h3>
             <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 leading-relaxed">
-              Diseñada para laptops antiguas, discos HDD y equipos de 2–8 GB RAM sin sacrificar fluidez ni estética.
+              Universal <span class="font-mono text-zinc-200">x86_64</span> (sin exigir AVX2) para laptops antiguas, discos mecánicos HDD y equipos de 2–8 GB de RAM.
             </p>
           </div>
 
@@ -414,38 +442,45 @@
     </div>
   </section>
 
-  <!-- KERNEL PROPIO -->
+  <!-- KERNEL ARCHITECTURE -->
   <section id="kernel" class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 py-16 border-t border-white/[0.06]">
     <div class="mb-10 space-y-2">
       <div class="text-[11px] font-mono text-[#9fb4cf] uppercase tracking-widest">Ingeniería Propia</div>
       <h2 class="text-2xl sm:text-4xl font-light tracking-tight text-white">
-        Kernel <span class="font-medium text-[#f7f2e6]">linux-aphelio</span>
+        Por qué <span class="font-medium text-[#f7f2e6]">linux-aphelio</span> se siente instantáneo
       </h2>
       <p class="text-xs sm:text-sm text-zinc-400 max-w-2xl">
-        Compilado con Clang ThinLTO + <span class="font-mono text-zinc-200">-O3</span>, manteniendo compatibilidad total con drivers de Arch Linux y DKMS.
+        Compilado con Clang ThinLTO + <span class="font-mono text-zinc-200">-O3</span>, manteniendo compatibilidad total con hardware real y DKMS.
       </p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
       <div class="obsidian-card rounded-[24px] p-6 space-y-2.5">
-        <div class="text-xs font-mono text-[#f7f2e6]">CPU &amp; LATENCIA</div>
-        <h3 class="text-base font-medium text-white">BORE + PREEMPT 1000 Hz</h3>
+        <div class="text-[11px] font-mono text-[#f7f2e6]">01 · SCHEDULER</div>
+        <h3 class="text-base font-medium text-white">BORE + 1000 Hz</h3>
         <p class="text-xs text-zinc-400 leading-relaxed">
-          Scheduler BORE activo por defecto y preempción estática sin overhead dinámico para respuesta instantánea en mouse, audio y juegos.
+          Prioriza tareas interactivas (mouse, audio, UI, juegos) incluso cuando estás compilando o descomprimiendo archivos al 100% de CPU.
         </p>
       </div>
       <div class="obsidian-card rounded-[24px] p-6 space-y-2.5">
-        <div class="text-xs font-mono text-[#9fb4cf]">MEMORIA &amp; DISCO</div>
-        <h3 class="text-base font-medium text-white">MGLRU + ZRAM zstd + BFQ</h3>
+        <div class="text-[11px] font-mono text-[#9fb4cf]">02 · MEMORIA</div>
+        <h3 class="text-base font-medium text-white">MGLRU + ZRAM zstd</h3>
         <p class="text-xs text-zinc-400 leading-relaxed">
-          Compresión ZRAM en zstd integrada en el núcleo, Btrfs nativo y schedulers BFQ/Kyber para exprimir tanto NVMe como discos mecánicos.
+          Compresión ZRAM zstd al 100% integrada en el núcleo más MGLRU y swapfile híbrido Btrfs para evitar congelamientos por falta de RAM.
         </p>
       </div>
       <div class="obsidian-card rounded-[24px] p-6 space-y-2.5">
-        <div class="text-xs font-mono text-emerald-400">RED &amp; GAMING</div>
+        <div class="text-[11px] font-mono text-emerald-400">03 · RED &amp; GAMING</div>
         <h3 class="text-base font-medium text-white">BBRv3 + CAKE + NTSYNC</h3>
         <p class="text-xs text-zinc-400 leading-relaxed">
-          Control de congestión TCP BBRv3 y cola CAKE contra bufferbloat integrados de fábrica, junto con NTSYNC y `mimalloc` para Wine/Proton.
+          Menor ping bajo descarga con BBRv3 + CAKE, más `NTSYNC` y `mimalloc` (`aphelio-gamemode run`) para Wine, Proton y motores 3D.
+        </p>
+      </div>
+      <div class="obsidian-card rounded-[24px] p-6 space-y-2.5">
+        <div class="text-[11px] font-mono text-zinc-300">04 · SEGURIDAD</div>
+        <h3 class="text-base font-medium text-white">AppArmor + UFW</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          AppArmor activo por defecto, firewall UFW configurado y hardening de `sysctl` sin romper compatibilidad con apps ni juegos.
         </p>
       </div>
     </div>
@@ -454,36 +489,51 @@
   <!-- ECOSYSTEM -->
   <section id="ecosistema" class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 py-16 border-t border-white/[0.06]">
     <div class="text-center max-w-2xl mx-auto space-y-2 mb-12">
-      <div class="text-[11px] font-mono text-[#9fb4cf] uppercase tracking-widest">Suite Nativa</div>
+      <div class="text-[11px] font-mono text-[#9fb4cf] uppercase tracking-widest">Suite Nativa Integrada</div>
       <h2 class="text-2xl sm:text-4xl font-light tracking-tight text-white">
-        Herramientas propias <span class="font-medium text-[#f7f2e6]">listas desde el primer inicio.</span>
+        Todo listo <span class="font-medium text-[#f7f2e6]">sin depender de la terminal.</span>
       </h2>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      <article class="obsidian-card rounded-[24px] p-5 space-y-2">
+      <article class="obsidian-card rounded-[24px] p-5 space-y-2.5">
         <span class="text-[10px] font-mono text-[#f7f2e6]">01 · INSTALADOR</span>
         <h3 class="text-sm font-medium text-white">Aphelio Installer</h3>
-        <p class="text-xs text-zinc-400 leading-relaxed">Instalador gráfico propio en PySide6 con Btrfs + subvolúmenes + swapfile híbrido + configuración automática de LightDM/SDDM.</p>
+        <p class="text-xs text-zinc-400 leading-relaxed">Instalador gráfico propio en PySide6 con Btrfs + subvolúmenes (`@`, `@home`, `@swap`) y configuración automática de escritorio.</p>
       </article>
-      <article class="obsidian-card rounded-[24px] p-5 space-y-2">
+      <article class="obsidian-card rounded-[24px] p-5 space-y-2.5">
         <span class="text-[10px] font-mono text-emerald-400">02 · DIAGNÓSTICO</span>
         <h3 class="text-sm font-medium text-white">Aphelio Doctor</h3>
-        <p class="text-xs text-zinc-400 leading-relaxed">Limpieza de caché, duplicados SHA-256, optimización de RAM y verificación de salud del sistema en un clic.</p>
+        <p class="text-xs text-zinc-400 leading-relaxed">Limpieza de caché, detección de duplicados SHA-256, compactación de RAM y chequeo de salud en un clic.</p>
       </article>
-      <article class="obsidian-card rounded-[24px] p-5 space-y-2">
+      <article class="obsidian-card rounded-[24px] p-5 space-y-2.5">
         <span class="text-[10px] font-mono text-[#9fb4cf]">03 · TIENDA</span>
-        <h3 class="text-sm font-mono text-white">Aphelio Store</h3>
-        <p class="text-xs text-zinc-400 leading-relaxed">Catálogo nativo con instalación directa de apps, editores, navegadores y juegos vía pacman/Flatpak.</p>
+        <h3 class="text-sm font-medium text-white">Aphelio Store</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">Catálogo nativo con instalación de navegadores, editores gráficos, suites dev y juegos vía pacman y Flatpak.</p>
+      </article>
+      <article class="obsidian-card rounded-[24px] p-5 space-y-2.5">
+        <span class="text-[10px] font-mono text-[#f7f2e6]">04 · CENTRO DE MANDO</span>
+        <h3 class="text-sm font-medium text-white">Aphelio Center &amp; Lite Center</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">Perfiles de energía, monitoreo de hardware, audio PipeWire y ajustes visuales adaptados a Pro y Lite.</p>
+      </article>
+      <article class="obsidian-card rounded-[24px] p-5 space-y-2.5">
+        <span class="text-[10px] font-mono text-[#9fb4cf]">05 · PRIORIDADES</span>
+        <h3 class="text-sm font-medium text-white">Ananicy-cpp Suite Propia</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">Reglas dedicadas para juegos, editores (Blender, Kdenlive, GIMP, OBS), navegadores y compiladores en segundo plano.</p>
+      </article>
+      <article class="obsidian-card rounded-[24px] p-5 space-y-2.5">
+        <span class="text-[10px] font-mono text-emerald-400">06 · HARDWARE</span>
+        <h3 class="text-sm font-medium text-white">Aphelio HW Detect</h3>
+        <p class="text-xs text-zinc-400 leading-relaxed">Configuración automática de Mesa Vulkan (Intel/AMD) o NVIDIA Open DKMS junto con aceleración de video VA-API.</p>
       </article>
     </div>
   </section>
 
-  <!-- RESPONSIVE COMPARISON TABLE -->
+  <!-- COMPARISON TABLE -->
   <section id="comparativa" class="relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-16 border-t border-white/[0.06]">
     <div class="mb-6">
       <h2 id="compare-caption" class="text-xl sm:text-2xl font-light text-white">Comparativa técnica Pro vs Lite</h2>
-      <p class="text-xs text-zinc-500 mt-1">Ambas usan Arch Linux oficial + nuestro repo propio sin dependencias externas de CachyOS.</p>
+      <p class="text-xs text-zinc-500 mt-1">Repositorios oficiales de Arch Linux + repositorio propio de Aphelio OS.</p>
     </div>
 
     <div class="obsidian-card rounded-3xl overflow-hidden">
@@ -499,7 +549,7 @@
           <tbody class="divide-y divide-white/[0.06] text-zinc-300">
             <tr>
               <th scope="row" class="py-3.5 px-5 text-zinc-400">Arquitectura CPU</th>
-              <td class="py-3.5 px-5 font-mono text-[#f7f2e6]">x86-64-v3 (AVX2)</td>
+              <td class="py-3.5 px-5 font-mono text-[#f7f2e6]">x86-64-v3 (AVX2 / FMA)</td>
               <td class="py-3.5 px-5 font-mono">x86_64 Universal (v1)</td>
             </tr>
             <tr>
@@ -513,9 +563,14 @@
               <td class="py-3.5 px-5">XFCE 4 + LightDM</td>
             </tr>
             <tr>
+              <th scope="row" class="py-3.5 px-5 text-zinc-400">RAM en reposo</th>
+              <td class="py-3.5 px-5 font-mono">~850 MB</td>
+              <td class="py-3.5 px-5 font-mono text-emerald-400">~450 MB</td>
+            </tr>
+            <tr>
               <th scope="row" class="py-3.5 px-5 text-zinc-400">HugePages (THP)</th>
               <td class="py-3.5 px-5 font-mono">always (máximo throughput)</td>
-              <td class="py-3.5 px-5 font-mono">madvise (bajo consumo RAM)</td>
+              <td class="py-3.5 px-5 font-mono">madvise (ahorro de RAM)</td>
             </tr>
             <tr>
               <th scope="row" class="py-3.5 px-5 text-zinc-400">Doctor, Store e Instalador</th>
@@ -528,16 +583,57 @@
     </div>
   </section>
 
+  <!-- FAQ -->
+  <section id="faq" class="relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-16 border-t border-white/[0.06]">
+    <div class="mb-8 space-y-1.5">
+      <div class="text-[11px] font-mono text-[#9fb4cf] uppercase tracking-widest">Preguntas Frecuentes</div>
+      <h2 class="text-2xl sm:text-3xl font-light text-white">Dudas rápidas</h2>
+    </div>
+
+    <div class="space-y-3">
+      <details class="faq-item obsidian-card rounded-2xl px-6 py-4">
+        <summary class="flex items-center justify-between gap-4 text-sm font-medium text-white">
+          <span>¿Cuál debo elegir: Aphelio Pro o Aphelio Lite?</span>
+          <span class="faq-plus text-zinc-400 font-mono text-lg transition-transform">+</span>
+        </summary>
+        <p class="text-xs text-zinc-400 mt-3 leading-relaxed">
+          Elige <strong class="text-zinc-200">Pro</strong> si tienes una PC/laptop moderna (Intel 4ta gen+ o AMD Ryzen, 8+ GB RAM y SSD/NVMe) y quieres Wayland + Quickshell con `x86-64-v3`. Elige <strong class="text-zinc-200">Lite</strong> si tienes un equipo antiguo, poca RAM (2–8 GB), disco mecánico HDD o simplemente prefieres la ligereza extrema de XFCE 4.
+        </p>
+      </details>
+
+      <details class="faq-item obsidian-card rounded-2xl px-6 py-4">
+        <summary class="flex items-center justify-between gap-4 text-sm font-medium text-white">
+          <span>¿Cómo activo el modo máximo para juegos o Blender?</span>
+          <span class="faq-plus text-zinc-400 font-mono text-lg transition-transform">+</span>
+        </summary>
+        <p class="text-xs text-zinc-400 mt-3 leading-relaxed">
+          Ya viene afinado por defecto con `BORE`, `NTSYNC` y `ananicy-cpp`. Además, puedes lanzar cualquier juego o app pesada con <span class="font-mono text-zinc-200">aphelio-gamemode run %command%</span> (en Steam o terminal) para inyectar <span class="font-mono text-zinc-200">libmimalloc.so</span>, <span class="font-mono text-zinc-200">PROTON_USE_NTSYNC=1</span> y `gamemoderun`.
+        </p>
+      </details>
+
+      <details class="faq-item obsidian-card rounded-2xl px-6 py-4">
+        <summary class="flex items-center justify-between gap-4 text-sm font-medium text-white">
+          <span>¿De dónde descarga paquetes Aphelio OS?</span>
+          <span class="faq-plus text-zinc-400 font-mono text-lg transition-transform">+</span>
+        </summary>
+        <p class="text-xs text-zinc-400 mt-3 leading-relaxed">
+          Directamente de los espejos oficiales de <strong class="text-zinc-200">Arch Linux</strong> (`core`, `extra`, `multilib`) junto con el repositorio propio de <strong class="text-zinc-200">Aphelio OS</strong> para su kernel y herramientas nativas, sin depender de repositorios de terceros como CachyOS.
+        </p>
+      </details>
+    </div>
+  </section>
+
   <!-- FOOTER -->
   <footer class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 py-10 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
     <div class="flex items-center gap-2.5">
       <span class="w-1.5 h-1.5 rounded-full bg-[#f7f2e6]"></span>
       <span class="text-zinc-300 font-medium">Aphelio OS</span>
-      <span>· Código abierto bajo github.com/apheliooslinux/AphelioOS</span>
+      <span>· Proyecto Open Source</span>
     </div>
     <div class="flex items-center gap-5 font-mono text-[11px]">
       <a href="#ediciones" class="hover:text-zinc-200 transition">ISOs</a>
       <a href="#kernel" class="hover:text-zinc-200 transition">Kernel</a>
+      <a href="#faq" class="hover:text-zinc-200 transition">FAQ</a>
       <a href="https://github.com/apheliooslinux/AphelioOS" target="_blank" rel="noopener" class="hover:text-zinc-200 transition">GitHub</a>
     </div>
   </footer>
@@ -551,7 +647,7 @@
             PRO
           </span>
           <h3 id="modal-edition-title" class="text-lg font-medium text-white mt-2">Aphelio OS Pro</h3>
-          <p id="modal-edition-sub" class="text-xs text-zinc-400 mt-0.5">Imagen híbrida UEFI/BIOS · Arquitectura x86_64</p>
+          <p id="modal-edition-sub" class="text-xs text-zinc-400 mt-0.5">Imagen híbrida UEFI/BIOS · x86_64</p>
         </div>
         <button type="button" onclick="closeDownloadModal()" aria-label="Cerrar diálogo" class="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/12 text-zinc-400 hover:text-white flex items-center justify-center">
           ✕
@@ -626,6 +722,19 @@
       }
     }
 
+    function setTerminalEdition(ed) {
+      const bPro = document.getElementById('term-btn-pro');
+      const bLite = document.getElementById('term-btn-lite');
+      const isPro = ed === 'pro';
+      if (bPro) bPro.className = `px-2.5 py-0.5 rounded-full transition ${isPro ? 'bg-[#f7f2e6] text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-white'}`;
+      if (bLite) bLite.className = `px-2.5 py-0.5 rounded-full transition ${!isPro ? 'bg-[#f7f2e6] text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-white'}`;
+
+      document.getElementById('term-os').textContent = isPro ? 'Aphelio OS Pro (x86-64-v3)' : 'Aphelio OS Lite (Universal x86_64)';
+      document.getElementById('term-kernel').textContent = isPro ? '7.3.6-1-aphelio-pro' : '7.3.6-1-aphelio';
+      document.getElementById('term-de').textContent = isPro ? 'Labwc + Quickshell (Wayland)' : 'XFCE 4 + LightDM (~450 MB RAM)';
+      document.getElementById('term-mem').textContent = isPro ? 'ZRAM zstd + MGLRU + THP always' : 'ZRAM zstd + MGLRU + THP madvise';
+    }
+
     function openDownloadModal(key) {
       const ed = editionsCatalog[key];
       if (!ed || !dialog) return;
@@ -647,7 +756,6 @@
       copyText(cmd, 'Comando dd copiado al portapapeles');
     }
 
-    // Fallback light-dismiss for browsers without <dialog closedby="any">
     if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
       dialog.addEventListener('click', (event) => {
         if (event.target !== dialog) return;
@@ -676,7 +784,7 @@
         h = canvas.height = window.innerHeight;
       });
 
-      const stars = Array.from({ length: 85 }, () => ({
+      const stars = Array.from({ length: 80 }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
         r: Math.random() * 1.2 + 0.25,
@@ -704,17 +812,17 @@
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = 240 * dpr;
-      canvas.height = 200 * dpr;
+      canvas.width = 220 * dpr;
+      canvas.height = 175 * dpr;
       ctx.scale(dpr, dpr);
 
-      const cx = 120, cy = 104, rx = 86, ry = 34;
+      const cx = 110, cy = 92, rx = 78, ry = 30;
       const tilt = (-37 * Math.PI) / 180;
       const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
       let angle = -0.44;
 
       function render() {
-        ctx.clearRect(0, 0, 240, 200);
+        ctx.clearRect(0, 0, 220, 175);
         if (!prefersReducedMotion) angle += 0.012;
 
         ctx.save();
@@ -730,29 +838,29 @@
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        const grad = ctx.createLinearGradient(68, 28, 172, 162);
+        const grad = ctx.createLinearGradient(62, 24, 158, 146);
         grad.addColorStop(0, '#f7f2e6');
         grad.addColorStop(0.55, '#ece6d8');
         grad.addColorStop(1, '#7c93b2');
 
         ctx.beginPath();
-        ctx.moveTo(70, 160);
-        ctx.lineTo(120, 30);
-        ctx.lineTo(170, 160);
-        ctx.lineTo(140, 120);
+        ctx.moveTo(64, 144);
+        ctx.lineTo(110, 26);
+        ctx.lineTo(156, 144);
+        ctx.lineTo(128, 108);
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 4.6;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(70, 160);
-        ctx.lineTo(116, 112);
-        ctx.strokeStyle = '#f7f2e6';
         ctx.lineWidth = 4.4;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(117, 111, 5.6, 0, Math.PI * 2);
+        ctx.moveTo(64, 144);
+        ctx.lineTo(106, 100);
+        ctx.strokeStyle = '#f7f2e6';
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(107, 99, 5.2, 0, Math.PI * 2);
         ctx.fillStyle = '#f7f2e6';
         ctx.shadowColor = 'rgba(247, 242, 230, 0.7)';
         ctx.shadowBlur = 12;
@@ -776,14 +884,14 @@
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(px, py, 5.8, 0, Math.PI * 2);
+        ctx.arc(px, py, 5.4, 0, Math.PI * 2);
         ctx.fillStyle = '#7c93b2';
         ctx.shadowColor = 'rgba(247, 242, 230, 0.85)';
         ctx.shadowBlur = 12;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
         ctx.fillStyle = '#f7f2e6';
         ctx.fill();
         ctx.restore();
