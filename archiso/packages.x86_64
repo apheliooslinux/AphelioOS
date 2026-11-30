@@ -98,7 +98,7 @@ xdg-desktop-portal-wlr
 caelestia-shell
 noctalia-shell
 waybar
-quickshell
+quickshell-git
 # 2. KDE Plasma 6
 plasma-meta
 plasma-nm
