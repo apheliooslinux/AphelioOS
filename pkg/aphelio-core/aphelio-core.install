@@ -12,10 +12,25 @@ _apply_grub_theme() {
   fi
 }
 
+_sync_quickshell_users() {
+  if [ -d /etc/xdg/quickshell/aphelio ]; then
+    mkdir -p /etc/skel/.config/quickshell/aphelio
+    cp -af /etc/xdg/quickshell/aphelio/. /etc/skel/.config/quickshell/aphelio/
+    for h in /home/*; do
+      if [ -d "$h/.config/quickshell/aphelio" ]; then
+        cp -af /etc/xdg/quickshell/aphelio/. "$h/.config/quickshell/aphelio/"
+        chown -R "$(stat -c '%u:%g' "$h")" "$h/.config/quickshell/aphelio" || true
+      fi
+    done
+  fi
+}
+
 post_install() {
   _apply_grub_theme
+  _sync_quickshell_users
 }
 
 post_upgrade() {
   _apply_grub_theme
+  _sync_quickshell_users
 }

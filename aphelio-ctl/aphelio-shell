@@ -1,6 +1,7 @@
 #!/bin/sh
-TARGET="$HOME/.config/quickshell/aphelio"
-[ -f "$TARGET/shell.qml" ] || TARGET="/etc/xdg/quickshell/aphelio"
+TARGET="/etc/xdg/quickshell/aphelio"
+[ "${APHELIO_DEV_SHELL:-0}" = "1" ] && [ -f "$HOME/.config/quickshell/aphelio/shell.qml" ] && TARGET="$HOME/.config/quickshell/aphelio"
+[ -f "$TARGET/shell.qml" ] || TARGET="$HOME/.config/quickshell/aphelio"
 
 case "${1:-}" in
   "")         exec quickshell -p "${TARGET}" > /tmp/quickshell-aphelio.log 2>&1 ;;
