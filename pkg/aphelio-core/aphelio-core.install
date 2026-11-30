@@ -25,12 +25,23 @@ _sync_quickshell_users() {
   fi
 }
 
+_sync_labwc_rules() {
+  local rule='    <windowRule identifier="aphelio-control-center" serverDecoration="no" />\n    <windowRule title="*Aphelio Control Center*" serverDecoration="no" />'
+  for rc in /etc/skel/.config/labwc/rc.xml /home/*/.config/labwc/rc.xml; do
+    if [ -f "$rc" ] && ! grep -q "aphelio-control-center" "$rc"; then
+      sed -i "s|</windowRules>|${rule}\n  </windowRules>|" "$rc" 2>/dev/null || true
+    fi
+  done
+}
+
 post_install() {
   _apply_grub_theme
   _sync_quickshell_users
+  _sync_labwc_rules
 }
 
 post_upgrade() {
   _apply_grub_theme
   _sync_quickshell_users
+  _sync_labwc_rules
 }

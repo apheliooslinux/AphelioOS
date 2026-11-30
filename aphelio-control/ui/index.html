@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aphelio Control Center — Control de Hardware & Gaming</title>
+  <link rel="stylesheet" href="tailwind.min.css" />
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-crimson: #fb7185;
+      --accent-ivory: #f7f2e6;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --glass-bg: rgba(14, 17, 24, 0.72);
+      --glass-card: rgba(255, 255, 255, 0.028);
+      --glass-border: rgba(255, 255, 255, 0.085);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', 'Cantarell', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: transparent;
+      color: #f4f4f5;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono {
+      font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', monospace;
+    }
+
+    /* Next-Gen Obsidian Glass Window Chassis */
+    .armoury-window {
+      position: relative;
+      background: linear-gradient(160deg, rgba(16, 20, 30, 0.86) 0%, rgba(8, 10, 15, 0.94) 100%);
+      backdrop-filter: blur(48px) saturate(140%);
+      -webkit-backdrop-filter: blur(48px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 45px 130px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Soft Dynamic Ambient Aura Inside Chassis */
+    .ambient-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(90px);
+      pointer-events: none;
+      opacity: 0.22;
+      transition: background 0.6s ease, opacity 0.6s ease;
+    }
+
+    /* Modern Rounded Frosted Glass Card */
+    .glass-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.036) 0%, rgba(255, 255, 255, 0.014) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      box-shadow:
+        0 14px 38px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      border-radius: 22px;
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+
+    .glass-card-hover:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.022) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Sleek Liquid-Glass Progress Meter */
+    .fluid-track {
+      position: relative;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.065);
+      overflow: hidden;
+    }
+
+    .fluid-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Pill Sidebar Navigation */
+    .nav-pill {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nav-pill:hover {
+      background: rgba(255, 255, 255, 0.045);
+      color: #ffffff;
+    }
+
+    .nav-pill.active {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 100%);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .nav-pill.active svg {
+      color: var(--accent);
+      filter: drop-shadow(0 0 8px var(--accent-glow));
+    }
+
+    /* Floating Segmented Power Dock */
+    .mode-dock-btn {
+      border-radius: 9999px;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mode-dock-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-dock-btn.active {
+      background: #f7f2e6;
+      color: #090a0d;
+      box-shadow: 0 8px 26px rgba(247, 242, 230, 0.22);
+    }
+
+    /* Modern Organic Devices Space Stage */
+    .devices-stage-modern {
+      position: relative;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.09) 0%, transparent 58%),
+        radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(10, 13, 20, 0.85) 0%, rgba(6, 8, 13, 0.94) 100%);
+      background-size: 100% 100%, 26px 26px, 100% 100%;
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .device-card-modern {
+      position: relative;
+      border-radius: 20px;
+      background: linear-gradient(165deg, rgba(22, 27, 40, 0.78) 0%, rgba(11, 14, 21, 0.9) 100%);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .device-card-modern:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.68);
+    }
+
+    .device-card-modern.selected {
+      border-color: var(--dev-glow, #38bdf8);
+      box-shadow:
+        0 24px 52px rgba(0, 0, 0, 0.75),
+        0 0 0 1px var(--dev-glow, #38bdf8),
+        inset 0 0 32px var(--dev-glow-soft, rgba(56, 189, 248, 0.14));
+    }
+
+    /* Soft Organic Radar Scan Animations */
+    @keyframes radarSweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .radar-sweep-ring {
+      position: absolute;
+      inset: -45%;
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 295deg, rgba(56, 189, 248, 0.24) 352deg, rgba(255, 255, 255, 0.5) 360deg);
+      animation: radarSweep 1.5s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.7; }
+      100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+    }
+
+    .scan-wave-pulse {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 260px;
+      height: 260px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      animation: pulseRing 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+
+    /* Animated Dual Fan Turbines */
+    @keyframes spinTurbine {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .turbine-spin {
+      transform-origin: 50% 50%;
+      animation: spinTurbine var(--rpm-dur, 1.2s) linear infinite;
+    }
+
+    /* Modern Rounded Pill Slider */
+    input[type="range"].modern-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].modern-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    input[type="range"].modern-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    @keyframes viewFadeUp {
+      from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    .view-reveal {
+      animation: viewFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Soft Pill Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- APHELIO ARMOURY — MODERN 2026 OBSIDIAN GLASS HARDWARE SUITE           -->
+  <!-- ===================================================================== -->
+  <div id="armoury-shell" class="armoury-window w-full h-full rounded-[24px] flex flex-col overflow-hidden">
+
+    <!-- Dynamic Background Ambient Orbs -->
+    <div id="orb-primary" class="ambient-orb w-96 h-96 -top-28 -left-20" style="background: var(--accent);"></div>
+    <div id="orb-secondary" class="ambient-orb w-80 h-80 -bottom-24 -right-16" style="background: #f43f5e;"></div>
+
+    <!-- MODERN FLOATING HEADER -->
+    <header onmousedown="if(event.button===0 && !event.target.closest('button,input,a')) window.aphelioBridge?.startDrag()" ondblclick="if(!event.target.closest('button,input,a')) toggleWindowExpand()" class="relative z-10 h-14 px-5 sm:px-6 border-b border-white/[0.07] bg-black/25 flex items-center justify-between gap-3 shrink-0 cursor-grab active:cursor-grabbing">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-9 h-9 rounded-2xl bg-white/[0.05] border border-white/[0.09] flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-5 h-5" viewBox="0 0 220 190" fill="none">
+            <g transform="rotate(-37 110 100)">
+              <ellipse cx="110" cy="100" rx="82" ry="32" stroke="var(--accent)" stroke-width="9"/>
+            </g>
+            <path d="M 60 156 L 110 26 L 160 156 L 130 116" stroke="#f7f2e6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 60 156 L 106 108" stroke="#f7f2e6" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="107" cy="107" r="11" fill="#f7f2e6"/>
+          </svg>
+        </div>
+        <div class="leading-tight min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold tracking-tight text-white">Aphelio Control Center</span>
+            <span id="hdr-kernel-badge" class="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.08] font-mono text-[9.5px] text-zinc-300">7.3.6</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-2 text-[10.5px] text-zinc-400 truncate mt-0.5">
+            <span id="hdr-cpu-name">CPU Aphelio</span>
+            <span class="text-zinc-600">·</span>
+            <span id="hdr-gpu-name">GPU Wayland</span>
+            <span class="text-zinc-600">·</span>
+            <span id="hdr-bore-badge" class="text-sky-300 font-mono text-[10px]">BORE 1000Hz</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Action Pills -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Stress Test Pill -->
+        <button onclick="toggleStressBenchmark()" id="btn-stress"
+          class="hidden sm:flex px-3.5 py-1.5 rounded-full text-[11px] font-medium border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 items-center gap-2 transition">
+          <span id="stress-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+          <span id="stress-label">Test Carga</span>
+        </button>
+
+        <!-- Scenario Quick Pills -->
+        <div id="scenario-slots" class="hidden lg:flex items-center gap-1 rounded-full bg-white/[0.035] border border-white/[0.08] p-1"></div>
+
+        <!-- Master GameMode Pill -->
+        <button onclick="toggleGameMode()" id="btn-gamemode"
+          class="px-3.5 py-1.5 rounded-full text-[11px] font-medium border transition flex items-center gap-2">
+          <span id="gm-dot" class="w-1.5 h-1.5 rounded-full"></span>
+          <span id="gm-text">GameMode</span>
+        </button>
+
+        <!-- Clean Minimalist Window Controls -->
+        <div class="flex items-center gap-1 pl-2 ml-1 border-l border-white/[0.08]">
+          <button onclick="window.aphelioBridge ? window.aphelioBridge.minimizeWindow() : showToast('Minimizado')" title="Minimizar"
+            class="w-7 h-7 rounded-full hover:bg-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+          </button>
+          <button onclick="toggleWindowExpand()" title="Expandir"
+            class="w-7 h-7 rounded-full hover:bg-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center transition">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>
+          </button>
+          <button onclick="window.aphelioBridge ? window.aphelioBridge.closeWindow() : window.close()" title="Cerrar"
+            class="w-7 h-7 rounded-full hover:bg-rose-500/80 text-zinc-400 hover:text-white flex items-center justify-center transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN BODY: SLEEK PILL SIDEBAR + LIVE FLUID WORKSPACE -->
+    <div class="relative z-10 flex-1 flex flex-col md:flex-row overflow-hidden">
+
+      <!-- Left Navigation Rail -->
+      <aside class="md:w-[232px] border-b md:border-b-0 md:border-r border-white/[0.07] bg-black/20 p-3 flex md:flex-col justify-between gap-2 shrink-0 overflow-x-auto">
+        <div class="flex md:flex-col gap-1 w-full">
+          <div class="hidden md:block px-3 pt-1.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">Hardware</div>
+
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-pill px-3 py-2.5 text-xs flex items-center gap-3 whitespace-nowrap text-left text-zinc-400">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="font-medium">Dashboard</span>
+          </button>
+
+          <!-- DEDICATED DEVICES SPACE -->
+          <button onclick="switchTab('devices')" id="nav-devices" class="nav-pill px-3 py-2.5 text-xs flex items-center justify-between gap-2 whitespace-nowrap text-left text-zinc-400">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="4" width="13" height="10" rx="2"/><path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-1"/><line x1="6" y1="18" x2="11" y2="18"/></svg>
+              <span class="font-medium">Dispositivos</span>
+            </span>
+            <span id="rail-devices-badge" class="px-2 py-0.5 rounded-full text-[9.5px] font-mono font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/25">6 · 3 drv</span>
+          </button>
+
+          <button onclick="switchTab('fanxpert')" id="nav-fanxpert" class="nav-pill px-3 py-2.5 text-xs flex items-center gap-3 whitespace-nowrap text-left text-zinc-400">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/><path d="M12 12c2.67-2 4-4 4-6a4 4 0 1 0-8 0c0 2 1.33 4 4 6Zm0 0c-2.67 2-4 4-4 6a4 4 0 0 0 8 0c0-2-1.33-4-4-6Z"/></svg>
+            <span class="font-medium">Fan Xpert & OC</span>
+          </button>
+
+          <div class="hidden md:block px-3 pt-4 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">Ecosistema</div>
+
+          <button onclick="switchTab('aura')" id="nav-aura" class="nav-pill px-3 py-2.5 text-xs flex items-center justify-between gap-2 whitespace-nowrap text-left text-zinc-400">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span class="font-medium">Aura Sync</span>
+            </span>
+            <span class="w-2 h-2 rounded-full" id="rail-aura-dot" style="background: var(--accent); box-shadow: 0 0 10px var(--accent);"></span>
+          </button>
+
+          <button onclick="switchTab('visual')" id="nav-visual" class="nav-pill px-3 py-2.5 text-xs flex items-center gap-3 whitespace-nowrap text-left text-zinc-400">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="3" width="20" height="14" rx="3"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span class="font-medium">GameVisual</span>
+          </button>
+
+          <div class="hidden md:block px-3 pt-4 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">Gaming</div>
+
+          <button onclick="switchTab('library')" id="nav-library" class="nav-pill px-3 py-2.5 text-xs flex items-center justify-between gap-2 whitespace-nowrap text-left text-zinc-400">
+            <span class="flex items-center gap-3">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+              <span class="font-medium">Biblioteca</span>
+            </span>
+            <span id="rail-games-count" class="px-1.5 py-0.5 rounded-full bg-white/[0.06] font-mono text-[9.5px] text-zinc-400">4</span>
+          </button>
+
+          <button onclick="switchTab('kernel')" id="nav-kernel" class="nav-pill px-3 py-2.5 text-xs flex items-center gap-3 whitespace-nowrap text-left text-zinc-400">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+            <span class="font-medium">Macros & Kernel</span>
+          </button>
+        </div>
+
+        <!-- Sleek Rounded Daemon Card -->
+        <div class="hidden md:block p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.07] space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="text-zinc-500">Perfil</span>
+            <span id="rail-profile-name" class="text-white font-medium">Performance</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-zinc-500">Red QoS</span>
+            <span id="rail-qos-val" class="text-emerald-400 font-mono text-[10px]">CAKE · BBRv3</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-zinc-500">OpenRGB</span>
+            <span id="rail-sync-count" class="text-sky-300 font-mono text-[10px]">6 equipos</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Dynamic Workspace -->
+      <main id="workspace-root" class="flex-1 p-4 sm:p-6 overflow-y-auto flex flex-col justify-between gap-4"></main>
+    </div>
+  </div>
+
+  <!-- Game Launch Overlay Modal -->
+  <div id="launch-modal" onclick="if(event.target===this) closeLaunchModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md p-6 space-y-4 bg-[#0c1018]/95">
+      <div class="flex items-center justify-between">
+        <span class="px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono font-semibold text-rose-300">APHELIO-GAMEMODE</span>
+        <button onclick="closeLaunchModal()" class="w-7 h-7 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+      <div>
+        <h3 id="modal-game-name" class="text-lg font-semibold text-white">Cyberpunk 2077</h3>
+        <p id="modal-game-meta" class="text-xs text-zinc-400 mt-0.5">Modo Turbo · NTSYNC · Gamescope 144Hz</p>
+      </div>
+      <div id="modal-game-env" class="p-4 rounded-2xl bg-black/55 border border-white/[0.07] font-mono text-[11px] text-emerald-400 space-y-1"></div>
+      <div class="flex items-center justify-between text-[10.5px] font-mono text-zinc-400">
+        <span>ananicy-cpp: Game (nice -8)</span>
+        <span class="text-sky-300">Vulkan 1.4 Ready</span>
+      </div>
+      <button onclick="closeLaunchModal()" class="w-full py-2.5 rounded-full bg-[#f7f2e6] text-zinc-950 text-xs font-semibold hover:bg-white transition">
+        Cerrar Monitor
+      </button>
+    </div>
+  </div>
+
+  <!-- Modern Floating Pill Toast -->
+  <div id="sys-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#10141e]/95 backdrop-blur-2xl border border-white/15 text-xs text-zinc-100 shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // HARDWARE STATE, TELEMETRY RING BUFFERS & UNIVERSAL DEVICES REGISTRY
+    // =========================================================================
+    const state = {
+      tab: 'dashboard',
+      heroView: 'tachometer', // 'tachometer' | 'oscilloscope' | 'radar' | 'schematic'
+      powerMode: 'balanced',  // 'windows' | 'silent' | 'balanced' | 'turbo' | 'manual'
+      scenarioSlot: 1,
+      gpuMode: 'standard',    // 'ultimate' | 'standard' | 'eco' | 'optimized'
+      gameMode: false,
+      stressActive: false,
+
+      nativeConnected: false,
+      ananicyRules: [
+        { cls: 'emerald', text: 'LowLatency_RT (-15): labwc · quickshell · pipewire' },
+        { cls: 'rose', text: 'Game (-8): gamescope · proton · wine64' },
+        { cls: 'zinc', text: 'BG_CPUIO (+15 idle): gcc · clang++ · rustc · makepkg' }
+      ],
+      live: {
+        cpuModel: 'Aphelio CPU',
+        gpuName: 'GPU Wayland',
+        gpuBadge: 'DRM · Wayland',
+        vramLabel: 'Wayland DRM',
+        kernelShort: 'aphelio',
+        isBore: true,
+        cpuMhz: 4120,
+        targetCpuMhz: 4120,
+        cpuUsage: 22,
+        cpuTemp: 57,
+        cpuVolt: 1140,
+        cpuWatts: 38,
+        gpuMhz: 1740,
+        gpuUsage: 16,
+        gpuTemp: 51,
+        gpuVolt: 780,
+        gpuWatts: 42,
+        fanCpuRpm: 2650,
+        fanGpuRpm: 2700,
+        nvmeReadMb: 142,
+        cores: [4120, 4080, 4150, 3980, 3890, 4110, 3950, 4140],
+        historyCpu: Array.from({ length: 54 }, () => 22),
+        historyGpu: Array.from({ length: 54 }, () => 16)
+      },
+
+      oc: {
+        cpuSplW: 65,
+        cpuSpptW: 80,
+        gpuCoreOffset: 120,
+        gpuMemOffset: 200,
+        fanPreset: 'Standard',
+        fanCurve: [
+          { temp: 35, pct: 18 },
+          { temp: 50, pct: 34 },
+          { temp: 65, pct: 58 },
+          { temp: 78, pct: 82 },
+          { temp: 90, pct: 100 }
+        ],
+        selectedPoint: 2
+      },
+
+      sysSwitches: {
+        winKey: false,
+        aphelioKey: true,
+        touchpad: true,
+        overdrive: true,
+        ntsync: true,
+        cakeQos: true,
+        mimalloc: true,
+        bootSound: false
+      },
+
+      deviceFilter: 'all',
+      scanningBuses: false,
+      selectedDeviceId: 'dev-kbd-int',
+      driverConsole: [
+        '[udev] Monitor de hardware activo · Buses USB 3.2, ACPI WMI, I2C SMBus y Bluetooth',
+        '[ok] aphelio-kbd-rgb-dkms enlazado en /sys/class/leds/aphelio::kbd_backlight',
+        '[info] 3 dispositivos conectados tienen drivers DKMS disponibles para descarga'
+      ],
+
+      devices: [
+        {
+          id: 'dev-kbd-int',
+          kind: 'laptop-kbd',
+          name: 'Chasis & Teclado Aphelio RGB',
+          brand: 'Aphelio OEM · Integrado',
+          connection: 'ACPI WMI · Interno',
+          busPath: '/sys/class/leds/aphelio::kbd',
+          usbId: '0b05:19b6',
+          zones: '84 LEDs Per-Key',
+          battery: null,
+          firmware: 'v3.14.0',
+          driverPkg: 'aphelio-kbd-rgb-dkms',
+          driverVer: '2.4.1-aphelio',
+          status: 'installed',
+          progress: 100,
+          synced: true,
+          color: '#38bdf8',
+          effect: 'wave',
+          customParamLabel: 'Brillo Teclado',
+          customParamVal: 90,
+          customParamUnit: '%'
+        },
+        {
+          id: 'dev-mouse',
+          kind: 'mouse',
+          name: 'ROG Strix Impact III Wireless',
+          brand: 'ASUS ROG · Ratón 2.4GHz',
+          connection: 'Dongle 2.4GHz · USB HID',
+          busPath: '/dev/hidraw1',
+          usbId: '0b05:1949',
+          zones: 'Scroll + Logo RGB',
+          battery: 86,
+          firmware: 'v1.08.2',
+          driverPkg: 'libratbag + openrgb-asus-hid',
+          driverVer: '0.18.2',
+          status: 'missing',
+          progress: 0,
+          synced: true,
+          color: '#fb7185',
+          effect: 'breathing',
+          customParamLabel: 'Sensibilidad DPI',
+          customParamVal: 1600,
+          customParamUnit: 'DPI'
+        },
+        {
+          id: 'dev-ext-kbd',
+          kind: 'ext-kbd',
+          name: 'Teclado Mecánico TUF K7 / QMK',
+          brand: 'QMK / VIA · USB-C',
+          connection: 'USB 3.2 Gen1 · 1000Hz',
+          busPath: '/dev/hidraw2',
+          usbId: '3434:0311',
+          zones: '104 teclas + Halo',
+          battery: null,
+          firmware: 'v2.1.9-qmk',
+          driverPkg: 'qmk-udev-rules + openrgb',
+          driverVer: '1.9.4',
+          status: 'installed',
+          progress: 100,
+          synced: true,
+          color: '#38bdf8',
+          effect: 'wave',
+          customParamLabel: 'Polling Rate',
+          customParamVal: 1000,
+          customParamUnit: 'Hz'
+        },
+        {
+          id: 'dev-strip',
+          kind: 'strip',
+          name: 'Monitor & Tira ARGB Ambiental',
+          brand: 'Aura Gen2 · 5V Direccionable',
+          connection: 'USB Serial HID · 36 LEDs',
+          busPath: '/dev/ttyUSB0',
+          usbId: '1a86:7523',
+          zones: '36 LEDs Ambilight',
+          battery: null,
+          firmware: 'v1.4.0',
+          driverPkg: 'aphelio-argb-bridge-udev',
+          driverVer: '1.2.0',
+          status: 'missing',
+          progress: 0,
+          synced: true,
+          color: '#a855f7',
+          effect: 'rainbow',
+          customParamLabel: 'Intensidad Ambilight',
+          customParamVal: 85,
+          customParamUnit: '%'
+        },
+        {
+          id: 'dev-headset',
+          kind: 'headset',
+          name: 'Auriculares USB DAC & Base LED',
+          brand: 'PipeWire 24-bit · Audio Espacial',
+          connection: 'USB Audio · Baja Latencia',
+          busPath: 'pipewire:alsa_output.usb',
+          usbId: '1038:12ad',
+          zones: '2 anillos laterales',
+          battery: 74,
+          firmware: 'v4.0.2',
+          driverPkg: 'headsetcontrol-aphelio',
+          driverVer: '3.0.1',
+          status: 'installed',
+          progress: 100,
+          synced: true,
+          color: '#34d399',
+          effect: 'audio',
+          customParamLabel: 'Refuerzo Graves',
+          customParamVal: 60,
+          customParamUnit: '%'
+        },
+        {
+          id: 'dev-ram',
+          kind: 'ram',
+          name: 'DDR5-4800 RGB & Hub Ventiladores',
+          brand: 'SMBus I2C · 2x16GB + 3 PWM',
+          connection: 'I2C Bus · /dev/i2c-0',
+          busPath: '/dev/i2c-0 (0x70-0x73)',
+          usbId: 'PCI:1022:790b',
+          zones: '16 LEDs DIMM + Hub',
+          battery: null,
+          firmware: 'SPD-DDR5',
+          driverPkg: 'i2c-dev + openrgb-smbus-dkms',
+          driverVer: '7.3.6-pro',
+          status: 'missing',
+          progress: 0,
+          synced: true,
+          color: '#38bdf8',
+          effect: 'static',
+          customParamLabel: 'Velocidad Hub PWM',
+          customParamVal: 55,
+          customParamUnit: '%'
+        }
+      ],
+
+      aura: {
+        syncAll: true,
+        effect: 'wave',
+        color: '#38bdf8',
+        speed: 68,
+        brightness: 100
+      },
+
+      visualMode: 'Default',
+      visualTempK: 6500,
+      visualContrast: 100,
+
+      selectedGameId: 'cp2077',
+      games: [
+        { id: 'cp2077', title: 'Cyberpunk 2077: Phantom Liberty', engine: 'Steam · Proton Experimental', hours: '142.4 h', mode: 'turbo', ntsync: true, fsr: true, mangohud: true, res: '1920x1080 @ 144Hz', tag: 'DX12 / VKD3D' },
+        { id: 'elden', title: 'Elden Ring: Shadow of the Erdtree', engine: 'Steam · Proton 9.0-4', hours: '98.1 h', mode: 'turbo', ntsync: true, fsr: false, mangohud: true, res: '2560x1440 @ 120Hz', tag: 'DX12 / EAC' },
+        { id: 'cs2', title: 'Counter-Strike 2', engine: 'Nativo Linux Vulkan', hours: '310.6 h', mode: 'turbo', ntsync: false, fsr: false, mangohud: true, res: '1920x1080 @ 144Hz', tag: 'Vulkan Nativo' },
+        { id: 'bg3', title: "Baldur's Gate 3", engine: 'Steam · Vulkan Direct', hours: '115.0 h', mode: 'balanced', ntsync: true, fsr: true, mangohud: true, res: '1920x1080 @ 144Hz', tag: 'Vulkan' },
+        { id: 'silksong', title: 'Hollow Knight: Silksong', engine: 'Steam · Wayland Nativo', hours: '36.2 h', mode: 'silent', ntsync: false, fsr: false, mangohud: false, res: 'Nativo 144Hz', tag: 'Wayland' },
+        { id: 'blender', title: 'Blender 4.3 Studio (OptiX)', engine: 'Nativo Wayland · ananicy-cpp', hours: '64.8 h', mode: 'manual', ntsync: false, fsr: false, mangohud: false, res: 'Nativo', tag: 'CUDA / OptiX' }
+      ],
+
+      dpiStages: [800, 1600, 3200, 6400],
+      activeDpi: 1600,
+      pollingRate: '1000Hz',
+      macros: [
+        { key: 'M1', name: 'Compilar Kernel (-j16)', cmd: 'makepkg -si --noconfirm', enabled: true },
+        { key: 'M2', name: 'Captura Área Wayland', cmd: 'aphelio-winshot area', enabled: true },
+        { key: 'M3', name: 'Activar Turbo + GameMode', cmd: 'aphelio-gamemode on', enabled: true },
+        { key: 'M4', name: 'Sincronizar Aura Todos', cmd: 'openrgb --profile aphelio_sync.orp', enabled: true }
+      ],
+      macroConsole: ['[ydotool] Demonio de macros Wayland activo (latencia < 0.8ms)']
+    };
+
+    const modePresets = {
+      windows:  { label: 'Eco',         accent: '#34d399', cpuMhz: 2900, cpuUse: 14, cpuTemp: 47, cpuVolt: 965,  cpuW: 18, gpuMhz: 920,  gpuUse: 5,  gpuTemp: 42, gpuW: 12, fanCpu: 1800, fanGpu: 0,    durCpu: '2.2s', durGpu: '0s',    db: '23.4 dBA', radar: [0.56, 0.86, 0.90, 0.42, 0.48] },
+      silent:   { label: 'Silent',      accent: '#38bdf8', cpuMhz: 2450, cpuUse: 10, cpuTemp: 44, cpuVolt: 910,  cpuW: 15, gpuMhz: 750,  gpuUse: 3,  gpuTemp: 39, gpuW: 9,  fanCpu: 1450, fanGpu: 0,    durCpu: '2.8s', durGpu: '0s',    db: '21.0 dBA', radar: [0.48, 0.96, 0.92, 0.35, 0.40] },
+      balanced: { label: 'Performance', accent: '#38bdf8', cpuMhz: 4120, cpuUse: 24, cpuTemp: 58, cpuVolt: 1140, cpuW: 38, gpuMhz: 1740, gpuUse: 18, gpuTemp: 52, gpuW: 44, fanCpu: 2650, fanGpu: 2700, durCpu: '1.15s',durGpu: '1.1s',  db: '32.6 dBA', radar: [0.76, 0.68, 0.64, 0.72, 0.78] },
+      turbo:    { label: 'Turbo',       accent: '#fb7185', cpuMhz: 4860, cpuUse: 54, cpuTemp: 75, cpuVolt: 1285, cpuW: 68, gpuMhz: 2520, gpuUse: 76, gpuTemp: 68, gpuW: 115,fanCpu: 4450, fanGpu: 4600, durCpu: '0.46s',durGpu: '0.42s', db: '43.4 dBA', radar: [0.95, 0.38, 0.34, 0.96, 0.94] },
+      manual:   { label: 'Manual',      accent: '#fbbf24', cpuMhz: 4960, cpuUse: 58, cpuTemp: 77, cpuVolt: 1310, cpuW: 65, gpuMhz: 2610, gpuUse: 80, gpuTemp: 70, gpuW: 120,fanCpu: 4850, fanGpu: 5000, durCpu: '0.38s',durGpu: '0.35s', db: '46.1 dBA', radar: [0.98, 0.32, 0.28, 0.98, 0.99] }
+    };
+
+    // =========================================================================
+    // SLEEK ROUNDED HARDWARE ILLUSTRATIONS
+    // =========================================================================
+    function getHardwareIllustrationSVG(kind, glowColor = '#38bdf8', sizeClass = 'w-full h-24') {
+      if (kind === 'laptop-kbd') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            <rect x="18" y="18" width="164" height="64" rx="12" fill="#0d111a" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+            <rect x="28" y="27" width="144" height="7" rx="3.5" fill="${glowColor}" fill-opacity="0.78"/>
+            <rect x="28" y="39" width="144" height="7" rx="3.5" fill="#131926" stroke="${glowColor}" stroke-width="1"/>
+            <rect x="28" y="51" width="144" height="7" rx="3.5" fill="#131926" stroke="${glowColor}" stroke-width="1"/>
+            <rect x="74" y="64" width="52" height="10" rx="4" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+            <line x1="36" y1="85" x2="164" y2="85" stroke="${glowColor}" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`;
+      }
+      if (kind === 'mouse') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            <rect x="74" y="10" width="52" height="80" rx="26" fill="#0e121c" stroke="rgba(255,255,255,0.26)" stroke-width="1.5"/>
+            <line x1="100" y1="10" x2="100" y2="38" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+            <path d="M75 38 Q100 43 125 38" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+            <rect x="96.5" y="19" width="7" height="15" rx="3.5" fill="${glowColor}"/>
+            <circle cx="100" cy="65" r="7" fill="${glowColor}" fill-opacity="0.82"/>
+            <path d="M78 78 Q100 92 122 78" stroke="${glowColor}" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M137 32 Q143 40 137 48" stroke="${glowColor}" stroke-width="1.4" stroke-opacity="0.7" stroke-linecap="round"/>
+            <path d="M144 27 Q152 40 144 53" stroke="${glowColor}" stroke-width="1.4" stroke-opacity="0.4" stroke-linecap="round"/>
+          </svg>`;
+      }
+      if (kind === 'ext-kbd') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            <rect x="14" y="20" width="172" height="60" rx="12" fill="#0d111a" stroke="rgba(255,255,255,0.24)" stroke-width="1.4"/>
+            ${[0,1,2,3].map(r =>
+              Array.from({ length: 11 }, (_, c) => {
+                const x = 22 + c * 14.2;
+                const y = 29 + r * 11;
+                const w = (r === 3 && c === 3) ? 42 : 11;
+                if (r === 3 && (c === 4 || c === 5)) return '';
+                return `<rect x="${x}" y="${y}" width="${w}" height="8" rx="2.5" fill="#151b29" stroke="${glowColor}" stroke-opacity="${0.45 + (c/11)*0.55}" stroke-width="1"/>`;
+              }).join('')
+            ).join('')}
+            <line x1="24" y1="84" x2="176" y2="84" stroke="${glowColor}" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`;
+      }
+      if (kind === 'strip') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            <rect x="34" y="14" width="132" height="62" rx="10" fill="#0a0e16" stroke="${glowColor}" stroke-width="1.8"/>
+            <rect x="41" y="21" width="118" height="48" rx="6" fill="#05070c" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            ${Array.from({ length: 9 }, (_, i) => `<circle cx="${46 + i * 13.5}" cy="14" r="2.3" fill="${glowColor}"/>`).join('')}
+            <path d="M90 76 L86 88 L114 88 L110 76" fill="#151b26" stroke="rgba(255,255,255,0.2)" stroke-width="1.1"/>
+            <line x1="74" y1="88" x2="126" y2="88" stroke="rgba(255,255,255,0.32)" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`;
+      }
+      if (kind === 'headset') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            <path d="M62 56 A38 38 0 0 1 138 56" stroke="rgba(255,255,255,0.32)" stroke-width="5" stroke-linecap="round"/>
+            <path d="M68 54 A32 32 0 0 1 132 54" stroke="${glowColor}" stroke-width="1.6" stroke-opacity="0.65"/>
+            <rect x="52" y="48" width="18" height="32" rx="9" fill="#0f141f" stroke="${glowColor}" stroke-width="1.8"/>
+            <rect x="130" y="48" width="18" height="32" rx="9" fill="#0f141f" stroke="${glowColor}" stroke-width="1.8"/>
+            <circle cx="61" cy="64" r="4" fill="${glowColor}" fill-opacity="0.85"/>
+            <circle cx="139" cy="64" r="4" fill="${glowColor}" fill-opacity="0.85"/>
+            <path d="M60 76 Q66 90 92 88" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="94" cy="88" r="2.6" fill="${glowColor}"/>
+          </svg>`;
+      }
+      if (kind === 'ram') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            ${[48, 78, 108, 138].map((x, idx) => `
+              <g>
+                <rect x="${x}" y="15" width="16" height="70" rx="5" fill="#0e131e" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+                <rect x="${x + 3}" y="18" width="10" height="44" rx="3" fill="${glowColor}" fill-opacity="${idx % 2 === 0 ? 0.85 : 0.42}"/>
+                <line x1="${x + 3}" y1="74" x2="${x + 13}" y2="74" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+              </g>
+            `).join('')}
+          </svg>`;
+      }
+      if (kind === 'gamepad') {
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+            <path d="M58 28 Q100 22 142 28 L156 64 Q160 80 144 82 Q132 82 124 66 L76 66 Q68 82 56 82 Q40 80 44 64 Z" fill="#0e121c" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+            <rect x="80" y="30" width="40" height="18" rx="6" fill="#07090e" stroke="${glowColor}" stroke-width="1.6"/>
+            <circle cx="80" cy="57" r="7" fill="#171d2a" stroke="rgba(255,255,255,0.24)" stroke-width="1.2"/>
+            <circle cx="120" cy="57" r="7" fill="#171d2a" stroke="rgba(255,255,255,0.24)" stroke-width="1.2"/>
+            <path d="M62 42 v8 M58 46 h8" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="138" cy="41" r="2.2" fill="${glowColor}"/>
+            <circle cx="143" cy="46" r="2.2" fill="#fb7185"/>
+            <circle cx="138" cy="51" r="2.2" fill="#38bdf8"/>
+            <circle cx="133" cy="46" r="2.2" fill="#34d399"/>
+          </svg>`;
+      }
+      return `
+        <svg class="${sizeClass}" viewBox="0 0 200 100" fill="none">
+          <rect x="30" y="24" width="140" height="52" rx="12" fill="#0d111a" stroke="rgba(255,255,255,0.25)" stroke-width="1.4"/>
+          <circle cx="66" cy="50" r="15" stroke="${glowColor}" stroke-width="1.6"/>
+          <circle cx="134" cy="50" r="15" stroke="${glowColor}" stroke-width="1.6"/>
+          <line x1="42" y1="29" x2="158" y2="29" stroke="${glowColor}" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`;
+    }
+
+    // =========================================================================
+    // HEADER, ACCENTS & TOAST UTILITIES
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('sys-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function toggleWindowExpand() {
+      const el = document.getElementById('armoury-shell');
+      if (el) {
+        el.classList.toggle('rounded-[24px]');
+        el.classList.toggle('rounded-none');
+      }
+      window.aphelioBridge?.toggleMaximize();
+    }
+
+    function applyThemeAccent(hex) {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', hex + '24');
+      document.documentElement.style.setProperty('--accent-glow', hex + '55');
+      const auraDot = document.getElementById('rail-aura-dot');
+      const orb1 = document.getElementById('orb-primary');
+      if (auraDot) {
+        auraDot.style.background = hex;
+        auraDot.style.boxShadow = `0 0 10px ${hex}`;
+      }
+      if (orb1) orb1.style.background = hex;
+    }
+
+    function renderHeaderControls() {
+      const slots = document.getElementById('scenario-slots');
+      if (slots) {
+        slots.innerHTML = `<span class="text-[10px] text-zinc-500 px-2">Perfil</span>` + [1, 2, 3, 4].map(n => `
+          <button onclick="selectScenarioSlot(${n})"
+            class="w-6 h-6 rounded-full text-[10.5px] font-mono font-semibold transition ${
+              state.scenarioSlot === n ? 'bg-[#f7f2e6] text-zinc-950 shadow' : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+            }">${n}</button>
+        `).join('');
+      }
+
+      const sBtn = document.getElementById('btn-stress');
+      const sDot = document.getElementById('stress-dot');
+      const sLbl = document.getElementById('stress-label');
+      if (sBtn && sDot && sLbl) {
+        if (state.stressActive) {
+          sBtn.className = 'hidden sm:flex px-3.5 py-1.5 rounded-full text-[11px] font-medium border border-amber-400/50 bg-amber-400/15 text-amber-200 items-center gap-2 transition';
+          sDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping';
+          sLbl.textContent = 'Carga 96%';
+        } else {
+          sBtn.className = 'hidden sm:flex px-3.5 py-1.5 rounded-full text-[11px] font-medium border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 items-center gap-2 transition';
+          sDot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-400';
+          sLbl.textContent = 'Test Carga';
+        }
+      }
+
+      const btn = document.getElementById('btn-gamemode');
+      const dot = document.getElementById('gm-dot');
+      const txt = document.getElementById('gm-text');
+      if (btn && dot && txt) {
+        if (state.gameMode) {
+          btn.className = 'px-3.5 py-1.5 rounded-full text-[11px] font-semibold border border-rose-400/55 bg-rose-500/20 text-rose-200 transition flex items-center gap-2 shadow-lg shadow-rose-500/10';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse';
+          txt.textContent = 'GameMode ON';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-full text-[11px] font-medium border border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.09] transition flex items-center gap-2';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-zinc-500';
+          txt.textContent = 'GameMode';
+        }
+      }
+
+      const total = state.devices.length;
+      const missing = state.devices.filter(d => d.status !== 'installed').length;
+      const badge = document.getElementById('rail-devices-badge');
+      if (badge) {
+        if (missing > 0) {
+          badge.textContent = `${total} · ${missing} drv`;
+          badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-mono font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/25';
+        } else {
+          badge.textContent = `${total} OK`;
+          badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-mono font-semibold bg-emerald-400/15 text-emerald-300 border border-emerald-400/25';
+        }
+      }
+
+      const railProf = document.getElementById('rail-profile-name');
+      if (railProf) railProf.textContent = modePresets[state.powerMode].label;
+      const railSync = document.getElementById('rail-sync-count');
+      if (railSync) railSync.textContent = `${total} equipos`;
+      const railGames = document.getElementById('rail-games-count');
+      if (railGames) railGames.textContent = `${state.games.length}`;
+      const hdrCpu = document.getElementById('hdr-cpu-name');
+      if (hdrCpu && state.live.cpuModel) hdrCpu.textContent = state.live.cpuModel;
+      const hdrGpu = document.getElementById('hdr-gpu-name');
+      if (hdrGpu && state.live.gpuName) hdrGpu.textContent = state.live.gpuName;
+      const hdrKern = document.getElementById('hdr-kernel-badge');
+      if (hdrKern && state.live.kernelShort) hdrKern.textContent = state.live.kernelShort;
+      const hdrBore = document.getElementById('hdr-bore-badge');
+      if (hdrBore) hdrBore.textContent = state.live.isBore ? 'BORE 1000Hz' : 'Linux Aphelio';
+    }
+
+    function setPowerMode(mode) {
+      state.powerMode = mode;
+      state.gameMode = (mode === 'turbo');
+      applyThemeAccent(modePresets[mode].accent);
+      renderHeaderControls();
+      renderWorkspace();
+      window.aphelioBridge?.setPowerMode(mode);
+      if (!window.aphelioBridge) showToast(`Perfil operativo: ${modePresets[mode].label}`);
+    }
+
+    function selectScenarioSlot(n) {
+      state.scenarioSlot = n;
+      const map = { 1: 'balanced', 2: 'turbo', 3: 'silent', 4: 'manual' };
+      setPowerMode(map[n] || 'balanced');
+    }
+
+    function toggleGameMode() {
+      state.gameMode = !state.gameMode;
+      if (state.gameMode) {
+        state.powerMode = 'turbo';
+        applyThemeAccent('#fb7185');
+      } else {
+        state.powerMode = 'balanced';
+        applyThemeAccent('#38bdf8');
+      }
+      renderHeaderControls();
+      renderWorkspace();
+      if (window.aphelioBridge) {
+        window.aphelioBridge.toggleGameMode(state.gameMode);
+      } else {
+        showToast(state.gameMode ? 'aphelio-gamemode activado' : 'aphelio-gamemode en espera');
+      }
+    }
+
+    function toggleStressBenchmark() {
+      if (window.aphelioBridge) {
+        window.aphelioBridge.toggleStressTest();
+        return;
+      }
+      state.stressActive = !state.stressActive;
+      renderHeaderControls();
+      tickLiveTelemetry();
+      showToast(state.stressActive ? 'Test de carga activo' : 'Test de carga detenido');
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.nav-pill').forEach(el => {
+        el.classList.toggle('active', el.id === `nav-${tab}`);
+      });
+      renderWorkspace();
+    }
+
+    // =========================================================================
+    // 60FPS CANVAS ENGINES (REFINED MODERN ORGANIC CURVES)
+    // =========================================================================
+    let activeCanvasRaf = null;
+    let radarSmooth = [0.76, 0.68, 0.64, 0.72, 0.78];
+
+    function stopCanvasLoop() {
+      if (activeCanvasRaf) {
+        cancelAnimationFrame(activeCanvasRaf);
+        activeCanvasRaf = null;
+      }
+    }
+
+    function startDashboardHeroCanvas() {
+      stopCanvasLoop();
+      const canvas = document.getElementById('hero-viz-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        const r = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(240, Math.floor(r.width * dpr));
+        canvas.height = Math.max(220, Math.floor(r.height * dpr));
+      }
+      resize();
+
+      function frame(now) {
+        if (!document.getElementById('hero-viz-canvas')) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const prof = modePresets[state.powerMode];
+        state.live.cpuMhz += (state.live.targetCpuMhz - state.live.cpuMhz) * 0.085;
+
+        if (state.heroView === 'tachometer') {
+          drawModernRingGauge(ctx, w, h, now, prof);
+        } else if (state.heroView === 'oscilloscope') {
+          drawLiveOscilloscope(ctx, w, h);
+        } else if (state.heroView === 'radar') {
+          drawDynamicRadar(ctx, w, h, prof);
+        } else {
+          drawMotherboardBlueprint(ctx, w, h, now, prof);
+        }
+        activeCanvasRaf = requestAnimationFrame(frame);
+      }
+      activeCanvasRaf = requestAnimationFrame(frame);
+    }
+
+    function drawModernRingGauge(ctx, w, h, now, prof) {
+      const cx = w * 0.47;
+      const cy = h * 0.52;
+      const r = Math.min(w, h) * 0.37;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const startAng = Math.PI * 0.76;
+      const sweepTotal = Math.PI * 1.48;
+      const normVal = Math.min(1, Math.max(0.06, state.live.cpuMhz / 5400));
+      const hotColor = state.stressActive || state.live.cpuTemp >= 74 ? '#fb7185' : prof.accent;
+
+      // Soft ambient glow
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.12, cx, cy, r * 1.45);
+      glow.addColorStop(0, hotColor + '26');
+      glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.04)');
+      glow.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sleek orbital rotating halo
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(now * (state.stressActive ? 0.00095 : 0.00035));
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.setLineDash([28 * dpr, 16 * dpr]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Minimal inner glass circle
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.stroke();
+
+      // Base rounded track
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.96, startAng, startAng + sweepTotal);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 10 * dpr;
+      ctx.stroke();
+
+      // Fluid luminous gradient arc
+      const grad = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(0.58, '#f7f2e6');
+      grad.addColorStop(1, '#fb7185');
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.96, startAng, startAng + sweepTotal * normVal);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 10 * dpr;
+      ctx.shadowColor = hotColor;
+      ctx.shadowBlur = 18 * dpr;
+      ctx.stroke();
+
+      // Glowing dot indicator at arc tip
+      const tipAng = startAng + sweepTotal * normVal;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(tipAng) * (r * 0.96), cy + Math.sin(tipAng) * (r * 0.96), 4.5 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 12 * dpr;
+      ctx.fill();
+      ctx.restore();
+
+      // Clean Modern Readout
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = `500 ${8.5 * dpr}px "Inter", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('CPU Clock', cx, cy - 20 * dpr);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${26 * dpr}px "Inter", sans-serif`;
+      ctx.fillText(`${Math.round(state.live.cpuMhz)}`, cx, cy + 7 * dpr);
+
+      ctx.fillStyle = hotColor;
+      ctx.font = `500 ${9.5 * dpr}px "JetBrains Mono", monospace`;
+      ctx.fillText(`MHz · ${state.live.cpuUsage}%`, cx, cy + 25 * dpr);
+    }
+
+    function drawLiveOscilloscope(ctx, w, h) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pad = 16 * dpr;
+      const gw = w - pad * 2;
+      const gh = h - pad * 2.5;
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad + (gh / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(w - pad, y);
+        ctx.stroke();
+      }
+
+      const drawSmoothWave = (arr, color, alphaHex) => {
+        ctx.beginPath();
+        arr.forEach((v, i) => {
+          const x = pad + (i / (arr.length - 1)) * gw;
+          const y = pad + gh - (Math.min(100, v) / 100) * gh;
+          if (i === 0) ctx.moveTo(x, y);
+          else {
+            const px = pad + ((i - 1) / (arr.length - 1)) * gw;
+            const py = pad + gh - (Math.min(100, arr[i - 1]) / 100) * gh;
+            const cx = (px + x) * 0.5;
+            ctx.quadraticCurveTo(px, py, cx, (py + y) * 0.5);
+          }
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2 * dpr;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.lineTo(pad + gw, pad + gh);
+        ctx.lineTo(pad, pad + gh);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(0, pad, 0, pad + gh);
+        g.addColorStop(0, color + alphaHex);
+        g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g;
+        ctx.fill();
+      };
+
+      drawSmoothWave(state.live.historyCpu, '#38bdf8', '30');
+      drawSmoothWave(state.live.historyGpu, '#fb7185', '28');
+
+      ctx.font = `500 ${9 * dpr}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`CPU ${state.live.cpuUsage}%`, pad, h - 8 * dpr);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText(`GPU ${state.live.gpuUsage}%`, pad + 76 * dpr, h - 8 * dpr);
+      ctx.fillStyle = '#f7f2e6';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${state.live.cpuTemp > 0 ? state.live.cpuTemp + "°C" : "--°C"}`, w - pad, h - 8 * dpr);
+    }
+
+    function drawDynamicRadar(ctx, w, h, prof) {
+      const cx = w * 0.5;
+      const cy = h * 0.53;
+      const r = Math.min(w, h) * 0.34;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const labels = ['Enfriamiento', 'Silencio', 'Ahorro', 'GPU', 'CPU'];
+
+      for (let i = 0; i < 5; i++) radarSmooth[i] += (prof.radar[i] - radarSmooth[i]) * 0.1;
+
+      [1, 0.66, 0.33].forEach(s => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * s, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.stroke();
+      });
+
+      ctx.font = `500 ${8.5 * dpr}px "Inter", sans-serif`;
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.stroke();
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.textAlign = 'center';
+        ctx.fillText(labels[i], cx + Math.cos(a) * (r + 18 * dpr), cy + Math.sin(a) * (r + 14 * dpr) + 3 * dpr);
+      }
+
+      const pg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+      pg.addColorStop(0, '#fb718548');
+      pg.addColorStop(1, '#38bdf848');
+
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        const x = cx + Math.cos(a) * r * radarSmooth[i];
+        const y = cy + Math.sin(a) * r * radarSmooth[i];
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.strokeStyle = prof.accent;
+      ctx.lineWidth = 2.2 * dpr;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+
+    function drawMotherboardBlueprint(ctx, w, h, now, prof) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const bw = w * 0.54;
+      const bh = h * 0.74;
+      const bx = (w - bw) * 0.5;
+      const by = (h - bh) * 0.46;
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 12 * dpr);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.beginPath();
+      ctx.roundRect(bx + 10 * dpr, by + 12 * dpr, bw * 0.18, bh * 0.34, 6 * dpr);
+      ctx.roundRect(bx + bw * 0.26, by + 12 * dpr, bw * 0.42, bh * 0.14, 6 * dpr);
+      ctx.stroke();
+
+      const pulse = 0.6 + Math.sin(now * 0.005) * 0.35;
+      const sx = bx + bw * 0.31, sy = by + bh * 0.30, sw = bw * 0.28;
+      ctx.fillStyle = prof.accent + '22';
+      ctx.strokeStyle = prof.accent;
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, sw, sw, 8 * dpr);
+      ctx.fill();
+      ctx.stroke();
+
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = i % 2 === 1 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(255,255,255,0.18)';
+        ctx.beginPath();
+        ctx.roundRect(bx + bw * 0.68 + i * 7 * dpr, by + bh * 0.22, 4 * dpr, bh * 0.36, 2 * dpr);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(bx + bw * 0.14, by + bh * 0.68, bw * 0.58, 7 * dpr, 3.5 * dpr);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(255,255,255,${pulse})`;
+      ctx.font = `600 ${8.5 * dpr}px "Inter", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText((state.live.cpuModel || 'CPU').split(' ').slice(0, 2).join(' '), sx + sw * 0.5, sy + sw * 0.54);
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = `500 ${8 * dpr}px "JetBrains Mono", monospace`;
+      ctx.fillText(`${state.live.kernelShort || 'Aphelio OS'} · PCIe / BORE`, w * 0.5, by + bh + 16 * dpr);
+    }
+
+    function startAuraStageCanvas() {
+      stopCanvasLoop();
+      const canvas = document.getElementById('aura-stage-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        const r = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(420, Math.floor(r.width * dpr));
+        canvas.height = Math.max(210, Math.floor(r.height * dpr));
+      }
+      resize();
+
+      const hexToRgb = hex => {
+        const c = hex.replace('#', '');
+        const n = parseInt(c, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      };
+
+      function ledColor(phase, baseHex, effect, now) {
+        const spd = 0.001 + (state.aura.speed / 100) * 0.0042;
+        const br = state.aura.brightness / 100;
+        const rgb = hexToRgb(baseHex);
+        if (effect === 'rainbow') return `hsla(${(now * spd * 60 + phase * 200) % 360}, 92%, ${Math.round(54 * br + 6)}%, 1)`;
+        if (effect === 'wave') {
+          const wv = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now * spd * 3.2 - phase * 5.6));
+          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(wv * br).toFixed(2)})`;
+        }
+        if (effect === 'breathing') {
+          const b = 0.18 + 0.82 * (0.5 + 0.5 * Math.sin(now * spd * 2.1));
+          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(b * br).toFixed(2)})`;
+        }
+        if (effect === 'strobe') {
+          const on = Math.sin(now * spd * 11) > 0 ? 1 : 0.12;
+          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(on * br).toFixed(2)})`;
+        }
+        if (effect === 'audio') {
+          const beat = 0.22 + 0.78 * Math.abs(Math.sin(now * spd * 4.5 + Math.cos(phase * 14)));
+          return `rgba(${rgb.r},${rgb.g},${rgb.b},${(beat * br).toFixed(2)})`;
+        }
+        return `rgba(${rgb.r},${rgb.g},${rgb.b},${br.toFixed(2)})`;
+      }
+
+      function frame(now) {
+        if (!document.getElementById('aura-stage-canvas')) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ctx.clearRect(0, 0, w, h);
+
+        const sel = state.devices.find(d => d.id === state.selectedDeviceId) || state.devices[0];
+        const colBase = state.aura.syncAll ? state.aura.color : sel.color;
+        const efBase = state.aura.syncAll ? state.aura.effect : sel.effect;
+
+        // Top Rounded Ambient Strip
+        const leds = 32;
+        const sw = w - 36 * dpr;
+        for (let i = 0; i < leds; i++) {
+          const c = ledColor(i / leds, colBase, efBase, now);
+          ctx.fillStyle = c;
+          ctx.shadowColor = c;
+          ctx.shadowBlur = 10 * dpr;
+          ctx.beginPath();
+          ctx.roundRect(18 * dpr + (i / leds) * sw, 14 * dpr, (sw / leds) - 3 * dpr, 5 * dpr, 3 * dpr);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // Left Rounded Per-Key Matrix
+        const kx = 18 * dpr, ky = 32 * dpr, kw = w * 0.62, kh = h - 48 * dpr;
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath();
+        ctx.roundRect(kx, ky, kw, kh, 12 * dpr);
+        ctx.stroke();
+
+        const rows = 5, cols = 14, pad = 8 * dpr;
+        const cw = (kw - pad * 2) / cols;
+        const ch = (kh - pad * 2) / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const col = ledColor((c / cols) * 0.8 + (r / rows) * 0.2, colBase, efBase, now);
+            const x = kx + pad + c * cw + 1.5 * dpr;
+            const y = ky + pad + r * ch + 1.5 * dpr;
+            ctx.beginPath();
+            ctx.roundRect(x, y, cw - 3 * dpr, ch - 3 * dpr, 4 * dpr);
+            ctx.fillStyle = '#0c1019';
+            ctx.fill();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.stroke();
+          }
+        }
+
+        // Right: Mouse & DDR5 Modules
+        const rx = kx + kw + 12 * dpr;
+        const rw = w - rx - 18 * dpr;
+        const mCol = ledColor(0.84, colBase, efBase, now);
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.beginPath();
+        ctx.roundRect(rx, ky, rw * 0.48, kh, 12 * dpr);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(rx + rw * 0.24 - 16 * dpr, ky + kh * 0.5 - 26 * dpr, 32 * dpr, 52 * dpr, 16 * dpr);
+        ctx.strokeStyle = mCol;
+        ctx.lineWidth = 1.8 * dpr;
+        ctx.shadowColor = mCol;
+        ctx.shadowBlur = 12 * dpr;
+        ctx.stroke();
+        ctx.fillStyle = mCol;
+        ctx.beginPath();
+        ctx.roundRect(rx + rw * 0.24 - 2 * dpr, ky + kh * 0.5 - 16 * dpr, 4 * dpr, 10 * dpr, 2 * dpr);
+        ctx.fill();
+        ctx.restore();
+
+        const dxBase = rx + rw * 0.52;
+        const dw = rw * 0.48;
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.beginPath();
+        ctx.roundRect(dxBase, ky, dw, kh, 12 * dpr);
+        ctx.stroke();
+        for (let d = 0; d < 4; d++) {
+          const rc = ledColor(0.22 * d, colBase, efBase, now);
+          ctx.save();
+          ctx.fillStyle = rc;
+          ctx.shadowColor = rc;
+          ctx.shadowBlur = 9 * dpr;
+          ctx.beginPath();
+          ctx.roundRect(dxBase + dw * 0.16 + d * (dw * 0.19), ky + 14 * dpr, 6 * dpr, kh - 28 * dpr, 3 * dpr);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        activeCanvasRaf = requestAnimationFrame(frame);
+      }
+      activeCanvasRaf = requestAnimationFrame(frame);
+    }
+
+    // =========================================================================
+    // HARDWARE DEVICES SPACE: RADAR SCANNER & DRIVER INSTALLER
+    // =========================================================================
+    function scanAllHardwareBuses() {
+      if (state.scanningBuses) return;
+      state.scanningBuses = true;
+      state.driverConsole.unshift('[scan] Escaneando puertos USB 3.2, ACPI WMI, Bluetooth LE, PipeWire e I2C...');
+      renderWorkspace();
+      if (window.aphelioBridge) {
+        window.aphelioBridge.scanDevices();
+        return;
+      }
+
+      setTimeout(() => {
+        state.scanningBuses = false;
+        let addedCount = 0;
+
+        if (!state.devices.some(d => d.id === 'dev-gamepad')) {
+          state.devices.push({
+            id: 'dev-gamepad',
+            kind: 'gamepad',
+            name: 'DualSense Wireless Controller',
+            brand: 'Sony · Bluetooth 5.3 / USB-C',
+            connection: 'Bluetooth HID · Háptica',
+            busPath: '/dev/input/js0',
+            usbId: '054c:0ce6',
+            zones: 'Barra LED + Gatillos',
+            battery: 92,
+            firmware: 'v0456',
+            driverPkg: 'hid-playstation + dualsensectl',
+            driverVer: '0.6.4-aphelio',
+            status: 'missing',
+            progress: 0,
+            synced: true,
+            color: '#38bdf8',
+            effect: 'breathing',
+            customParamLabel: 'Fuerza Gatillos',
+            customParamVal: 75,
+            customParamUnit: '%'
+          });
+          addedCount++;
+        }
+
+        if (!state.devices.some(d => d.id === 'dev-gpu-bracket')) {
+          state.devices.push({
+            id: 'dev-gpu-bracket',
+            kind: 'gpu',
+            name: 'Soporte GPU ROG Herculx ARGB',
+            brand: 'Aura Gen2 · Chasis',
+            connection: 'HIDRAW · /dev/hidraw4',
+            busPath: '/dev/hidraw4',
+            usbId: '0b05:19f0',
+            zones: '8 LEDs direccionables',
+            battery: null,
+            firmware: 'v1.1.2',
+            driverPkg: 'aphelio-aura-gen2-hid',
+            driverVer: '1.4.2',
+            status: 'missing',
+            progress: 0,
+            synced: true,
+            color: '#fb7185',
+            effect: 'wave',
+            customParamLabel: 'Brillo Soporte',
+            customParamVal: 100,
+            customParamUnit: '%'
+          });
+          addedCount++;
+        }
+
+        if (addedCount > 0) {
+          state.driverConsole.unshift(`[detect] ${addedCount} nuevos dispositivos hallados (drivers listos para instalar)`);
+          showToast(`${addedCount} nuevos dispositivos detectados`);
+        } else {
+          state.driverConsole.unshift(`[ok] Escaneo completado: ${state.devices.length} dispositivos verificados`);
+          showToast(`Buses verificados (${state.devices.length} dispositivos)`);
+        }
+        renderHeaderControls();
+        renderWorkspace();
+      }, 1500);
+    }
+
+    function installDriverForDevice(devId) {
+      const dev = state.devices.find(d => d.id === devId);
+      if (!dev || dev.status !== 'missing') return;
+
+      dev.status = 'installing';
+      dev.progress = 14;
+      state.driverConsole.unshift(`[pacman] Descargando ${dev.driverPkg} (${dev.driverVer})...`);
+      renderWorkspace();
+      if (window.aphelioBridge) {
+        window.aphelioBridge.installDriver(dev.id, dev.driverPkg);
+        return;
+      }
+
+      const timer = setInterval(() => {
+        dev.progress += 22;
+        if (dev.progress === 58) {
+          state.driverConsole.unshift(`[dkms] Compilando módulo para linux-aphelio-pro 7.3.6...`);
+        }
+        if (dev.progress >= 100) {
+          clearInterval(timer);
+          dev.progress = 100;
+          dev.status = 'installed';
+          state.driverConsole.unshift(`[ok] ${dev.driverPkg} instalado · ${dev.name} operativo`);
+          renderHeaderControls();
+          showToast(`Driver ${dev.driverPkg} instalado`);
+        }
+        renderWorkspace();
+      }, 220);
+    }
+
+    function installAllMissingDrivers() {
+      const pending = state.devices.filter(d => d.status === 'missing');
+      if (pending.length === 0) {
+        showToast('Todos los drivers ya están instalados');
+        return;
+      }
+      if (window.aphelioBridge) {
+        window.aphelioBridge.installAllMissingDrivers();
+        return;
+      }
+      pending.forEach((d, idx) => setTimeout(() => installDriverForDevice(d.id), idx * 260));
+    }
+
+    function setDeviceColor(devId, hex) {
+      const dev = state.devices.find(d => d.id === devId);
+      if (!dev) return;
+      dev.color = hex;
+      if (state.aura.syncAll && dev.synced) {
+        state.aura.color = hex;
+        state.devices.forEach(d => { if (d.synced) d.color = hex; });
+        applyThemeAccent(hex);
+      }
+      window.aphelioBridge?.applyAura(hex, dev.effect || state.aura.effect, state.aura.speed, state.aura.brightness);
+      renderWorkspace();
+    }
+
+    function setAuraMasterColor(hex) {
+      if (state.aura.syncAll) {
+        state.aura.color = hex;
+        state.devices.forEach(d => { if (d.synced) d.color = hex; });
+        applyThemeAccent(hex);
+      } else {
+        const d = state.devices.find(x => x.id === state.selectedDeviceId);
+        if (d) d.color = hex;
+      }
+      window.aphelioBridge?.applyAura(hex, state.aura.effect, state.aura.speed, state.aura.brightness);
+      renderWorkspace();
+    }
+
+    function setAuraMasterEffect(ef) {
+      if (state.aura.syncAll) {
+        state.aura.effect = ef;
+        state.devices.forEach(d => { if (d.synced) d.effect = ef; });
+      } else {
+        const d = state.devices.find(x => x.id === state.selectedDeviceId);
+        if (d) d.effect = ef;
+      }
+      window.aphelioBridge?.applyAura(state.aura.color, ef, state.aura.speed, state.aura.brightness);
+      renderWorkspace();
+    }
+
+    // =========================================================================
+    // LIVE TELEMETRY TICKER (ZERO DOM REBUILD)
+    // =========================================================================
+    function tickLiveTelemetry() {
+      if (state.nativeConnected) {
+        updateTelemetryDOM();
+        return;
+      }
+      const prof = modePresets[state.powerMode];
+      const stressBoostCpu = state.stressActive ? 880 : 0;
+      const stressBoostGpu = state.stressActive ? 740 : 0;
+
+      const baseCpu = state.powerMode === 'manual' ? 4950 : prof.cpuMhz;
+      const baseGpu = state.powerMode === 'manual' ? 2480 + state.oc.gpuCoreOffset : prof.gpuMhz;
+
+      state.live.targetCpuMhz = Math.min(5350, baseCpu + stressBoostCpu + Math.round((Math.random() - 0.5) * 140));
+      state.live.cpuUsage = state.stressActive
+        ? 92 + Math.round(Math.random() * 6)
+        : Math.max(3, Math.min(99, prof.cpuUse + Math.round((Math.random() - 0.5) * 6)));
+      state.live.cpuTemp = (state.stressActive ? 81 : prof.cpuTemp) + Math.round((Math.random() - 0.5) * 2);
+      state.live.cpuVolt = (state.stressActive ? 1315 : prof.cpuVolt) + Math.round((Math.random() - 0.5) * 18);
+      state.live.cpuWatts = state.stressActive
+        ? 82 + Math.round(Math.random() * 6)
+        : (state.powerMode === 'manual' ? state.oc.cpuSplW : prof.cpuW + Math.round((Math.random() - 0.5) * 4));
+
+      state.live.gpuMhz = Math.min(2760, baseGpu + stressBoostGpu + Math.round((Math.random() - 0.5) * 45));
+      state.live.gpuUsage = state.stressActive
+        ? 94 + Math.round(Math.random() * 5)
+        : Math.max(1, Math.min(99, prof.gpuUse + Math.round((Math.random() - 0.5) * 5)));
+      state.live.gpuTemp = (state.stressActive ? 74 : prof.gpuTemp) + Math.round((Math.random() - 0.5) * 2);
+      state.live.gpuWatts = state.stressActive ? 128 + Math.round(Math.random() * 6) : prof.gpuW + Math.round((Math.random() - 0.5) * 5);
+
+      state.live.fanCpuRpm = (state.stressActive ? 5200 : prof.fanCpu) + (prof.fanCpu > 0 || state.stressActive ? Math.round((Math.random() - 0.5) * 70) : 0);
+      state.live.fanGpuRpm = (state.stressActive ? 5400 : prof.fanGpu) + (prof.fanGpu > 0 || state.stressActive ? Math.round((Math.random() - 0.5) * 70) : 0);
+      state.live.nvmeReadMb = Math.max(24, Math.round((state.stressActive ? 860 : 120) + Math.random() * 140));
+
+      state.live.cores = state.live.cores.map((_, i) =>
+        Math.round(state.live.targetCpuMhz * (0.90 + ((i * 7) % 11) * 0.009 + (Math.random() - 0.5) * 0.035))
+      );
+
+      state.live.historyCpu.push(state.live.cpuUsage);
+      state.live.historyCpu.shift();
+      state.live.historyGpu.push(state.live.gpuUsage);
+      state.live.historyGpu.shift();
+
+      updateTelemetryDOM();
+    }
+
+    function updateTelemetryDOM() {
+      const prof = modePresets[state.powerMode] || modePresets.balanced;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const setW = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = `${pct}%`; };
+
+      setTxt('hud-float-temp', state.live.cpuTemp > 0 ? `${state.live.cpuTemp}°C` : '--°C');
+      setTxt('val-cpu-mhz', `${Math.round(state.live.targetCpuMhz)} MHz`);
+      setTxt('val-cpu-use', `${state.live.cpuUsage}%`);
+      setTxt('val-cpu-use-hero', `${state.live.cpuUsage}%`);
+      setTxt('val-gpu-use-hero', `${state.live.gpuUsage}%`);
+      setTxt('val-cpu-temp', state.live.cpuTemp > 0 ? `${state.live.cpuTemp}°C` : '--°C');
+      setTxt('val-cpu-volt', state.live.cpuVolt > 0 ? `${state.live.cpuVolt} mV` : '-- mV');
+      setTxt('val-cpu-w', state.live.cpuWatts > 0 ? `${state.live.cpuWatts} W` : '-- W');
+      setW('bar-cpu-mhz', Math.min(100, (state.live.targetCpuMhz / 5400) * 100));
+      setW('bar-cpu-use', state.live.cpuUsage);
+      setW('hero-cpu-bar', state.live.cpuUsage);
+
+      setTxt('val-gpu-mhz', `${state.live.gpuMhz} MHz`);
+      setTxt('val-gpu-use', `${state.live.gpuUsage}%`);
+      setTxt('val-gpu-temp', state.live.gpuTemp > 0 ? `${state.live.gpuTemp}°C` : '--°C');
+      setTxt('val-gpu-vram', state.live.vramLabel || 'Wayland');
+      setTxt('gpu-card-badge', state.live.gpuBadge || 'Wayland · DRM');
+      setTxt('val-gpu-w', state.live.gpuWatts > 0 ? `${state.live.gpuWatts} W` : '-- W');
+      setW('bar-gpu-mhz', Math.min(100, (state.live.gpuMhz / 2800) * 100));
+      setW('bar-gpu-use', state.live.gpuUsage);
+      setW('hero-gpu-bar', state.live.gpuUsage);
+
+      setTxt('val-fan-cpu', state.live.fanCpuRpm > 0 ? `${state.live.fanCpuRpm} RPM` : 'Auto RPM');
+      setTxt('val-fan-gpu', state.live.fanGpuRpm > 0 ? `${state.live.fanGpuRpm} RPM` : 'Auto RPM');
+      setTxt('val-nvme-io', `${state.live.nvmeReadMb} MB/s`);
+
+      const tCpu = document.getElementById('turbine-cpu-svg');
+      const tGpu = document.getElementById('turbine-gpu-svg');
+      if (tCpu) {
+        tCpu.style.animationPlayState = 'running';
+        tCpu.style.setProperty('--rpm-dur', state.stressActive ? '0.32s' : (state.live.fanCpuRpm > 0 ? prof.durCpu : '2.8s'));
+      }
+      if (tGpu) {
+        tGpu.style.animationPlayState = 'running';
+        tGpu.style.setProperty('--rpm-dur', state.stressActive ? '0.30s' : (state.live.fanGpuRpm > 0 && prof.durGpu !== '0s' ? prof.durGpu : '3.2s'));
+      }
+
+      state.live.cores.forEach((mhz, idx) => {
+        setTxt(`core-val-${idx}`, `${mhz}`);
+        setW(`core-bar-${idx}`, Math.min(100, (mhz / 5350) * 100));
+      });
+    }
+
+    // =========================================================================
+    // DRAGGABLE FAN XPERT CURVE
+    // =========================================================================
+    function bindDraggableFanCurve() {
+      const svg = document.getElementById('fan-curve-svg');
+      if (!svg) return;
+      const svgW = 540, svgH = 210, padL = 40, padR = 16, padT = 16, padB = 26;
+      const mapX = temp => padL + ((temp - 30) / 70) * (svgW - padL - padR);
+      const mapY = pct => padT + (1 - pct / 100) * (svgH - padT - padB);
+
+      let draggingIdx = null;
+
+      function updateSvgGeometry() {
+        const pts = state.oc.fanCurve;
+        const polyStr = pts.map(p => `${mapX(p.temp).toFixed(1)},${mapY(p.pct).toFixed(1)}`).join(' ');
+        const areaStr = `${mapX(pts[0].temp)},${mapY(0)} ${polyStr} ${mapX(pts[pts.length - 1].temp)},${mapY(0)}`;
+        const polyEl = document.getElementById('fan-poly-line');
+        const areaEl = document.getElementById('fan-area-poly');
+        if (polyEl) polyEl.setAttribute('points', polyStr);
+        if (areaEl) areaEl.setAttribute('points', areaStr);
+
+        pts.forEach((p, idx) => {
+          const c = document.getElementById(`fan-node-${idx}`);
+          const lbl = document.getElementById(`fan-pill-${idx}`);
+          if (c) {
+            c.setAttribute('cx', mapX(p.temp).toFixed(1));
+            c.setAttribute('cy', mapY(p.pct).toFixed(1));
+          }
+          if (lbl) lbl.textContent = `${p.temp}°C · ${p.pct}%`;
+        });
+        const selInfo = document.getElementById('fan-selected-info');
+        const sp = pts[state.oc.selectedPoint];
+        if (selInfo && sp) selInfo.textContent = `Nodo ${state.oc.selectedPoint + 1}: ${sp.temp}°C → ${sp.pct}% PWM`;
+      }
+
+      svg.querySelectorAll('[data-curve-idx]').forEach(node => {
+        node.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          draggingIdx = Number(node.getAttribute('data-curve-idx'));
+          state.oc.selectedPoint = draggingIdx;
+          svg.setPointerCapture(e.pointerId);
+        });
+      });
+
+      svg.addEventListener('pointermove', e => {
+        if (draggingIdx === null) return;
+        const rect = svg.getBoundingClientRect();
+        const relY = ((e.clientY - rect.top) / rect.height) * svgH;
+        const pct = Math.max(0, Math.min(100, Math.round((1 - (relY - padT) / (svgH - padT - padB)) * 100)));
+        state.oc.fanCurve[draggingIdx].pct = pct;
+        state.oc.fanPreset = 'Custom';
+        updateSvgGeometry();
+      });
+
+      svg.addEventListener('pointerup', () => {
+        if (draggingIdx !== null) {
+          draggingIdx = null;
+          window.aphelioBridge?.applyFanCurve(state.oc.fanPreset, JSON.stringify(state.oc.fanCurve));
+          renderWorkspace();
+        }
+      });
+    }
+
+    // =========================================================================
+    // MASTER WORKSPACE RENDERER (ULTRA-MODERN ROUNDED OBSIDIAN UI)
+    // =========================================================================
+    function renderWorkspace() {
+      stopCanvasLoop();
+      const root = document.getElementById('workspace-root');
+      if (!root) return;
+      renderHeaderControls();
+
+      const prof = modePresets[state.powerMode];
+
+      // -----------------------------------------------------------------------
+      // VIEW 1: MODERN GLASS DASHBOARD
+      // -----------------------------------------------------------------------
+      if (state.tab === 'dashboard') {
+        const missingCount = state.devices.filter(d => d.status !== 'installed').length;
+
+        root.innerHTML = `
+          <div class="view-reveal flex-1 flex flex-col justify-between gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+
+              <!-- LEFT 4 COLS: 60FPS FLUID RING GAUGE / GRAPH / RADAR / BOARD -->
+              <section class="lg:col-span-4 glass-card p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-zinc-200">Telemetría</span>
+                  <div class="flex items-center gap-0.5 rounded-full bg-white/[0.04] border border-white/[0.07] p-0.5 text-[10px]">
+                    ${[
+                      { id: 'tachometer', l: 'Dial' },
+                      { id: 'oscilloscope', l: 'Graf' },
+                      { id: 'radar', l: 'Radar' },
+                      { id: 'schematic', l: 'Placa' }
+                    ].map(v => `
+                      <button onclick="state.heroView='${v.id}'; renderWorkspace()"
+                        class="px-2.5 py-1 rounded-full transition ${state.heroView === v.id ? 'bg-[#f7f2e6] text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-white'}">${v.l}</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- 60fps Canvas + Floating Thermal Pill -->
+                <div class="relative flex-1 min-h-[215px] flex items-center justify-center">
+                  <canvas id="hero-viz-canvas" class="w-full h-full block"></canvas>
+                  ${state.heroView === 'tachometer' ? `
+                    <div class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 px-3 py-2 rounded-2xl bg-[#0b0e16]/90 backdrop-blur-xl border border-white/15 shadow-2xl">
+                      <div class="text-[9px] text-zinc-400">Temp CPU</div>
+                      <div id="hud-float-temp" class="text-base font-semibold font-mono text-white">${state.live.cpuTemp > 0 ? state.live.cpuTemp + '°C' : '--°C'}</div>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Fluid Rounded Load Bars -->
+                <div class="space-y-2.5 pt-3 border-t border-white/[0.06] text-[11px]">
+                  <div>
+                    <div class="flex justify-between text-zinc-400 mb-1.5">
+                      <span>Uso CPU</span>
+                      <span id="val-cpu-use-hero" class="font-mono text-sky-300 font-medium">${state.live.cpuUsage}%</span>
+                    </div>
+                    <div class="fluid-track">
+                      <div id="hero-cpu-bar" class="fluid-fill bg-gradient-to-r from-sky-500 to-cyan-300" style="width:${state.live.cpuUsage}%"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-zinc-400 mb-1.5">
+                      <span>Uso GPU</span>
+                      <span id="val-gpu-use-hero" class="font-mono text-rose-300 font-medium">${state.live.gpuUsage}%</span>
+                    </div>
+                    <div class="fluid-track">
+                      <div id="hero-gpu-bar" class="fluid-fill bg-gradient-to-r from-rose-500 to-pink-300" style="width:${state.live.gpuUsage}%"></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- CENTER 4 COLS: CPU & GPU TELEMETRY CARDS -->
+              <section class="lg:col-span-4 flex flex-col gap-4">
+                <div class="glass-card p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-white">Procesador</span>
+                    <span class="px-2 py-0.5 rounded-full bg-sky-400/10 text-sky-300 font-mono text-[10px]">BORE · x86-64-v3</span>
+                  </div>
+
+                  <div class="space-y-2 text-[11px]">
+                    <div class="flex justify-between"><span class="text-zinc-400">Frecuencia</span><span id="val-cpu-mhz" class="font-mono text-white font-medium">${Math.round(state.live.cpuMhz)} MHz</span></div>
+                    <div class="fluid-track"><div id="bar-cpu-mhz" class="fluid-fill bg-gradient-to-r from-sky-500 to-sky-300" style="width:${Math.min(100, (state.live.cpuMhz / 5400) * 100)}%"></div></div>
+
+                    <div class="flex justify-between pt-0.5"><span class="text-zinc-400">Carga</span><span id="val-cpu-use" class="font-mono text-zinc-200">${state.live.cpuUsage}%</span></div>
+                    <div class="fluid-track"><div id="bar-cpu-use" class="fluid-fill bg-sky-300" style="width:${state.live.cpuUsage}%"></div></div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-[10.5px]">
+                    <div class="p-2 rounded-xl bg-white/[0.025]"><span class="text-zinc-500 block text-[9.5px]">Temp</span><span id="val-cpu-temp" class="font-mono text-white font-medium">${state.live.cpuTemp > 0 ? state.live.cpuTemp + '°C' : '--°C'}</span></div>
+                    <div class="p-2 rounded-xl bg-white/[0.025]"><span class="text-zinc-500 block text-[9.5px]">Voltaje</span><span id="val-cpu-volt" class="font-mono text-zinc-200">${state.live.cpuVolt > 0 ? state.live.cpuVolt + ' mV' : '-- mV'}</span></div>
+                    <div class="p-2 rounded-xl bg-white/[0.025]"><span class="text-zinc-500 block text-[9.5px]">Consumo</span><span id="val-cpu-w" class="font-mono text-sky-300 font-medium">${state.live.cpuWatts > 0 ? state.live.cpuWatts + ' W' : '-- W'}</span></div>
+                  </div>
+
+                  <!-- Smooth Rounded 8-Core Pills -->
+                  <div class="grid grid-cols-4 gap-1.5">
+                    ${state.live.cores.map((mhz, i) => `
+                      <div class="px-2 py-1.5 rounded-xl bg-black/35 border border-white/[0.05] text-[9.5px] font-mono">
+                        <div class="flex justify-between text-zinc-500"><span>C${i}</span><span id="core-val-${i}" class="text-zinc-200">${mhz}</span></div>
+                        <div class="h-1 rounded-full bg-white/[0.08] mt-1 overflow-hidden"><div id="core-bar-${i}" class="h-full rounded-full bg-rose-400 transition-all" style="width:${Math.min(100, (mhz / 5350) * 100)}%"></div></div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="glass-card p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-white">Gráficos GPU</span>
+                    <span id="gpu-card-badge" class="px-2 py-0.5 rounded-full bg-rose-400/10 text-rose-300 font-mono text-[10px]">${state.live.gpuBadge || "Wayland DRM"}</span>
+                  </div>
+
+                  <div class="space-y-2 text-[11px]">
+                    <div class="flex justify-between"><span class="text-zinc-400">Boost Clock</span><span id="val-gpu-mhz" class="font-mono text-white font-medium">${state.live.gpuMhz} MHz</span></div>
+                    <div class="fluid-track"><div id="bar-gpu-mhz" class="fluid-fill bg-gradient-to-r from-rose-500 to-rose-300" style="width:${Math.min(100, (state.live.gpuMhz / 2800) * 100)}%"></div></div>
+
+                    <div class="flex justify-between pt-0.5"><span class="text-zinc-400">Uso GPU</span><span id="val-gpu-use" class="font-mono text-zinc-200">${state.live.gpuUsage}%</span></div>
+                    <div class="fluid-track"><div id="bar-gpu-use" class="fluid-fill bg-rose-300" style="width:${state.live.gpuUsage}%"></div></div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-[10.5px]">
+                    <div class="p-2 rounded-xl bg-white/[0.025]"><span class="text-zinc-500 block text-[9.5px]">Temp</span><span id="val-gpu-temp" class="font-mono text-white font-medium">${state.live.gpuTemp > 0 ? state.live.gpuTemp + '°C' : '--°C'}</span></div>
+                    <div class="p-2 rounded-xl bg-white/[0.025]"><span class="text-zinc-500 block text-[9.5px]">VRAM</span><span id="val-gpu-vram" class="font-mono text-zinc-200">${state.live.vramLabel || "Wayland"}</span></div>
+                    <div class="p-2 rounded-xl bg-white/[0.025]"><span class="text-zinc-500 block text-[9.5px]">TGP</span><span id="val-gpu-w" class="font-mono text-rose-300 font-medium">${state.live.gpuWatts > 0 ? state.live.gpuWatts + ' W' : '-- W'}</span></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- RIGHT 4 COLS: DUAL TURBINES, QUICK SWITCHES, MUX & DEVICES PORTAL -->
+              <section class="lg:col-span-4 flex flex-col gap-4">
+                <!-- Dual Circular Turbines -->
+                <div class="glass-card p-4 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
+                      <div class="w-10 h-10 rounded-full bg-white/[0.04] border border-white/[0.09] flex items-center justify-center">
+                        <svg id="turbine-cpu-svg" class="w-6 h-6 text-sky-400 turbine-spin" style="--rpm-dur:${state.stressActive ? '0.32s' : prof.durCpu}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                          <path d="M12 10c-.5-3.2 1.2-6.5 3.6-6.5 1.8 0 2.1 2.2.8 3.6C15 8.5 13.5 9.6 12 10Z"/>
+                          <path d="M14 12c3.2-.5 6.5 1.2 6.5 3.6 0 1.8-2.2 2.1-3.6.8C15.5 15 14.4 13.5 14 12Z"/>
+                          <path d="M12 14c.5 3.2-1.2 6.5-3.6 6.5-1.8 0-2.1-2.2-.8-3.6C9 15.5 10.5 14.4 12 14Z"/>
+                          <path d="M10 12c-3.2.5-6.5-1.2-6.5-3.6 0-1.8 2.2-2.1 3.6-.8C8.5 9 9.6 10.5 10 12Z"/>
+                        </svg>
+                      </div>
+                      <div class="w-10 h-10 rounded-full bg-white/[0.04] border border-white/[0.09] flex items-center justify-center">
+                        <svg id="turbine-gpu-svg" class="w-6 h-6 text-rose-400 turbine-spin" style="--rpm-dur:${state.stressActive ? '0.30s' : (prof.durGpu === '0s' ? '999s' : prof.durGpu)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                          <path d="M12 10c-.5-3.2 1.2-6.5 3.6-6.5 1.8 0 2.1 2.2.8 3.6C15 8.5 13.5 9.6 12 10Z"/>
+                          <path d="M14 12c3.2-.5 6.5 1.2 6.5 3.6 0 1.8-2.2 2.1-3.6.8C15.5 15 14.4 13.5 14 12Z"/>
+                          <path d="M12 14c.5 3.2-1.2 6.5-3.6 6.5-1.8 0-2.1-2.2-.8-3.6C9 15.5 10.5 14.4 12 14Z"/>
+                          <path d="M10 12c-3.2.5-6.5-1.2-6.5-3.6 0-1.8 2.2-2.1 3.6-.8C8.5 9 9.6 10.5 10 12Z"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="text-[11px] space-y-0.5">
+                      <div class="text-zinc-400">CPU <strong id="val-fan-cpu" class="font-mono text-white font-medium">${state.live.fanCpuRpm} RPM</strong></div>
+                      <div class="text-zinc-400">GPU <strong id="val-fan-gpu" class="font-mono text-white font-medium">${state.live.fanGpuRpm} RPM</strong></div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs font-mono font-semibold text-sky-300">${state.stressActive ? '48.2 dBA' : prof.db}</div>
+                    <button onclick="switchTab('fanxpert')" class="text-[10.5px] text-zinc-400 hover:text-white transition">Curva PWM →</button>
+                  </div>
+                </div>
+
+                <!-- Rounded Quick Config Chips -->
+                <div class="glass-card p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-white">Control del Sistema</span>
+                    <span class="text-[10px] text-zinc-500">Wayland</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1.5 text-[10px]">
+                    ${[
+                      { k: 'winKey', l: 'Win Lock' },
+                      { k: 'aphelioKey', l: 'Aphelio' },
+                      { k: 'touchpad', l: 'Touchpad' },
+                      { k: 'overdrive', l: 'OD 3ms' },
+                      { k: 'ntsync', l: 'NTSYNC' },
+                      { k: 'cakeQos', l: 'CAKE' },
+                      { k: 'mimalloc', l: 'Mimalloc' },
+                      { k: 'bootSound', l: 'Sonido' }
+                    ].map(s => {
+                      const on = state.sysSwitches[s.k];
+                      return `
+                        <button onclick="state.sysSwitches['${s.k}']=!state.sysSwitches['${s.k}']; renderWorkspace(); showToast('${s.l}: ' + (state.sysSwitches['${s.k}'] ? 'Activado' : 'Desactivado'))"
+                          class="py-2 px-1 rounded-2xl border text-center transition flex flex-col items-center gap-1 ${
+                            on
+                              ? 'bg-sky-400/12 border-sky-400/35 text-white font-medium'
+                              : 'bg-white/[0.02] border-white/[0.06] text-zinc-500 hover:text-zinc-300'
+                          }">
+                          <span class="w-1.5 h-1.5 rounded-full ${on ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' : 'bg-zinc-600'}"></span>
+                          <span class="truncate w-full">${s.l}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <!-- GPU MUX + Portal to Dedicated Devices Space -->
+                <div class="glass-card p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-white">Modo GPU (MUX)</span>
+                      <span class="text-[10px] font-mono text-zinc-400 capitalize">${state.gpuMode}</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 text-[10.5px]">
+                      ${['ultimate', 'standard', 'eco', 'optimized'].map(g => `
+                        <button onclick="state.gpuMode='${g}'; renderWorkspace(); showToast('Modo GPU: ${g.toUpperCase()}')"
+                          class="py-1.5 rounded-full border capitalize transition ${
+                            state.gpuMode === g
+                              ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold'
+                              : 'bg-white/[0.03] border-white/[0.07] text-zinc-400 hover:text-white'
+                          }">${g.slice(0, 5)}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <!-- Modern Rounded Portal Card to Devices Space -->
+                  <div onclick="switchTab('devices')" class="p-3 rounded-2xl bg-black/35 border border-white/[0.08] hover:border-sky-400/45 cursor-pointer transition space-y-2 group">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="text-white font-medium flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Espacio de Dispositivos (${state.devices.length})
+                      </span>
+                      <span class="text-sky-300 text-[10.5px] group-hover:translate-x-0.5 transition">Ver todos →</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${state.devices.slice(0, 3).map(d => `
+                        <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-1.5 text-center">
+                          ${getHardwareIllustrationSVG(d.kind, d.color, 'w-full h-9')}
+                          <div class="text-[9px] text-zinc-400 truncate mt-0.5">${d.name.split(' ').slice(0, 2).join(' ')}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] font-mono">
+                      <span class="${missingCount > 0 ? 'text-amber-300' : 'text-emerald-400'}">
+                        ${missingCount > 0 ? `${missingCount} driver(s) disponibles` : 'Todos los drivers al día'}
+                      </span>
+                      <span class="text-zinc-500" id="val-nvme-io">${state.live.nvmeReadMb} MB/s</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- FLOATING PILL OPERATING MODE DOCK -->
+            <footer class="flex justify-center">
+              <div class="p-1.5 rounded-full bg-white/[0.035] border border-white/[0.085] backdrop-blur-xl grid grid-cols-5 gap-1 w-full max-w-2xl shadow-2xl">
+                ${['windows', 'silent', 'balanced', 'turbo', 'manual'].map(m => {
+                  const p = modePresets[m];
+                  const act = state.powerMode === m;
+                  return `
+                    <button onclick="setPowerMode('${m}')"
+                      class="mode-dock-btn ${act ? 'active' : 'text-zinc-400'} py-2 px-2 text-center">
+                      <div class="text-xs font-semibold">${p.label}</div>
+                      <div class="text-[9px] font-mono ${act ? 'text-zinc-700' : 'text-zinc-500'} hidden sm:block">${p.cpuW}W</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </footer>
+          </div>
+        `;
+        startDashboardHeroCanvas();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // VIEW 2: DEDICATED MODERN DEVICES SPACE (ALL PERIPHERALS + DRIVERS)
+      // -----------------------------------------------------------------------
+      if (state.tab === 'devices') {
+        const missing = state.devices.filter(d => d.status !== 'installed');
+        const filtered = state.devices.filter(d => {
+          if (state.deviceFilter === 'installed') return d.status === 'installed';
+          if (state.deviceFilter === 'missing') return d.status !== 'installed';
+          return true;
+        });
+        const sel = state.devices.find(d => d.id === state.selectedDeviceId) || state.devices[0];
+
+        root.innerHTML = `
+          <div class="view-reveal flex-1 flex flex-col gap-4">
+            <!-- Header & Action Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-lg sm:text-xl font-semibold tracking-tight text-white">Espacio de Dispositivos</h2>
+                  <span class="px-2.5 py-0.5 rounded-full bg-sky-400/15 border border-sky-400/30 font-mono text-[10.5px] text-sky-300">${state.devices.length} conectados</span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">Todos tus periféricos USB, inalámbricos, ACPI, PipeWire e I2C en un solo lugar con descarga automática de drivers</p>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center rounded-full bg-white/[0.04] border border-white/[0.08] p-1 text-[11px]">
+                  ${[
+                    { id: 'all', l: `Todos (${state.devices.length})` },
+                    { id: 'installed', l: `Listos (${state.devices.length - missing.length})` },
+                    { id: 'missing', l: `Drivers (${missing.length})` }
+                  ].map(f => `
+                    <button onclick="state.deviceFilter='${f.id}'; renderWorkspace()"
+                      class="px-3 py-1 rounded-full transition ${state.deviceFilter === f.id ? 'bg-[#f7f2e6] text-zinc-950 font-semibold' : 'text-zinc-400 hover:text-white'}">${f.l}</button>
+                  `).join('')}
+                </div>
+
+                <button onclick="scanAllHardwareBuses()"
+                  class="px-4 py-2 rounded-full border border-sky-400/35 bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 text-xs font-medium flex items-center gap-2 transition">
+                  <svg class="w-3.5 h-3.5 ${state.scanningBuses ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12l5-3"/></svg>
+                  <span>${state.scanningBuses ? 'Escaneando...' : 'Detectar Dispositivos'}</span>
+                </button>
+
+                ${missing.length > 0 ? `
+                  <button onclick="installAllMissingDrivers()"
+                    class="px-4 py-2 rounded-full bg-amber-300 hover:bg-amber-200 text-zinc-950 text-xs font-semibold transition">
+                    Instalar ${missing.length} Drivers
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- MAIN SPLIT: LEFT VISUAL DEVICES SPACE + RIGHT INSPECTOR -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+
+              <!-- LEFT 8 COLS: ORGANIC DEVICES SPACE STAGE -->
+              <div class="lg:col-span-8 devices-stage-modern p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+                ${state.scanningBuses ? `
+                  <div class="radar-sweep-ring"></div>
+                  <div class="scan-wave-pulse"></div>
+                ` : ''}
+
+                <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                  <div class="flex items-center gap-3 flex-wrap">
+                    <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>USB / HID</span>
+                    <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>ACPI WMI</span>
+                    <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>SMBus I2C</span>
+                    <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>2.4G / BT</span>
+                  </div>
+                  <span class="text-[10.5px] text-zinc-500">Selecciona un equipo para ajustarlo o bajar su driver</span>
+                </div>
+
+                <!-- Visual Devices Grid -->
+                <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 flex-1 content-start">
+                  ${filtered.map(dev => {
+                    const isSel = dev.id === sel.id;
+                    const activeLed = state.aura.syncAll && dev.synced ? state.aura.color : dev.color;
+                    return `
+                      <div onclick="state.selectedDeviceId='${dev.id}'; renderWorkspace()"
+                        style="--dev-glow:${activeLed}; --dev-glow-soft:${activeLed}24;"
+                        class="device-card-modern ${isSel ? 'selected' : ''} p-3.5 cursor-pointer flex flex-col justify-between gap-3">
+
+                        <div class="flex items-center justify-between gap-1 text-[10px]">
+                          <span class="flex items-center gap-1.5 text-zinc-400 truncate">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background:${activeLed}; box-shadow:0 0 8px ${activeLed};"></span>
+                            <span class="truncate">${dev.connection.split('·')[0].trim()}</span>
+                          </span>
+                          ${dev.battery !== null ? `
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 font-mono text-[9.5px] shrink-0">${dev.battery}%</span>
+                          ` : `
+                            <span class="px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-400 font-mono text-[9.5px] shrink-0">${dev.synced ? 'Aura' : 'Solo'}</span>
+                          `}
+                        </div>
+
+                        <div class="py-2 rounded-2xl bg-black/35 border border-white/[0.05] flex items-center justify-center">
+                          ${getHardwareIllustrationSVG(dev.kind, activeLed, 'w-full h-20')}
+                        </div>
+
+                        <div>
+                          <div class="text-xs font-semibold text-white truncate">${dev.name}</div>
+                          <div class="text-[10px] font-mono text-zinc-500 truncate mt-0.5">${dev.zones}</div>
+                        </div>
+
+                        <div class="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[10px]">
+                          ${dev.status === 'installed' ? `
+                            <span class="text-emerald-400 font-medium">● Driver listo</span>
+                            <span class="font-mono text-zinc-500">${dev.firmware}</span>
+                          ` : dev.status === 'installing' ? `
+                            <div class="w-full space-y-1">
+                              <div class="flex justify-between font-mono text-sky-300"><span>Instalando...</span><span>${dev.progress}%</span></div>
+                              <div class="fluid-track"><div class="fluid-fill bg-sky-400" style="width:${dev.progress}%"></div></div>
+                            </div>
+                          ` : `
+                            <span class="text-amber-300 font-medium">Requiere driver</span>
+                            <button onclick="event.stopPropagation(); installDriverForDevice('${dev.id}')"
+                              class="px-2.5 py-1 rounded-full bg-amber-300 hover:bg-amber-200 text-zinc-950 font-semibold transition shrink-0">
+                              Instalar
+                            </button>
+                          `}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Rounded Live udev/DKMS Log -->
+                <div class="relative z-10 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/[0.07] font-mono text-[10px] text-zinc-400 space-y-0.5 max-h-[66px] overflow-y-auto">
+                  ${state.driverConsole.slice(0, 3).map(l => `<div class="truncate">${l}</div>`).join('')}
+                </div>
+              </div>
+
+              <!-- RIGHT 4 COLS: MODERN GLASS DEVICE INSPECTOR -->
+              <aside class="lg:col-span-4 glass-card p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-4">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <span class="text-[10.5px] text-sky-300 font-medium">Inspector de Dispositivo</span>
+                      <h3 class="text-base font-semibold text-white leading-snug mt-0.5">${sel.name}</h3>
+                      <div class="text-[11px] text-zinc-400">${sel.brand}</div>
+                    </div>
+                    <button onclick="state.devices.find(d=>d.id==='${sel.id}').synced=!state.devices.find(d=>d.id==='${sel.id}').synced; renderWorkspace()"
+                      class="px-3 py-1 rounded-full text-[10px] font-medium border shrink-0 transition ${sel.synced ? 'border-sky-400/40 bg-sky-400/15 text-sky-300' : 'border-white/10 text-zinc-400'}">
+                      ${sel.synced ? 'Enlazado Aura' : 'Independiente'}
+                    </button>
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-black/40 border border-white/[0.07] flex items-center justify-center">
+                    ${getHardwareIllustrationSVG(sel.kind, state.aura.syncAll && sel.synced ? state.aura.color : sel.color, 'w-full h-24')}
+                  </div>
+
+                  <div class="space-y-2 rounded-2xl bg-white/[0.025] border border-white/[0.06] p-3.5 text-[11px]">
+                    <div class="flex justify-between gap-2"><span class="text-zinc-500">Conexión</span><span class="text-zinc-200 truncate">${sel.connection}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-zinc-500">Ruta</span><span class="font-mono text-sky-300 truncate">${sel.busPath}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-zinc-500">ID USB/PCI</span><span class="font-mono text-zinc-200">${sel.usbId}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-zinc-500">Driver</span><span class="font-mono ${sel.status === 'installed' ? 'text-emerald-400' : 'text-amber-300'} truncate">${sel.driverPkg}</span></div>
+                  </div>
+
+                  <div class="space-y-2 text-xs">
+                    <div class="flex justify-between">
+                      <span class="text-zinc-400">${sel.customParamLabel}</span>
+                      <span class="font-mono text-white font-medium">${sel.customParamVal} ${sel.customParamUnit}</span>
+                    </div>
+                    <input type="range"
+                      min="${sel.customParamUnit === 'DPI' ? 400 : (sel.customParamUnit === 'Hz' ? 250 : 10)}"
+                      max="${sel.customParamUnit === 'DPI' ? 6400 : (sel.customParamUnit === 'Hz' ? 4000 : 100)}"
+                      step="${sel.customParamUnit === 'DPI' ? 200 : (sel.customParamUnit === 'Hz' ? 250 : 5)}"
+                      value="${sel.customParamVal}"
+                      oninput="state.devices.find(d=>d.id==='${sel.id}').customParamVal=Number(this.value); renderWorkspace()"
+                      class="modern-slider"/>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="text-[11px] text-zinc-400">Color de iluminación</div>
+                    <div class="flex items-center gap-2">
+                      ${['#38bdf8', '#fb7185', '#f7f2e6', '#a855f7', '#34d399', '#fbbf24'].map(hex => `
+                        <button onclick="setDeviceColor('${sel.id}', '${hex}')"
+                          class="w-7 h-7 rounded-full border-2 transition ${(state.aura.syncAll && sel.synced ? state.aura.color : sel.color) === hex ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-75 hover:opacity-100'}"
+                          style="background:${hex}"></button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                ${sel.status === 'missing' ? `
+                  <button onclick="installDriverForDevice('${sel.id}')"
+                    class="w-full py-3 rounded-full bg-amber-300 hover:bg-amber-200 text-zinc-950 text-xs font-semibold transition shadow-lg">
+                    Descargar e Instalar Driver (${sel.driverVer})
+                  </button>
+                ` : sel.status === 'installing' ? `
+                  <div class="w-full py-3 rounded-full bg-sky-400/15 border border-sky-400/35 text-sky-200 font-mono text-xs font-semibold text-center">
+                    Instalando módulo DKMS... ${sel.progress}%
+                  </div>
+                ` : `
+                  <button onclick="switchTab('aura')"
+                    class="w-full py-3 rounded-full bg-[#f7f2e6] hover:bg-white text-zinc-950 text-xs font-semibold transition">
+                    Personalizar en Aura Sync →
+                  </button>
+                `}
+              </aside>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // VIEW 3: FAN XPERT 4 & MANUAL OC
+      // -----------------------------------------------------------------------
+      if (state.tab === 'fanxpert') {
+        const pts = state.oc.fanCurve;
+        const svgW = 540, svgH = 210, padL = 40, padR = 16, padT = 16, padB = 26;
+        const mapX = temp => padL + ((temp - 30) / 70) * (svgW - padL - padR);
+        const mapY = pct => padT + (1 - pct / 100) * (svgH - padT - padB);
+        const polyPts = pts.map(p => `${mapX(p.temp).toFixed(1)},${mapY(p.pct).toFixed(1)}`).join(' ');
+        const areaPts = `${mapX(pts[0].temp)},${mapY(0)} ${polyPts} ${mapX(pts[pts.length - 1].temp)},${mapY(0)}`;
+
+        root.innerHTML = `
+          <div class="view-reveal space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-semibold text-white">Fan Xpert & Overclock</h2>
+                <p class="text-xs text-zinc-400">Arrastra los nodos directamente sobre la curva PWM (/sys/class/hwmon)</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${[
+                  { n: 'Silent', arr: [12, 24, 42, 65, 85] },
+                  { n: 'Standard', arr: [18, 34, 58, 82, 100] },
+                  { n: 'Turbo', arr: [30, 52, 76, 94, 100] },
+                  { n: 'Full', arr: [65, 80, 95, 100, 100] }
+                ].map(pr => `
+                  <button onclick="applyFanPreset('${pr.n}', [${pr.arr.join(',')}])"
+                    class="px-3.5 py-1.5 rounded-full border text-xs transition ${state.oc.fanPreset === pr.n ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold' : 'bg-white/[0.04] border-white/[0.08] text-zinc-300 hover:text-white'}">${pr.n}</button>
+                `).join('')}
+                <button onclick="setPowerMode('manual'); showToast('Curva PWM y límites OC aplicados')"
+                  class="px-4 py-1.5 rounded-full bg-sky-400 hover:bg-sky-300 text-zinc-950 text-xs font-semibold transition">
+                  Aplicar
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-7 glass-card p-5 space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-zinc-200 font-medium">Curva Interactiva PWM</span>
+                  <span id="fan-selected-info" class="font-mono text-sky-300">Nodo ${state.oc.selectedPoint + 1}: ${pts[state.oc.selectedPoint].temp}°C → ${pts[state.oc.selectedPoint].pct}% PWM</span>
+                </div>
+
+                <div class="rounded-2xl bg-black/45 border border-white/[0.07] p-3">
+                  <svg id="fan-curve-svg" class="w-full h-56 touch-none" viewBox="0 0 ${svgW} ${svgH}">
+                    <defs>
+                      <linearGradient id="fanAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+                        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                      </linearGradient>
+                    </defs>
+                    ${[0, 25, 50, 75, 100].map(pct => `
+                      <line x1="${padL}" y1="${mapY(pct)}" x2="${svgW - padR}" y2="${mapY(pct)}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+                      <text x="${padL - 8}" y="${mapY(pct) + 3}" text-anchor="end" fill="#71717a" font-size="9" font-family="JetBrains Mono">${pct}%</text>
+                    `).join('')}
+                    ${[30, 50, 70, 90, 100].map(t => `
+                      <text x="${mapX(t)}" y="${svgH - 7}" text-anchor="middle" fill="#71717a" font-size="9" font-family="JetBrains Mono">${t}°C</text>
+                    `).join('')}
+
+                    <polygon id="fan-area-poly" points="${areaPts}" fill="url(#fanAreaGrad)"/>
+                    <polyline id="fan-poly-line" points="${polyPts}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    ${pts.map((p, idx) => `
+                      <circle id="fan-node-${idx}" data-curve-idx="${idx}" cx="${mapX(p.temp)}" cy="${mapY(p.pct)}" r="${state.oc.selectedPoint === idx ? 8.5 : 6.5}"
+                        fill="${state.oc.selectedPoint === idx ? '#ffffff' : '#38bdf8'}"
+                        stroke="#090d16" stroke-width="2.5" class="cursor-ns-resize"/>
+                    `).join('')}
+                  </svg>
+                </div>
+
+                <div class="grid grid-cols-5 gap-2 font-mono text-[10.5px]">
+                  ${pts.map((p, idx) => `
+                    <button id="fan-pill-${idx}" onclick="state.oc.selectedPoint=${idx}; renderWorkspace()"
+                      class="py-1.5 rounded-full border text-center transition ${state.oc.selectedPoint === idx ? 'border-sky-400/50 bg-sky-400/15 text-white font-semibold' : 'border-white/[0.07] bg-white/[0.03] text-zinc-400'}">
+                      ${p.temp}°C · ${p.pct}%
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between gap-4 text-xs">
+                <div class="space-y-4">
+                  <div class="text-sm font-semibold text-white">Límites Térmicos & Relojes</div>
+
+                  <div class="space-y-2">
+                    <div class="flex justify-between"><span class="text-zinc-400">CPU SPL (Sostenido)</span><span class="font-mono text-sky-300 font-medium">${state.oc.cpuSplW} W</span></div>
+                    <input type="range" min="25" max="85" value="${state.oc.cpuSplW}" oninput="state.oc.cpuSplW=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="flex justify-between"><span class="text-zinc-400">CPU SPPT (Boost 2min)</span><span class="font-mono text-sky-300 font-medium">${state.oc.cpuSpptW} W</span></div>
+                    <input type="range" min="35" max="100" value="${state.oc.cpuSpptW}" oninput="state.oc.cpuSpptW=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="flex justify-between"><span class="text-zinc-400">GPU Core Offset</span><span class="font-mono text-rose-300 font-medium">+${state.oc.gpuCoreOffset} MHz</span></div>
+                    <input type="range" min="0" max="240" step="10" value="${state.oc.gpuCoreOffset}" oninput="state.oc.gpuCoreOffset=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="flex justify-between"><span class="text-zinc-400">GPU VRAM Offset</span><span class="font-mono text-rose-300 font-medium">+${state.oc.gpuMemOffset} MHz</span></div>
+                    <input type="range" min="0" max="400" step="20" value="${state.oc.gpuMemOffset}" oninput="state.oc.gpuMemOffset=Number(this.value); renderWorkspace()" class="modern-slider"/>
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.06] text-[11px] text-zinc-400 leading-relaxed">
+                  Control seguro vía <span class="font-mono text-zinc-200">ryzenadj</span> y <span class="font-mono text-zinc-200">nvidia-settings</span> bajo protección térmica del kernel 7.3.6.
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        bindDraggableFanCurve();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // VIEW 4: AURA SYNC STUDIO
+      // -----------------------------------------------------------------------
+      if (state.tab === 'aura') {
+        const syncedList = state.devices.filter(d => d.synced);
+        root.innerHTML = `
+          <div class="view-reveal space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-semibold text-white">Aura Sync Studio</h2>
+                <p class="text-xs text-zinc-400">${syncedList.length} de ${state.devices.length} dispositivos sincronizados en vivo</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="switchTab('devices')" class="px-4 py-2 rounded-full border border-white/10 bg-white/[0.04] hover:bg-white/10 text-xs text-zinc-200 transition">
+                  Gestionar Dispositivos
+                </button>
+                <button onclick="applyThemeAccent(state.aura.color); showToast('Aura Sync sincronizado con Aphelio Shell')"
+                  class="px-4 py-2 rounded-full bg-[#f7f2e6] hover:bg-white text-zinc-950 text-xs font-semibold transition">
+                  Sincronizar Shell
+                </button>
+              </div>
+            </div>
+
+            <!-- Rounded Device Toggle Pills -->
+            <div class="flex flex-wrap items-center gap-2">
+              ${state.devices.map(d => `
+                <button onclick="d_toggleSync('${d.id}')"
+                  class="px-3.5 py-1.5 rounded-full border text-xs flex items-center gap-2 transition ${
+                    d.synced
+                      ? 'bg-sky-400/15 border-sky-400/40 text-white'
+                      : 'bg-white/[0.025] border-white/[0.07] text-zinc-500 hover:text-zinc-300'
+                  }">
+                  <span class="w-2 h-2 rounded-full" style="background:${d.synced ? state.aura.color : '#52525b'}"></span>
+                  <span>${d.name}</span>
+                  <span class="font-mono text-[9.5px] ${d.status === 'installed' ? 'text-emerald-400' : 'text-amber-300'}">${d.status === 'installed' ? 'OK' : 'DRV'}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <div class="lg:col-span-7 glass-card p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-zinc-200 font-medium">Vista Previa RGB (60 FPS)</span>
+                  <span class="font-mono text-sky-300 text-[11px] capitalize">${state.aura.effect} · ${state.aura.brightness}%</span>
+                </div>
+                <div class="h-52 rounded-2xl bg-black/50 border border-white/[0.07] overflow-hidden">
+                  <canvas id="aura-stage-canvas" class="w-full h-full block"></canvas>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2.5">
+                  <div class="text-xs font-semibold text-white">Efectos</div>
+                  <div class="grid grid-cols-3 gap-2 text-xs">
+                    ${[
+                      { id: 'static', l: 'Estático' },
+                      { id: 'breathing', l: 'Pulso' },
+                      { id: 'wave', l: 'Onda' },
+                      { id: 'rainbow', l: 'Arcoíris' },
+                      { id: 'strobe', l: 'Destello' },
+                      { id: 'audio', l: 'Música' }
+                    ].map(e => `
+                      <button onclick="setAuraMasterEffect('${e.id}')"
+                        class="py-2.5 px-2 rounded-2xl border transition ${
+                          state.aura.effect === e.id
+                            ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold'
+                            : 'bg-white/[0.03] border-white/[0.07] text-zinc-300 hover:border-white/20'
+                        }">${e.l}</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <div class="text-xs text-zinc-400">Paleta de color</div>
+                  <div class="flex items-center gap-2.5">
+                    ${['#38bdf8', '#fb7185', '#f7f2e6', '#a855f7', '#34d399', '#fbbf24'].map(hex => `
+                      <button onclick="setAuraMasterColor('${hex}')"
+                        class="w-7 h-7 rounded-full border-2 transition ${state.aura.color === hex ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-75 hover:opacity-100'}"
+                        style="background:${hex}"></button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                  <div>
+                    <div class="flex justify-between text-zinc-400 mb-1.5"><span>Velocidad</span><span class="font-mono text-white">${state.aura.speed}%</span></div>
+                    <input type="range" min="10" max="100" value="${state.aura.speed}" oninput="state.aura.speed=Number(this.value)" onchange="window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness)" class="modern-slider"/>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-zinc-400 mb-1.5"><span>Brillo LED</span><span class="font-mono text-white">${state.aura.brightness}%</span></div>
+                    <input type="range" min="10" max="100" value="${state.aura.brightness}" oninput="state.aura.brightness=Number(this.value)" onchange="window.aphelioBridge?.applyAura(state.aura.color, state.aura.effect, state.aura.speed, state.aura.brightness)" class="modern-slider"/>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        startAuraStageCanvas();
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // VIEW 5: GAMEVISUAL HDR
+      // -----------------------------------------------------------------------
+      if (state.tab === 'visual') {
+        const filters = {
+          Default: 'contrast(1) saturate(1) brightness(1)',
+          Racing: 'contrast(1.15) saturate(1.18) brightness(1.04)',
+          Scenery: 'contrast(1.08) saturate(1.34) brightness(1.03)',
+          'RTS/RPG': 'contrast(1.16) saturate(1.22) brightness(1.06)',
+          FPS: 'contrast(1.24) saturate(0.95) brightness(1.14)',
+          Cinema: 'contrast(1.12) saturate(1.1) sepia(0.08)',
+          Eyecare: 'contrast(0.96) saturate(0.86) sepia(0.24) brightness(0.94)'
+        };
+
+        root.innerHTML = `
+          <div class="view-reveal space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-semibold text-white">GameVisual HDR</h2>
+                <p class="text-xs text-zinc-400">Calibración ICC / Shader GPU en tiempo real para pantalla Wayland 144Hz</p>
+              </div>
+              <span class="px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] font-mono text-xs text-sky-300">${state.visualMode} · ${state.visualTempK}K</span>
+            </div>
+
+            <div class="glass-card p-3">
+              <div class="h-56 rounded-2xl relative overflow-hidden flex items-end p-5 transition-all duration-300"
+                style="filter: ${filters[state.visualMode]} contrast(${state.visualContrast}%); background: linear-gradient(125deg, #070b14 0%, #0284c7 38%, #e11d48 74%, #f59e0b 100%);">
+                <div class="bg-black/65 backdrop-blur-xl px-4 py-3 rounded-2xl border border-white/15">
+                  <div class="text-sm font-semibold text-white">Perfil activo: ${state.visualMode}</div>
+                  <div class="text-[11px] text-zinc-300">Panel IPS 144Hz · Overdrive 3ms · 100% DCI-P3</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+              ${Object.keys(filters).map(m => `
+                <button onclick="state.visualMode='${m}'; renderWorkspace(); showToast('GameVisual: ${m}')"
+                  class="py-3 rounded-2xl border text-center transition ${state.visualMode === m ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold' : 'glass-card glass-card-hover text-zinc-300'}">${m}</button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="glass-card p-5 space-y-2.5">
+                <div class="flex justify-between"><span class="text-zinc-400">Temperatura de color</span><span class="font-mono text-white font-medium">${state.visualTempK} K</span></div>
+                <input type="range" min="4500" max="8000" step="100" value="${state.visualTempK}" oninput="state.visualTempK=Number(this.value); renderWorkspace()" onchange="window.aphelioBridge?.applyGameVisual(state.visualMode, state.visualTempK, state.visualContrast)" class="modern-slider"/>
+              </div>
+              <div class="glass-card p-5 space-y-2.5">
+                <div class="flex justify-between"><span class="text-zinc-400">Contraste dinámico</span><span class="font-mono text-white font-medium">${state.visualContrast}%</span></div>
+                <input type="range" min="80" max="130" value="${state.visualContrast}" oninput="state.visualContrast=Number(this.value); renderWorkspace()" class="modern-slider"/>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // VIEW 6: GAME LIBRARY
+      // -----------------------------------------------------------------------
+      if (state.tab === 'library') {
+        const g = state.games.find(x => x.id === state.selectedGameId) || state.games[0];
+        root.innerHTML = `
+          <div class="view-reveal grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+            <div class="lg:col-span-7 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-white">Biblioteca de Juegos</h2>
+                <span class="text-xs text-zinc-400">Perfiles automáticos</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${state.games.map(item => `
+                  <div onclick="state.selectedGameId='${item.id}'; renderWorkspace()"
+                    class="glass-card glass-card-hover p-4 cursor-pointer space-y-2 ${item.id === g.id ? 'border-rose-400/60 bg-white/[0.05]' : ''}">
+                    <div class="flex items-center justify-between text-[10.5px]">
+                      <span class="px-2 py-0.5 rounded-full bg-sky-400/12 text-sky-300 font-mono">${item.tag}</span>
+                      <span class="font-mono text-zinc-500">${item.hours}</span>
+                    </div>
+                    <div class="text-sm font-semibold text-white truncate">${item.title}</div>
+                    <div class="text-[11px] text-zinc-400 truncate">${item.engine}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-4">
+                <div>
+                  <span class="text-[10.5px] text-rose-300 font-medium">Perfil de Escenario</span>
+                  <h3 class="text-lg font-semibold text-white mt-0.5">${g.title}</h3>
+                  <div class="text-xs text-zinc-400">${g.res}</div>
+                </div>
+
+                <div class="space-y-2 text-xs">
+                  <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between">
+                    <span class="text-zinc-400">Perfil de Energía</span>
+                    <span class="font-mono text-white font-semibold uppercase">${g.mode}</span>
+                  </div>
+                  ${[
+                    { k: 'ntsync', l: 'PROTON_USE_NTSYNC' },
+                    { k: 'fsr', l: 'WINE_FULLSCREEN_FSR' },
+                    { k: 'mangohud', l: 'MangoHud Overlay' }
+                  ].map(f => `
+                    <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between">
+                      <span class="text-zinc-300">${f.l}</span>
+                      <button onclick="toggleGameOption('${g.id}', '${f.k}')"
+                        class="px-3 py-1 rounded-full text-[10.5px] font-semibold transition ${g[f.k] ? 'bg-emerald-400/15 text-emerald-300 border border-emerald-400/30' : 'bg-white/5 text-zinc-500 border border-white/10'}">
+                        ${g[f.k] ? 'Activo' : 'Off'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <button onclick="launchGame('${g.id}')"
+                class="w-full py-3 rounded-full bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold transition shadow-lg shadow-rose-500/20">
+                Ejecutar con aphelio-gamemode
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // VIEW 7: MACROS, DPI & KERNEL 7.3.6
+      // -----------------------------------------------------------------------
+      root.innerHTML = `
+        <div class="view-reveal space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-white">Macros Wayland, DPI & Kernel 7.3.6</h2>
+              <p class="text-xs text-zinc-400">Teclas dedicadas M1–M4, sondeo USB, aphelio-hw-detect y prioridades ananicy-cpp</p>
+            </div>
+            <button onclick="showToast('aphelio-hw-detect: Mesa RADV + NVIDIA Open DKMS verificados')"
+              class="px-4 py-2 rounded-full bg-[#f7f2e6] hover:bg-white text-zinc-950 text-xs font-semibold transition">
+              Ejecutar aphelio-hw-detect
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 glass-card p-5 space-y-3">
+              <div class="text-xs font-semibold text-white">Teclas Programables M1 – M4</div>
+              ${state.macros.map((m, idx) => `
+                <div class="p-3 rounded-2xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between gap-3">
+                  <button onclick="testMacro(${idx})" class="w-10 h-10 rounded-2xl bg-[#f7f2e6] text-zinc-950 font-mono font-bold text-xs shrink-0 hover:bg-sky-300 transition">${m.key}</button>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-medium text-white truncate">${m.name}</div>
+                    <div class="text-[11px] font-mono text-zinc-400 truncate">${m.cmd}</div>
+                  </div>
+                  <button onclick="state.macros[${idx}].enabled=!state.macros[${idx}].enabled; renderWorkspace()"
+                    class="px-3 py-1 rounded-full text-[10.5px] font-medium border ${m.enabled ? 'border-emerald-400/35 bg-emerald-400/15 text-emerald-300' : 'border-white/10 text-zinc-500'}">
+                    ${m.enabled ? 'Activa' : 'Off'}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="lg:col-span-5 glass-card p-5 flex flex-col justify-between gap-4 text-xs">
+              <div class="space-y-3.5">
+                <div class="text-xs font-semibold text-white">Etapas DPI & Polling Rate</div>
+                <div class="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
+                  ${state.dpiStages.map(d => `
+                    <button onclick="state.activeDpi=${d}; renderWorkspace(); showToast('Sensibilidad: ${d} DPI')"
+                      class="py-2 rounded-full border transition ${state.activeDpi === d ? 'bg-[#f7f2e6] text-zinc-950 border-transparent font-semibold' : 'bg-white/[0.03] border-white/[0.08] text-zinc-300'}">${d}</button>
+                  `).join('')}
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 font-mono text-[10.5px]">
+                  ${['500Hz', '1000Hz', '4000Hz', '8000Hz'].map(hz => `
+                    <button onclick="state.pollingRate='${hz}'; renderWorkspace(); showToast('USB Polling: ${hz}')"
+                      class="py-1.5 rounded-full border transition ${state.pollingRate === hz ? 'border-sky-400/50 bg-sky-400/15 text-white font-semibold' : 'border-white/[0.08] text-zinc-400'}">${hz}</button>
+                  `).join('')}
+                </div>
+
+                <div class="pt-2 space-y-2 font-mono text-[10.5px]">
+                  <div class="text-zinc-400 font-sans text-xs font-medium">Prioridades ananicy-cpp</div>
+                  ${(state.ananicyRules || []).map(r => `
+                    <div class="px-3 py-2 rounded-xl border truncate ${
+                      r.cls === 'emerald' ? 'bg-emerald-400/10 border-emerald-400/20 text-emerald-300'
+                      : r.cls === 'rose' ? 'bg-rose-400/10 border-rose-400/20 text-rose-300'
+                      : 'bg-white/[0.03] border-white/[0.07] text-zinc-400'
+                    }">${r.text}</div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="px-3.5 py-2.5 rounded-2xl bg-black/45 border border-white/[0.07] font-mono text-[10px] text-zinc-400 space-y-1 max-h-20 overflow-y-auto">
+                ${state.macroConsole.slice(0, 3).map(l => `<div class="truncate">${l}</div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INTERACTIVE HANDLERS
+    // =========================================================================
+    function d_toggleSync(id) {
+      const d = state.devices.find(x => x.id === id);
+      if (!d) return;
+      d.synced = !d.synced;
+      renderWorkspace();
+    }
+
+    function applyFanPreset(name, vals) {
+      state.oc.fanPreset = name;
+      vals.forEach((v, i) => {
+        if (state.oc.fanCurve[i]) state.oc.fanCurve[i].pct = v;
+      });
+      window.aphelioBridge?.applyFanCurve(name, JSON.stringify(state.oc.fanCurve));
+      renderWorkspace();
+      if (!window.aphelioBridge) showToast(`Curva Fan Xpert: ${name}`);
+    }
+
+    function toggleGameOption(id, key) {
+      const g = state.games.find(x => x.id === id);
+      if (!g) return;
+      g[key] = !g[key];
+      renderWorkspace();
+    }
+
+    function launchGame(id) {
+      const g = state.games.find(x => x.id === id);
+      if (!g) return;
+      setPowerMode(g.mode || 'turbo');
+      window.aphelioBridge?.launchGame(g.id, g.title, g.launch || '', !!g.ntsync, !!g.fsr, !!g.mangohud, g.mode || 'turbo');
+      document.getElementById('modal-game-name').textContent = g.title;
+      document.getElementById('modal-game-meta').textContent = `Modo ${(g.mode || 'turbo').toUpperCase()} · ${g.res || 'Wayland'}`;
+      document.getElementById('modal-game-env').innerHTML = `
+        <div>$ aphelio-gamemode run "${g.title}"</div>
+        <div>LD_PRELOAD=/usr/lib/libmimalloc.so</div>
+        <div>PROTON_USE_NTSYNC=${g.ntsync ? '1' : '0'}</div>
+        <div>WINE_FULLSCREEN_FSR=${g.fsr ? '1' : '0'}</div>
+        <div>MANGOHUD=${g.mangohud ? '1' : '0'}</div>
+      `;
+      document.getElementById('launch-modal').classList.remove('hidden');
+    }
+
+    function closeLaunchModal() {
+      document.getElementById('launch-modal').classList.add('hidden');
+    }
+
+    function testMacro(idx) {
+      const m = state.macros[idx];
+      if (!m) return;
+      state.macroConsole.unshift(`[${m.key}] (${state.pollingRate}) -> ${m.cmd}`);
+      window.aphelioBridge?.runMacro(m.key, m.cmd);
+      renderWorkspace();
+      if (!window.aphelioBridge) showToast(`Macro ${m.key} ejecutada: ${m.name}`);
+    }
+
+    function applyNativeTelemetry(data) {
+      if (!data) return;
+      state.nativeConnected = true;
+      if (data.cpuModel) state.live.cpuModel = data.cpuModel;
+      if (data.gpuName) state.live.gpuName = data.gpuName;
+      if (data.gpuBadge) state.live.gpuBadge = data.gpuBadge;
+      if (data.vramLabel) state.live.vramLabel = data.vramLabel;
+      if (data.kernelShort) state.live.kernelShort = data.kernelShort;
+      if (typeof data.isBore === 'boolean') state.live.isBore = data.isBore;
+      if (typeof data.cpuMhz === 'number' && data.cpuMhz > 0) state.live.targetCpuMhz = data.cpuMhz;
+      if (typeof data.cpuUsage === 'number') state.live.cpuUsage = data.cpuUsage;
+      if (typeof data.cpuTemp === 'number') state.live.cpuTemp = data.cpuTemp;
+      if (typeof data.cpuVolt === 'number') state.live.cpuVolt = data.cpuVolt;
+      if (typeof data.cpuWatts === 'number') state.live.cpuWatts = data.cpuWatts;
+      if (typeof data.gpuMhz === 'number') state.live.gpuMhz = data.gpuMhz;
+      if (typeof data.gpuUsage === 'number') state.live.gpuUsage = data.gpuUsage;
+      if (typeof data.gpuTemp === 'number') state.live.gpuTemp = data.gpuTemp;
+      if (typeof data.gpuWatts === 'number') state.live.gpuWatts = data.gpuWatts;
+      if (typeof data.fanCpuRpm === 'number') state.live.fanCpuRpm = data.fanCpuRpm;
+      if (typeof data.fanGpuRpm === 'number') state.live.fanGpuRpm = data.fanGpuRpm;
+      if (typeof data.nvmeReadMb === 'number') state.live.nvmeReadMb = data.nvmeReadMb;
+      if (Array.isArray(data.cores) && data.cores.length) state.live.cores = data.cores;
+      if (typeof data.stressActive === 'boolean' && data.stressActive !== state.stressActive) {
+        state.stressActive = data.stressActive;
+        renderHeaderControls();
+      }
+      if (data.sysSwitches) Object.assign(state.sysSwitches, data.sysSwitches);
+
+      state.live.historyCpu.push(state.live.cpuUsage);
+      if (state.live.historyCpu.length > 54) state.live.historyCpu.shift();
+      state.live.historyGpu.push(state.live.gpuUsage);
+      if (state.live.historyGpu.length > 54) state.live.historyGpu.shift();
+
+      renderHeaderControls();
+      updateTelemetryDOM();
+    }
+
+    function initNativeBridge() {
+      if (typeof QWebChannel === 'undefined' || typeof qt === 'undefined' || !qt.webChannelTransport) return;
+      new QWebChannel(qt.webChannelTransport, (channel) => {
+        const bridge = channel.objects.bridge;
+        window.aphelioBridge = bridge;
+
+        bridge.toastSignal.connect((msg) => showToast(msg));
+
+        bridge.telemetryJson.connect((raw) => {
+          try { applyNativeTelemetry(JSON.parse(raw)); } catch (e) {}
+        });
+
+        bridge.devicesJson.connect((raw) => {
+          try {
+            const list = JSON.parse(raw);
+            state.scanningBuses = false;
+            if (Array.isArray(list) && list.length > 0) {
+              const keep = state.selectedDeviceId;
+              state.devices = list;
+              if (!list.some(d => d.id === keep)) state.selectedDeviceId = list[0].id;
+            }
+            renderHeaderControls();
+            if (['dashboard', 'devices', 'aura'].includes(state.tab)) renderWorkspace();
+          } catch (e) {}
+        });
+
+        bridge.driverUpdateJson.connect((raw) => {
+          try {
+            const ev = JSON.parse(raw);
+            if (ev.logLine) state.driverConsole.unshift(ev.logLine);
+            const dev = state.devices.find(d => d.id === ev.devId || d.driverPkg === ev.pkg);
+            if (dev) {
+              if (ev.status) dev.status = ev.status;
+              if (typeof ev.progress === 'number') dev.progress = ev.progress;
+            }
+            renderHeaderControls();
+            if (state.tab === 'devices') renderWorkspace();
+          } catch (e) {}
+        });
+
+        bridge.gamesJson.connect((raw) => {
+          try {
+            const list = JSON.parse(raw);
+            if (Array.isArray(list) && list.length > 0) {
+              state.games = list;
+              if (!list.some(g => g.id === state.selectedGameId)) state.selectedGameId = list[0].id;
+              renderHeaderControls();
+              if (state.tab === 'library') renderWorkspace();
+            }
+          } catch (e) {}
+        });
+
+        bridge.ananicyJson.connect((raw) => {
+          try {
+            const list = JSON.parse(raw);
+            if (Array.isArray(list) && list.length > 0) {
+              state.ananicyRules = list;
+              if (state.tab === 'kernel') renderWorkspace();
+            }
+          } catch (e) {}
+        });
+
+        bridge.requestInitialState();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initNativeBridge();
+      switchTab('dashboard');
+      tickLiveTelemetry();
+      setInterval(tickLiveTelemetry, 1050);
+    });
+  </script>
+</body>
+</html>

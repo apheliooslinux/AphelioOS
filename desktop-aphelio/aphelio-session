@@ -196,6 +196,8 @@ cat > "${LABWC_DIR}/rc.xml" <<'EOF'
     <windowRule identifier="*" serverDecoration="yes" />
     <windowRule identifier="aphelio-doctor" serverDecoration="no" />
     <windowRule title="*Aphelio Doctor*" serverDecoration="no" />
+    <windowRule identifier="aphelio-control-center" serverDecoration="no" />
+    <windowRule title="*Aphelio Control Center*" serverDecoration="no" />
     <windowRule identifier="org.quickshell" serverDecoration="no" />
     <windowRule identifier="*quickshell*" serverDecoration="no" />
     <windowRule title="*Ajustes*" serverDecoration="no" />

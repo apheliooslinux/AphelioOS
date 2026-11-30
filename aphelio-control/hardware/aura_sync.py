@@ -13,11 +13,17 @@ class AuraSyncController:
 
     EFFECT_MAP = {
         "Estático": "Static",
+        "static": "Static",
         "Pulso": "Breathing",
+        "breathing": "Breathing",
         "Onda": "Spectrum Cycle",
+        "wave": "Spectrum Cycle",
         "Arcoíris": "Rainbow Wave",
+        "rainbow": "Rainbow Wave",
         "Destello": "Flashing",
+        "strobe": "Flashing",
         "Música PipeWire": "Direct",
+        "audio": "Direct",
     }
 
     def __init__(self) -> None:

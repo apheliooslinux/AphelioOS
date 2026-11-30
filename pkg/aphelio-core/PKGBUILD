@@ -1,11 +1,12 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.10
+pkgver=1.0.12
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
 url='https://github.com/apheliooslinux/AphelioOS'
 license=('GPL-3.0-or-later')
+depends=('pyside6' 'qt6-webengine')
 install=aphelio-core.install
 
 package() {
@@ -21,6 +22,9 @@ package() {
       install -Dm755 "$root/aphelio-ctl/$bin" "$pkgdir/usr/local/bin/$bin"
     fi
   done
+  if [[ -f "$root/desktop-aphelio/aphelio-session" ]]; then
+    install -Dm755 "$root/desktop-aphelio/aphelio-session" "$pkgdir/usr/local/bin/aphelio-session"
+  fi
 
   # 3. Aphelio Doctor, Aphelio Store & Aphelio Control
   if [[ -d "$root/aphelio-doctor" ]]; then

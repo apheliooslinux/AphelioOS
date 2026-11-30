@@ -18,9 +18,11 @@ class TelemetrySnapshot:
     cpu_pct: int = 0
     cpu_mhz: int = 0
     cpu_temp: int = 0
+    cpu_volt_mv: int = 0
     cpu_watts: float = 0.0
     cpu_cores_mhz: list[int] = field(default_factory=list)
     cpu_fan_rpm: int = 0
+    nvme_read_mb: int = 0
 
     gpu_name: str = "GPU Integrada / Wayland"
     gpu_vendor: str = "unknown"
@@ -51,29 +53,45 @@ class TelemetrySnapshot:
     overdrive_enabled: bool = False
 
     def to_dict(self) -> dict:
+        cores = list(self.cpu_cores_mhz[:8])
+        while len(cores) < 8:
+            cores.append(self.cpu_mhz)
+        badge_map = {"nvidia": "NVIDIA · DKMS", "amd": "AMD · RADV", "intel": "Intel · Iris", "virtio": "Wayland · VirGL"}
+        vram_lbl = f"{self.gpu_vram_used_mb}/{self.gpu_vram_total_mb}M" if self.gpu_vram_total_mb > 0 else "Wayland"
+        kshort = self.kernel.split("-")[0] if self.kernel else "aphelio"
         return {
             "cpuModel": self.cpu_model,
             "cpuPct": self.cpu_pct,
+            "cpuUsage": self.cpu_pct,
             "cpuMhz": self.cpu_mhz,
             "cpuTemp": self.cpu_temp,
+            "cpuVolt": self.cpu_volt_mv,
             "cpuWatts": round(self.cpu_watts, 1),
+            "cores": cores,
             "cpuCoresMhz": self.cpu_cores_mhz[:16],
             "cpuFanRpm": self.cpu_fan_rpm,
+            "fanCpuRpm": self.cpu_fan_rpm,
+            "nvmeReadMb": self.nvme_read_mb,
             "gpuName": self.gpu_name,
             "gpuVendor": self.gpu_vendor,
+            "gpuBadge": badge_map.get(self.gpu_vendor, "Wayland · DRM"),
+            "vramLabel": vram_lbl,
             "gpuPct": self.gpu_pct,
+            "gpuUsage": self.gpu_pct,
             "gpuTemp": self.gpu_temp,
             "gpuMhz": self.gpu_mhz,
             "gpuWatts": round(self.gpu_watts, 1),
             "gpuVramUsedMb": self.gpu_vram_used_mb,
             "gpuVramTotalMb": self.gpu_vram_total_mb,
             "gpuFanRpm": self.gpu_fan_rpm,
+            "fanGpuRpm": self.gpu_fan_rpm,
             "ramUsedGb": round(self.ram_used_gb, 1),
             "ramTotalGb": round(self.ram_total_gb, 1),
             "ramPct": self.ram_pct,
             "zramUsedMb": self.zram_used_mb,
             "zramTotalMb": self.zram_total_mb,
             "kernel": self.kernel,
+            "kernelShort": kshort,
             "isBore": self.is_bore,
             "powerProfile": self.power_profile,
             "muxMode": self.mux_mode,
@@ -93,6 +111,7 @@ class TelemetryReader:
     def __init__(self) -> None:
         self._prev_cpu: tuple[int, int] | None = None
         self._prev_rapl: tuple[float, float] | None = None
+        self._prev_disk: tuple[float, int] | None = None
         self._cpu_model = self._detect_cpu_model()
         self._gpu_static = self._detect_gpu_static()
         self._kernel = self._read_kernel()
@@ -194,12 +213,13 @@ class TelemetryReader:
             return 0.0
         return round((uj - pe) / 1_000_000.0 / dt, 1)
 
-    def _read_hwmon(self) -> tuple[int, int, int, int]:
-        """Returns (cpu_temp, cpu_fan_rpm, gpu_temp_hwmon, gpu_fan_rpm)."""
+    def _read_hwmon(self) -> tuple[int, int, int, int, int]:
+        """Returns (cpu_temp, cpu_fan_rpm, gpu_temp_hwmon, gpu_fan_rpm, cpu_volt_mv)."""
         cpu_temp = 0
         cpu_fan = 0
         gpu_temp = 0
         gpu_fan = 0
+        cpu_volt = 0
 
         for hw in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
             name = self._read_text(os.path.join(hw, "name")).lower()
@@ -229,6 +249,15 @@ class TelemetryReader:
                     elif gpu_fan == 0:
                         gpu_fan = rpm
 
+            if is_cpu and cpu_volt == 0:
+                for vfile in sorted(glob.glob(os.path.join(hw, "in*_input"))):
+                    raw = self._read_text(vfile)
+                    if raw.isdigit():
+                        mv = int(raw)
+                        if 400 <= mv <= 1650:
+                            cpu_volt = mv
+                            break
+
         if cpu_temp == 0 and self._has_sensors:
             try:
                 out = subprocess.check_output(["sensors", "-j"], text=True, stderr=subprocess.DEVNULL, timeout=1.5)
@@ -244,7 +273,30 @@ class TelemetryReader:
             except Exception:
                 pass
 
-        return cpu_temp, cpu_fan, gpu_temp, gpu_fan
+        return cpu_temp, cpu_fan, gpu_temp, gpu_fan, cpu_volt
+
+    def _read_nvme_mb_s(self) -> int:
+        raw = self._read_text("/proc/diskstats")
+        sectors = 0
+        for line in raw.splitlines():
+            cols = line.split()
+            if len(cols) >= 10:
+                dev = cols[2]
+                if dev.startswith(("nvme", "sd", "vd")) and not dev[-1].isdigit():
+                    if cols[5].isdigit():
+                        sectors += int(cols[5])
+                elif dev.startswith("nvme") and dev.endswith("n1") and cols[5].isdigit():
+                    sectors += int(cols[5])
+        now = time.monotonic()
+        if self._prev_disk is None:
+            self._prev_disk = (now, sectors)
+            return 0
+        pt, ps = self._prev_disk
+        self._prev_disk = (now, sectors)
+        dt = now - pt
+        if dt <= 0 or sectors < ps:
+            return 0
+        return max(0, int(round((sectors - ps) * 512 / (1024 * 1024) / dt)))
 
     def _read_gpu_live(self, hwmon_temp: int, hwmon_fan: int) -> tuple[int, int, int, float, int, int, int]:
         """Returns (gpu_pct, gpu_temp, gpu_mhz, gpu_watts, vram_used, vram_total, fan_rpm)."""
@@ -346,18 +398,21 @@ class TelemetryReader:
         cpu_pct = self._read_cpu_pct()
         cpu_mhz, cores_mhz = self._read_cpu_freqs()
         cpu_watts = self._read_cpu_watts_rapl()
-        cpu_temp, cpu_fan, gpu_hw_temp, gpu_hw_fan = self._read_hwmon()
+        cpu_temp, cpu_fan, gpu_hw_temp, gpu_hw_fan, cpu_volt = self._read_hwmon()
         gpu_pct, gpu_temp, gpu_mhz, gpu_watts, vu, vt, gpu_fan = self._read_gpu_live(gpu_hw_temp, gpu_hw_fan)
         ram_u, ram_t, ram_pct, z_u, z_t = self._read_memory()
+        nvme_mb = self._read_nvme_mb_s()
 
         return TelemetrySnapshot(
             cpu_model=self._cpu_model,
             cpu_pct=cpu_pct,
             cpu_mhz=cpu_mhz,
             cpu_temp=cpu_temp,
+            cpu_volt_mv=cpu_volt,
             cpu_watts=cpu_watts,
             cpu_cores_mhz=cores_mhz,
             cpu_fan_rpm=cpu_fan,
+            nvme_read_mb=nvme_mb,
             gpu_name=self._gpu_static[0],
             gpu_vendor=self._gpu_static[1],
             gpu_pct=gpu_pct,

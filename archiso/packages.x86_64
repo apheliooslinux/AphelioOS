@@ -74,6 +74,7 @@ xorg-xwayland
 xorg-xhost
 sddm
 pyside6
+qt6-webengine
 python-pillow
 qt6-wayland
 plasma-integration
