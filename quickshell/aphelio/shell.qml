@@ -1032,7 +1032,7 @@ ShellRoot {
 
     Process {
         id: updatesProc
-        command: ["bash", "-c", "pacman -Qu 2>/dev/null | wc -l"]
+        command: ["bash", "-c", "(checkupdates 2>/dev/null || pacman -Qu 2>/dev/null) | wc -l"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const n = Number(text.trim());

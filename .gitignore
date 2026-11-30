@@ -11,6 +11,7 @@ kernel/*/config
 *.iso
 *.qcow2
 *.pkg.tar.*
+!docs/repo/*.pkg.tar.*
 __pycache__/
 *.pyc
 .DS_Store

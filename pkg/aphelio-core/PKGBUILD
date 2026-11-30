@@ -1,0 +1,40 @@
+# Maintainer: Aphelio OS Team <apheliooslinux@github>
+pkgname=aphelio-core
+pkgver=1.0.1
+pkgrel=1
+pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
+arch=('any')
+url='https://github.com/apheliooslinux/AphelioOS'
+license=('GPL-3.0-or-later')
+
+package() {
+  local root="${startdir}/../.."
+
+  # 1. Quickshell Aphelio Shell & Control Center
+  install -dm755 "$pkgdir/etc/xdg/quickshell/aphelio"
+  cp -a "$root/quickshell/aphelio/." "$pkgdir/etc/xdg/quickshell/aphelio/"
+
+  # 2. Herramientas CLI / Launchers en /usr/local/bin
+  for bin in aphelio-control-center aphelio-shell aphelio-gamemode aphelio-hw-detect aphelio-themer aphelio-snap-watch aphelio-apply-branding; do
+    if [[ -f "$root/aphelio-ctl/$bin" ]]; then
+      install -Dm755 "$root/aphelio-ctl/$bin" "$pkgdir/usr/local/bin/$bin"
+    fi
+  done
+
+  # 3. Aphelio Doctor & Aphelio Store
+  if [[ -d "$root/aphelio-doctor" ]]; then
+    install -dm755 "$pkgdir/usr/share/aphelio-doctor"
+    cp -a "$root/aphelio-doctor/." "$pkgdir/usr/share/aphelio-doctor/"
+    rm -rf "$pkgdir/usr/share/aphelio-doctor/__pycache__"
+  fi
+  if [[ -d "$root/aphelio-store" ]]; then
+    install -dm755 "$pkgdir/usr/share/aphelio-store"
+    cp -a "$root/aphelio-store/." "$pkgdir/usr/share/aphelio-store/"
+    rm -rf "$pkgdir/usr/share/aphelio-store/__pycache__"
+  fi
+
+  # 4. Reglas propias de ananicy-cpp
+  install -Dm644 "$root/aphelio-ctl/ananicy/00-aphelio-types.types" "$pkgdir/etc/ananicy.d/00-aphelio-types.types"
+  install -Dm644 "$root/aphelio-ctl/ananicy/50-aphelio-suite.rules" "$pkgdir/etc/ananicy.d/50-aphelio-suite.rules"
+  install -Dm644 "$root/aphelio-ctl/ananicy/aphelio-dev.rules"     "$pkgdir/etc/ananicy.d/99-aphelio-dev.rules"
+}
