@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Fetch real synced/plain lyrics from LRCLIB for the currently playing track."""
+import json
+import re
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+CACHE_FILE = Path("/tmp/aphelio-lyrics-cache.json")
+
+def clean_query(title: str, artist: str) -> str:
+    t = re.sub(r"\(.*?\)|\[.*?\]", "", title or "")
+    t = re.sub(r"\b(official|video|audio|lyrics|hd|4k|mv|visualizer)\b", "", t, flags=re.I).strip()
+    a = re.sub(r"(OfficialVEVO|VEVO|Official|Topic|- Topic)$", "", artist or "", flags=re.I).strip()
+    if " - " in t:
+        return t
+    return f"{a} {t}".strip() if a and a.lower() not in t.lower() else t
+
+def parse_lrc(lrc_text: str):
+    out = []
+    for line in (lrc_text or "").splitlines():
+        m = re.match(r"\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)", line.strip())
+        if m:
+            mins = int(m.group(1))
+            secs = float(m.group(2))
+            txt = m.group(3).strip()
+            if txt:
+                out.append({"t": round(mins * 60.0 + secs, 2), "text": txt})
+    return out
+
+def main():
+    title = sys.argv[1] if len(sys.argv) > 1 else ""
+    artist = sys.argv[2] if len(sys.argv) > 2 else ""
+    q = clean_query(title, artist)
+    if not q or q.lower().startswith("sin reproducci"):
+        print(json.dumps({"synced": [], "plain": ""}))
+        return
+
+    cache = {}
+    if CACHE_FILE.exists():
+        try:
+            cache = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            cache = {}
+
+    if q in cache:
+        print(json.dumps(cache[q], ensure_ascii=False))
+        return
+
+    res_obj = {"synced": [], "plain": ""}
+    try:
+        url = "https://lrclib.net/api/search?q=" + urllib.parse.quote(q)
+        req = urllib.request.Request(url, headers={"User-Agent": "AphelioOS/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            items = json.loads(resp.read().decode("utf-8"))
+        if isinstance(items, list) and items:
+            best = next((it for it in items if it.get("syncedLyrics")), items[0])
+            synced = parse_lrc(best.get("syncedLyrics", ""))
+            plain = (best.get("plainLyrics") or "").strip()
+            res_obj = {"synced": synced, "plain": plain}
+    except Exception:
+        pass
+
+    cache[q] = res_obj
+    try:
+        CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    print(json.dumps(res_obj, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()

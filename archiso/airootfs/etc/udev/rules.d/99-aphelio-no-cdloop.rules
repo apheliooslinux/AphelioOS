@@ -1,0 +1,2 @@
+# Evita que systemd-loop@ intente montar la ISO óptica (sr0) como archivo loop y muestre [FAILED] en el arranque Live
+SUBSYSTEM=="block", ENV{ID_CDROM}=="1", ENV{ID_PART_GPT_AUTO_ROOT_DISK_NEEDS_LOOP}=""

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Aphelio OS Lite Setup
+Exec=bash -c "APHELIO_AUTOSTART=1 /usr/local/bin/apply-aphelio-xfce; sudo -n /usr/local/bin/aphelio-lite-security || true"
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

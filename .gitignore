@@ -1,0 +1,16 @@
+# ISOs, VM disks & build workdirs (never push binaries >100MB to Git)
+out/
+work/
+vm/
+repo/
+kernel/*/src/
+kernel/*/pkg/
+kernel/*/*.tar.*
+kernel/*/*.patch
+kernel/*/config
+*.iso
+*.qcow2
+*.pkg.tar.*
+__pycache__/
+*.pyc
+.DS_Store

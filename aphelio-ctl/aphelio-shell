@@ -1,0 +1,17 @@
+#!/bin/sh
+TARGET="$HOME/.config/quickshell/aphelio"
+[ -f "$TARGET/shell.qml" ] || TARGET="/etc/xdg/quickshell/aphelio"
+
+case "${1:-}" in
+  "")         exec quickshell -p "${TARGET}" > /tmp/quickshell-aphelio.log 2>&1 ;;
+  --launcher) exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleLauncher ;;
+  --cc)       exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleControlCenter ;;
+  --hub)      exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleHub ;;
+  --hub-tab)  exec quickshell ipc --any-display -p "${TARGET}" call aphelio openHubTab "${2:-dashboard}" ;;
+  --settings) exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleSettings ;;
+  --carousel) exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleCarousel ;;
+  --overview) exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleOverview ;;
+  --snap)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleSnap ;;
+  --lock)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio lock ;;
+  *)          echo "Usage: $0 [--launcher|--cc|--hub|--hub-tab <tab>|--settings|--carousel|--overview|--snap|--lock]" ; exit 1 ;;
+esac

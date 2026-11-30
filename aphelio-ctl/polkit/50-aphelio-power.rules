@@ -1,0 +1,8 @@
+// Allow wheel / active local users to switch power profiles in Aphelio OS without password prompts
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" ||
+         action.id == "org.freedesktop.UPower.PowerProfiles.hold-profile") &&
+        (subject.isInGroup("wheel") || subject.local)) {
+        return polkit.Result.YES;
+    }
+});

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Instalar Aphelio OS
+Name[en]=Install Aphelio OS
+Comment=Instalador moderno de Aphelio OS (Arch + CachyOS Base)
+Exec=/usr/local/bin/aphelio-installer
+Icon=aphelio-os
+Terminal=false
+Type=Application
+Categories=System;
+StartupNotify=true

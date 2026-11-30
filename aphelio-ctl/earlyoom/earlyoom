@@ -1,0 +1,2 @@
+# Configuración de earlyoom para evitar congelamientos por RAM+ZRAM llena
+EARLYOOM_ARGS="-r 60 -m 3 -s 5 --avoid '(^|/)(systemd|kwin_wayland|plasmashell|sddm|kitty|nvim|code|zed)$' --prefer '(^|/)(chromium|chrome|zen-bin|cargo|rustc|cc1plus)$'"

@@ -1,0 +1,3 @@
+# Aphelio OS — Acceso directo de baja latencia para Gaming (NTSYNC) y Gráficos/Audio
+KERNEL=="ntsync", MODE="0666"
+KERNEL=="cpu_dma_latency", GROUP="gamemode", MODE="0660"

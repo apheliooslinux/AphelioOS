@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aphelio Store
+GenericName=Tienda de Aplicaciones
+Comment=Instala juegos, herramientas gráficas y aplicaciones en Aphelio OS
+Exec=/usr/local/bin/aphelio-store
+Icon=aphelio-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=Store;Tienda;AppGallery;Pacman;Flatpak;Apps;Juegos;
+StartupWMClass=aphelio-store

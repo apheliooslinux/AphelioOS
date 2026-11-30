@@ -1,0 +1,886 @@
+#!/usr/bin/env python3
+"""Aphelio OS Installer — Instalador moderno Qt6 paso a paso (Idioma -> Región -> Disco -> Escritorio -> Shell -> Cuenta -> Instalación)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QPoint, QRectF, Qt, QThread, Signal
+from PySide6.QtGui import QBrush, QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QStackedWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+
+def _find_logo() -> Path | None:
+    for p in (
+        Path("/usr/local/share/aphelio/assets/aphelio-icon-256.png"),
+        Path(__file__).resolve().parent.parent / "assets" / "aphelio-icon-256.png",
+    ):
+        if p.is_file():
+            return p
+    return None
+
+
+def list_block_disks() -> list[dict[str, str]]:
+    """Lista discos físicos reales con lsblk."""
+    try:
+        out = subprocess.check_output(
+            ["lsblk", "-J", "-d", "-b", "-o", "NAME,SIZE,MODEL,TRAN,TYPE"],
+            text=True,
+            timeout=3,
+        )
+        devs = []
+        for d in json.loads(out).get("blockdevices", []):
+            if d.get("type") != "disk":
+                continue
+            name = str(d.get("name", ""))
+            if name.startswith(("loop", "sr", "zram")):
+                continue
+            gb = round(int(d.get("size") or 0) / (1024 ** 3), 1)
+            model = str(d.get("model") or "Disco").strip()
+            tran = str(d.get("tran") or "").upper()
+            devs.append({"dev": f"/dev/{name}", "label": f"/dev/{name} — {gb} GB ({model} {tran})".strip()})
+        return devs
+    except Exception:
+        return []
+
+
+# (Nombre visible, locale UTF-8, zona horaria sugerida, teclado sugerido)
+LANGUAGES = [
+    ("Español (Colombia / Latinoamérica)", "es_CO.UTF-8", "America/Bogota", "latam"),
+    ("Español (México)", "es_MX.UTF-8", "America/Mexico_City", "latam"),
+    ("Español (Argentina)", "es_AR.UTF-8", "America/Argentina/Buenos_Aires", "latam"),
+    ("Español (Chile)", "es_CL.UTF-8", "America/Santiago", "latam"),
+    ("Español (Perú)", "es_PE.UTF-8", "America/Lima", "latam"),
+    ("Español (España)", "es_ES.UTF-8", "Europe/Madrid", "es"),
+    ("English (United States)", "en_US.UTF-8", "America/New_York", "us"),
+    ("English (United Kingdom)", "en_GB.UTF-8", "Europe/London", "uk"),
+    ("Português (Brasil)", "pt_BR.UTF-8", "America/Sao_Paulo", "br-abnt2"),
+    ("Português (Portugal)", "pt_PT.UTF-8", "Europe/Lisbon", "pt-latin1"),
+    ("Français (France)", "fr_FR.UTF-8", "Europe/Paris", "fr"),
+    ("Deutsch (Deutschland)", "de_DE.UTF-8", "Europe/Berlin", "de-latin1"),
+    ("Italiano (Italia)", "it_IT.UTF-8", "Europe/Rome", "it"),
+    ("日本語 (Japan)", "ja_JP.UTF-8", "Asia/Tokyo", "jp106"),
+    ("한국어 (South Korea)", "ko_KR.UTF-8", "Asia/Seoul", "us"),
+    ("中文 (简体 / China)", "zh_CN.UTF-8", "Asia/Shanghai", "us"),
+    ("Русский (Russia)", "ru_RU.UTF-8", "Europe/Moscow", "ru"),
+    ("Polski (Polska)", "pl_PL.UTF-8", "Europe/Warsaw", "pl"),
+    ("Nederlands (Nederland)", "nl_NL.UTF-8", "Europe/Amsterdam", "nl"),
+    ("Türkçe (Türkiye)", "tr_TR.UTF-8", "Europe/Istanbul", "trq"),
+]
+
+TIMEZONES = [
+    "America/Bogota",
+    "America/Mexico_City",
+    "America/Argentina/Buenos_Aires",
+    "America/Santiago",
+    "America/Lima",
+    "America/Sao_Paulo",
+    "America/New_York",
+    "America/Los_Angeles",
+    "Europe/Madrid",
+    "Europe/London",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Rome",
+    "Europe/Lisbon",
+    "Europe/Warsaw",
+    "Europe/Amsterdam",
+    "Europe/Istanbul",
+    "Europe/Moscow",
+    "Asia/Tokyo",
+    "Asia/Seoul",
+    "Asia/Shanghai",
+    "UTC",
+]
+
+KEYMAPS = [
+    ("Latinoamérica (latam)", "latam"),
+    ("Español España (es)", "es"),
+    ("Inglés US (us)", "us"),
+    ("Inglés UK (uk)", "uk"),
+    ("Portugués Brasil (br-abnt2)", "br-abnt2"),
+    ("Portugués (pt-latin1)", "pt-latin1"),
+    ("Francés (fr)", "fr"),
+    ("Alemán (de-latin1)", "de-latin1"),
+    ("Italiano (it)", "it"),
+    ("Japonés (jp106)", "jp106"),
+    ("Ruso (ru)", "ru"),
+    ("Polaco (pl)", "pl"),
+    ("Neerlandés (nl)", "nl"),
+    ("Turco (trq)", "trq"),
+]
+
+IS_LITE_ENV = Path("/usr/local/bin/apply-aphelio-xfce").is_file()
+
+DESKTOPS = [
+    ("xfce", "XFCE 4", "Predeterminado Lite • Ultraligero (~450 MB RAM), rápido y estable.", True),
+    ("aphelio", "Aphelio Desktop", "Wayland nativo rápido, gaming y personalización total.", False),
+    ("plasma", "KDE Plasma 6", "Escritorio completo y familiar con herramientas KDE.", False),
+    ("hyprland", "Hyprland", "Tiling dinámico fluido con blur y animaciones por GPU.", False),
+    ("niri", "Niri", "Compositor Wayland scrollable en cinta horizontal.", False),
+    ("gnome", "GNOME", "Entorno moderno minimalista y limpio.", False),
+] if IS_LITE_ENV else [
+    ("aphelio", "Aphelio Desktop", "Predeterminado • Wayland nativo rápido, gaming y personalización total.", True),
+    ("plasma", "KDE Plasma 6", "Escritorio completo y familiar con herramientas KDE.", False),
+    ("hyprland", "Hyprland", "Tiling dinámico fluido con blur y animaciones por GPU.", False),
+    ("niri", "Niri", "Compositor Wayland scrollable en cinta horizontal.", False),
+    ("xfce", "XFCE 4", "Clásico ultraligero (la ratita), rápido y estable.", False),
+    ("gnome", "GNOME", "Entorno moderno minimalista y limpio.", False),
+]
+
+WAYLAND_SHELLS = [
+    ("aphelio-shell", "Aphelio Shell", "Predeterminado • Mezcla de Caelestia, Quickshell, Serpantium y Android.", True),
+    ("caelestia-shell", "Caelestia Shell", "Shell moderno basado en Quickshell con diseño dinámico.", False),
+    ("noctalia-shell", "Noctalia Shell", "Shell Wayland altamente configurable con panel de ajustes.", False),
+    ("waybar", "Waybar Pro", "Barra Wayland ligera y clásica preconfigurada.", False),
+]
+
+
+class InstallWorker(QThread):
+    """Ejecuta la instalación real en segundo plano sin congelar la interfaz."""
+
+    progress = Signal(int, str)
+    finished_ok = Signal(bool, str)
+
+    def __init__(self, cfg: dict[str, Any]):
+        super().__init__()
+        self.cfg = cfg
+
+    def run(self) -> None:
+        disk = self.cfg["disk"]
+        user = self.cfg["username"]
+        pwd = self.cfg["password"]
+        host = self.cfg["hostname"]
+        locale = self.cfg["locale"]
+        tz = self.cfg["timezone"]
+        kb = self.cfg["keymap"]
+        desktop = self.cfg["desktop"]
+        shell = self.cfg["shell"]
+        hardening = self.cfg["hardening"]
+
+        session_map = {
+            "aphelio": "aphelio-desktop",
+            "plasma": "plasma",
+            "kde": "plasma",
+            "hyprland": "hyprland",
+            "niri": "niri",
+            "xfce": "xfce",
+            "gnome": "gnome",
+        }
+        sddm_session = session_map.get(desktop, "aphelio-desktop")
+        xkb_kb = "latam" if (kb == "la-latin1" or kb.startswith("latam")) else kb
+        dm_service = "lightdm" if desktop == "xfce" and Path("/usr/lib/systemd/system/lightdm.service").exists() else "sddm"
+
+        p1 = f"{disk}p1" if disk[-1].isdigit() else f"{disk}1"
+        p2 = f"{disk}p2" if disk[-1].isdigit() else f"{disk}2"
+
+        script = f"""
+set -euo pipefail
+echo "[1/6] Limpiando y particionando {shlex.quote(disk)}..."
+wipefs -af {shlex.quote(disk)}
+parted -s {shlex.quote(disk)} mklabel gpt
+parted -s {shlex.quote(disk)} mkpart ESP fat32 1MiB 513MiB
+parted -s {shlex.quote(disk)} set 1 esp on
+parted -s {shlex.quote(disk)} mkpart root btrfs 513MiB 100%
+
+mkfs.fat -F32 -n APHELIO_EFI {shlex.quote(p1)}
+mkfs.btrfs -f -L APHELIO_ROOT {shlex.quote(p2)}
+
+mount {shlex.quote(p2)} /mnt
+btrfs subvolume create /mnt/@
+btrfs subvolume create /mnt/@home
+btrfs subvolume create /mnt/@snapshots
+btrfs subvolume create /mnt/@swap
+umount /mnt
+
+mount -o noatime,compress=zstd:3,subvol=@ {shlex.quote(p2)} /mnt
+mkdir -p /mnt/boot/efi /mnt/home /mnt/.snapshots /mnt/swap
+mount -o noatime,compress=zstd:3,subvol=@home {shlex.quote(p2)} /mnt/home
+mount -o noatime,compress=zstd:3,subvol=@snapshots {shlex.quote(p2)} /mnt/.snapshots
+mount -o noatime,subvol=@swap {shlex.quote(p2)} /mnt/swap
+mount {shlex.quote(p1)} /mnt/boot/efi
+
+echo "[2/6] Copiando sistema base Aphelio OS..."
+if [ -f /run/archiso/bootmnt/arch/x86_64/airootfs.sfs ]; then
+  unsquashfs -f -d /mnt /run/archiso/bootmnt/arch/x86_64/airootfs.sfs
+else
+  rsync -aAX --exclude=/dev/* --exclude=/proc/* --exclude=/sys/* --exclude=/tmp/* --exclude=/run/* --exclude=/mnt/* / /mnt/
+fi
+for vml in /run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-*; do
+  [ -f "$vml" ] && cp -f "$vml" "/mnt/boot/$(basename "$vml")"
+done
+rm -f /mnt/etc/mkinitcpio.conf.d/archiso.conf
+genfstab -U /mnt > /mnt/etc/fstab
+
+# Swapfile híbrido de respaldo en @swap (pri=10, solo se usa si ZRAM pri=100 se llena)
+AVAIL_GB=$(df -BG --output=avail /mnt/swap | tail -n1 | tr -dc '0-9')
+SWAP_SIZE="4g"
+if [ "${{AVAIL_GB:-0}}" -lt 25 ]; then SWAP_SIZE="2g"; fi
+if btrfs filesystem mkswapfile --size "$SWAP_SIZE" --uuid clear /mnt/swap/swapfile 2>/dev/null; then
+  echo "/swap/swapfile none swap defaults,pri=10 0 0" >> /mnt/etc/fstab
+fi
+
+echo "[3/6] Configurando idioma ({shlex.quote(locale)}), zona horaria y usuario..."
+arch-chroot /mnt /bin/bash -c "
+  ln -sf /usr/share/zoneinfo/{shlex.quote(tz)} /etc/localtime
+  hwclock --systohc || true
+  sed -i -E 's/^#\\s*(en_US\\.UTF-8\\s+UTF-8)/\\1/' /etc/locale.gen || true
+  if grep -qE '^#?\\s*{locale}\\s+UTF-8' /etc/locale.gen; then
+    sed -i -E 's/^#\\s*({locale}\\s+UTF-8)/\\1/' /etc/locale.gen || true
+  else
+    echo '{locale} UTF-8' >> /etc/locale.gen
+  fi
+  locale-gen || true
+  printf 'LANG={locale}\\nLC_COLLATE=C.UTF-8\\n' > /etc/locale.conf
+  echo 'KEYMAP={shlex.quote(kb)}' > /etc/vconsole.conf
+  grep -v '^XKB_DEFAULT_LAYOUT=' /etc/environment 2>/dev/null > /tmp/env.tmp || true
+  echo 'XKB_DEFAULT_LAYOUT={xkb_kb}' >> /tmp/env.tmp
+  mv /tmp/env.tmp /etc/environment
+  mkdir -p /etc/X11/xorg.conf.d
+  printf 'Section \\"InputClass\\"\\n  Identifier \\"system-keyboard\\"\\n  MatchIsKeyboard \\"on\\"\\n  Option \\"XkbLayout\\" \\"{xkb_kb}\\"\\nEndSection\\n' > /etc/X11/xorg.conf.d/00-keyboard.conf
+  echo {shlex.quote(host)} > /etc/hostname
+  useradd -m -G wheel,audio,video,storage,input -s /bin/bash {shlex.quote(user)} 2>/dev/null || true
+  echo {shlex.quote(user + ':' + pwd)} | chpasswd
+  echo {shlex.quote('root:' + pwd)} | chpasswd
+  if [ '{dm_service}' = 'lightdm' ]; then
+    groupadd -r autologin 2>/dev/null || true
+    usermod -aG autologin {shlex.quote(user)} 2>/dev/null || true
+    mkdir -p /etc/lightdm/lightdm.conf.d
+    printf '[Seat:*]\\nautologin-user={user}\\nautologin-user-timeout=0\\nautologin-session=xfce\\ngreeter-session=lightdm-gtk-greeter\\n' > /etc/lightdm/lightdm.conf.d/aphelio-autologin.conf
+  else
+    mkdir -p /etc/sddm.conf.d
+    printf '[Autologin]\\nUser={user}\\nSession={sddm_session}\\nRelogin=false\\n\\n[General]\\nDisplayServer=wayland\\n' > /etc/sddm.conf.d/aphelio.conf
+  fi
+  mkdir -p /home/{user}/.config/aphelio
+  echo '{shell}' > /home/{user}/.config/aphelio/selected-shell
+  rm -f /home/{user}/.config/autostart/aphelio-installer.desktop /home/{user}/Desktop/aphelio-installer.desktop
+  chown -R {user}:{user} /home/{user}/.config
+"
+
+echo "[4/6] Aplicando seguridad, mirrors rápidos, Flathub y detección de GPU..."
+arch-chroot /mnt /bin/bash -c "
+  /usr/local/bin/aphelio-apply-branding || true
+  reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist 2>/dev/null || true
+  /usr/local/bin/aphelio-hw-detect || true
+  flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || true
+  rm -f /etc/sysusers.d/aphelio*.conf
+  systemctl disable aphelio-live-tune.service 2>/dev/null || true
+  systemctl enable --force {dm_service} || true
+  systemctl enable NetworkManager bluetooth sshd earlyoom ananicy-cpp irqbalance power-profiles-daemon avahi-daemon || true
+  systemctl enable fstrim.timer paccache.timer || true
+  if [ ! -f /etc/snapper/configs/root ]; then
+    snapper --no-dbus -c root create-config / || true
+  fi
+  if [ '{'1' if hardening else '0'}' = '1' ]; then
+    systemctl enable ufw || true
+    ufw default deny incoming || true
+    ufw default allow outgoing || true
+    ufw allow 8765:8770/tcp comment 'Aphelio Connect' || true
+    ufw allow 5353/udp comment 'mDNS' || true
+    ufw --force enable || true
+  fi
+"
+
+echo "[5/6] Generando initramfs e instalando GRUB UEFI/BIOS..."
+arch-chroot /mnt /bin/bash -c "
+  mkinitcpio -P
+  grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=AphelioOS --recheck || true
+  grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+  grub-mkconfig -o /boot/grub/grub.cfg
+"
+umount -R /mnt || true
+echo "[6/6] ¡Instalación de Aphelio OS completada!"
+"""
+        try:
+            cmd = ["bash", "-c", script] if os.geteuid() == 0 else ["sudo", "-n", "bash", "-c", script]
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            pct = 10
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                ln = line.strip()
+                if "[1/6]" in ln:
+                    pct = 15
+                elif "[2/6]" in ln:
+                    pct = 40
+                elif "[3/6]" in ln:
+                    pct = 65
+                elif "[4/6]" in ln:
+                    pct = 82
+                elif "[5/6]" in ln:
+                    pct = 94
+                elif "[6/6]" in ln:
+                    pct = 100
+                if ln:
+                    self.progress.emit(pct, ln)
+            rc = proc.wait()
+            if rc == 0:
+                self.finished_ok.emit(True, "Aphelio OS instalado correctamente. Ya puedes reiniciar.")
+            else:
+                self.finished_ok.emit(False, f"La instalación terminó con código {rc}. Revisa el registro.")
+        except Exception as exc:
+            self.finished_ok.emit(False, f"Error en instalación: {exc}")
+
+
+def _find_preview(kind: str) -> Path | None:
+    for d in (
+        Path("/usr/share/aphelio/assets/previews"),
+        Path(__file__).resolve().parent.parent / "assets" / "previews",
+    ):
+        p = d / f"{kind}.png"
+        if p.exists():
+            return p
+    return None
+
+
+class PreviewThumbnail(QWidget):
+    """Vista previa visual real (PNG 16:9) de cada escritorio o shell Wayland."""
+
+    def __init__(self, kind: str, height: int = 122, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.kind = kind
+        self.setFixedHeight(height)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        p = _find_preview(kind)
+        self._pix = QPixmap(str(p)) if p else QPixmap()
+
+    def paintEvent(self, _ev) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        r = QRectF(self.rect().adjusted(1, 1, -1, -1))
+        path = QPainterPath()
+        path.addRoundedRect(r, 10, 10)
+        p.setClipPath(path)
+
+        if not self._pix.isNull():
+            scaled = self._pix.scaled(
+                int(r.width()),
+                int(r.height()),
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            sx = max(0, (scaled.width() - int(r.width())) // 2)
+            sy = max(0, (scaled.height() - int(r.height())) // 2)
+            p.drawPixmap(r.toRect(), scaled, scaled.rect().adjusted(sx, sy, -sx, -sy))
+        else:
+            grad = QLinearGradient(r.topLeft(), r.bottomRight())
+            grad.setColorAt(0.0, QColor("#121521"))
+            grad.setColorAt(1.0, QColor("#262b40"))
+            p.fillRect(r, QBrush(grad))
+
+        p.setClipping(False)
+        p.setPen(QPen(QColor(255, 255, 255, 36), 1))
+        p.drawRoundedRect(r, 10, 10)
+
+
+class AphelioInstallerWindow(QMainWindow):
+    """Asistente moderno de instalación para Aphelio OS."""
+
+    STEPS = ["Idioma", "Región", "Disco", "Escritorio", "Shell Wayland", "Cuenta", "Instalando"]
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Instalador de Aphelio OS")
+        self.resize(980, 650)
+
+        self._drag_pos: QPoint | None = None
+        logo_p = _find_logo()
+        if logo_p:
+            self.setWindowIcon(QIcon(str(logo_p)))
+
+        self.selected_desktop = "xfce" if IS_LITE_ENV else "aphelio"
+        self.selected_shell = "aphelio-shell"
+
+        self.setStyleSheet("""
+            QMainWindow, #inst_frame, #inst_right {
+                background-color: #0b0c10;
+            }
+            #inst_sidebar {
+                background-color: #07080b;
+                border-right: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            QWidget { color: #f4f4f5; font-family: 'Inter', 'Noto Sans', sans-serif; font-size: 13px; }
+            QFrame[card="true"] {
+                background-color: rgba(255, 255, 255, 0.03);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 14px;
+            }
+            QComboBox, QLineEdit {
+                background-color: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 255, 255, 0.11);
+                border-radius: 10px;
+                padding: 10px 14px;
+                color: #f4f4f5;
+            }
+            QComboBox:focus, QLineEdit:focus {
+                border: 1px solid #34d399;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #0e1017;
+                color: #f4f4f5;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                selection-background-color: rgba(52, 211, 153, 0.25);
+                selection-color: #ffffff;
+                outline: 0;
+            }
+            QComboBox QAbstractItemView::item {
+                padding: 8px 12px;
+                color: #f4f4f5;
+                background-color: #0e1017;
+            }
+            QCheckBox {
+                spacing: 10px;
+                color: #e4e4e7;
+                font-size: 13px;
+            }
+            QCheckBox::indicator {
+                width: 20px;
+                height: 20px;
+                border-radius: 6px;
+                border: 1.5px solid rgba(255, 255, 255, 0.28);
+                background-color: rgba(255, 255, 255, 0.04);
+            }
+            QCheckBox::indicator:checked {
+                background-color: #34d399;
+                border: 1.5px solid #34d399;
+            }
+            QMessageBox { background-color: #0e1017; color: #f4f4f5; }
+            QMessageBox QLabel { color: #f4f4f5; }
+            QPushButton {
+                background-color: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 255, 255, 0.10);
+                border-radius: 12px;
+                padding: 10px 18px;
+                font-weight: 600;
+                color: #e4e4e7;
+            }
+            QPushButton:hover { background-color: rgba(255, 255, 255, 0.10); color: #ffffff; }
+            QPushButton[accent="true"] {
+                background-color: #f4f4f5;
+                border: none;
+                color: #0b0c10;
+                font-weight: 700;
+                border-radius: 18px;
+            }
+            QPushButton[accent="true"]:hover {
+                background-color: #34d399;
+                color: #090d16;
+            }
+            QPushButton[selectedCard="true"] {
+                background-color: rgba(52, 211, 153, 0.10);
+                border: 2px solid #34d399;
+                color: #ffffff;
+                text-align: left;
+            }
+            QPushButton[selectedCard="false"] {
+                background-color: rgba(255, 255, 255, 0.025);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                color: #cbd5e1;
+                text-align: left;
+            }
+            QProgressBar { background: rgba(255,255,255,0.07); border-radius: 5px; height: 8px; text-align: center; }
+            QProgressBar::chunk { background-color: #34d399; border-radius: 5px; }
+        """)
+
+        root = QWidget()
+        root.setStyleSheet("background-color: #0b0c10;")
+        self.setCentralWidget(root)
+        rl = QVBoxLayout(root)
+        rl.setContentsMargins(0, 0, 0, 0)
+
+        self.frame = QFrame()
+        self.frame.setObjectName("inst_frame")
+        self.frame.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        rl.addWidget(self.frame)
+
+        shell_lay = QHBoxLayout(self.frame)
+        shell_lay.setContentsMargins(0, 0, 0, 0)
+        shell_lay.setSpacing(0)
+
+        # Sidebar izquierda con los 7 pasos
+        sidebar = QFrame()
+        sidebar.setObjectName("inst_sidebar")
+        sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        sidebar.setFixedWidth(226)
+        sb_lay = QVBoxLayout(sidebar)
+        sb_lay.setContentsMargins(20, 22, 20, 22)
+        sb_lay.setSpacing(10)
+
+        brand_row = QHBoxLayout()
+        if logo_p:
+            lic = QLabel()
+            lic.setPixmap(QPixmap(str(logo_p)).scaled(28, 28, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            brand_row.addWidget(lic)
+        htxt = QLabel("APHELIO OS")
+        htxt.setStyleSheet("font-size: 14px; font-weight: 800; letter-spacing: 1.5px; color: #f4f4f5;")
+        brand_row.addWidget(htxt)
+        brand_row.addStretch()
+        sb_lay.addLayout(brand_row)
+        sb_lay.addSpacing(12)
+
+        self.step_labels: list[QLabel] = []
+        for idx, sname in enumerate(self.STEPS):
+            lbl = QLabel(f"  {idx + 1}.  {sname}")
+            lbl.setFixedHeight(34)
+            sb_lay.addWidget(lbl)
+            self.step_labels.append(lbl)
+
+        sb_lay.addStretch()
+        sb_note = QLabel("Btrfs + ZRAM zstd\nKernel CachyOS")
+        sb_note.setStyleSheet("font-size: 11px; color: #71717a;")
+        sb_lay.addWidget(sb_note)
+        shell_lay.addWidget(sidebar)
+
+        # Área derecha (Header + Contenido + Footer)
+        right_col = QFrame()
+        right_col.setObjectName("inst_right")
+        right_col.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        main_lay = QVBoxLayout(right_col)
+        main_lay.setContentsMargins(28, 18, 28, 22)
+        main_lay.setSpacing(16)
+
+        hdr = QHBoxLayout()
+        self.lbl_step = QLabel("Paso 1 de 6 • Idioma")
+        self.lbl_step.setStyleSheet("font-size: 12px; color: #71717a; font-weight: 600;")
+        hdr.addWidget(self.lbl_step)
+        hdr.addStretch()
+        main_lay.addLayout(hdr)
+
+        self.stack = QStackedWidget()
+        main_lay.addWidget(self.stack, 1)
+
+        foot = QHBoxLayout()
+        self.btn_back = QPushButton("← Atrás")
+        self.btn_back.clicked.connect(self._prev_step)
+        self.btn_next = QPushButton("Continuar →")
+        self.btn_next.setStyleSheet("background-color: #f4f4f5; color: #0b0c10; border: none; border-radius: 18px; padding: 10px 22px; font-weight: 700;")
+        self.btn_next.clicked.connect(self._next_step)
+        foot.addWidget(self.btn_back)
+        foot.addStretch()
+        foot.addWidget(self.btn_next)
+        main_lay.addLayout(foot)
+
+        shell_lay.addWidget(right_col, 1)
+
+        self._build_pages()
+        self._update_nav()
+
+    def mousePressEvent(self, ev) -> None:
+        if ev.button() == Qt.MouseButton.LeftButton and ev.position().y() < 64:
+            self._drag_pos = ev.globalPosition().toPoint() - self.frameGeometry().topLeft()
+
+    def mouseMoveEvent(self, ev) -> None:
+        if self._drag_pos is not None and (ev.buttons() & Qt.MouseButton.LeftButton):
+            self.move(ev.globalPosition().toPoint() - self._drag_pos)
+
+    def mouseReleaseEvent(self, _ev) -> None:
+        self._drag_pos = None
+
+    def _build_pages(self) -> None:
+        # Página 0: Idioma (20 idiomas reales UTF-8 con auto-sugerencia de región/teclado)
+        p0 = QWidget()
+        l0 = QVBoxLayout(p0)
+        l0.addWidget(self._title("Elige tu idioma"))
+        l0.addWidget(self._sub("Selecciona el idioma principal del sistema. La zona horaria y el teclado se ajustarán automáticamente."))
+        self.cmb_lang = QComboBox()
+        for label, loc, _tz, _kb in LANGUAGES:
+            self.cmb_lang.addItem(f"{label}  [{loc}]", loc)
+        self.cmb_lang.currentIndexChanged.connect(self._on_lang_changed)
+        l0.addWidget(self.cmb_lang)
+        l0.addStretch()
+        self.stack.addWidget(p0)
+
+        # Página 1: Región y Teclado
+        p1 = QWidget()
+        l1 = QVBoxLayout(p1)
+        l1.addWidget(self._title("Región, Zona Horaria y Teclado"))
+        l1.addWidget(self._sub("Verifica o personaliza tu zona horaria y la distribución de teclado."))
+        l1.addWidget(QLabel("Zona Horaria"))
+        self.cmb_tz = QComboBox()
+        for tz in TIMEZONES:
+            self.cmb_tz.addItem(tz, tz)
+        l1.addWidget(self.cmb_tz)
+        l1.addWidget(QLabel("Distribución de Teclado"))
+        self.cmb_kb = QComboBox()
+        for label, code in KEYMAPS:
+            self.cmb_kb.addItem(label, code)
+        l1.addWidget(self.cmb_kb)
+        l1.addStretch()
+        self.stack.addWidget(p1)
+
+        # Página 2: Disco y Borrado
+        p2 = QWidget()
+        l2 = QVBoxLayout(p2)
+        l2.addWidget(self._title("Disco y Particionado Inteligente"))
+        l2.addWidget(self._sub("Aphelio OS configurará Btrfs con compresión zstd, snapshots automáticos y @swap híbrido."))
+        self.cmb_disk = QComboBox()
+        disks = list_block_disks()
+        if disks:
+            for d in disks:
+                self.cmb_disk.addItem(d["label"], d["dev"])
+        else:
+            self.cmb_disk.addItem("/dev/vda — Modo Demo / Sin disco detectado", "/dev/vda")
+        l2.addWidget(self.cmb_disk)
+        self.chk_erase = QCheckBox("Confirmo borrar completamente el disco seleccionado e instalar Aphelio OS")
+        l2.addWidget(self.chk_erase)
+        l2.addStretch()
+        self.stack.addWidget(p2)
+
+        # Página 3: Escritorio (6 opciones con vistas previas reales)
+        p3 = QWidget()
+        l3 = QVBoxLayout(p3)
+        l3.addWidget(self._title("Elige tu Escritorio"))
+        l3.addWidget(self._sub("Selecciona el entorno gráfico con el que arrancará tu sistema."))
+        self.desk_grid = QGridLayout()
+        self.desk_grid.setSpacing(12)
+        self.desk_btns: dict[str, QPushButton] = {}
+        for idx, (did, name, desc, is_def) in enumerate(DESKTOPS):
+            b = QPushButton()
+            b.setMinimumHeight(184)
+            bl = QVBoxLayout(b)
+            bl.setContentsMargins(10, 10, 10, 10)
+            bl.setSpacing(6)
+            bl.addWidget(PreviewThumbnail(did, height=114))
+            t = QLabel(f"{name} {' ★' if is_def else ''}")
+            t.setStyleSheet("font-weight: 800; font-size: 13px; color: #ffffff; background: transparent;")
+            d = QLabel(desc)
+            d.setWordWrap(True)
+            d.setStyleSheet("font-size: 11px; color: #94a3b8; background: transparent;")
+            bl.addWidget(t)
+            bl.addWidget(d)
+            b.clicked.connect(lambda _=False, key=did: self._pick_desktop(key))
+            self.desk_btns[did] = b
+            self.desk_grid.addWidget(b, idx // 3, idx % 3)
+        l3.addLayout(self.desk_grid)
+        l3.addStretch()
+        self.stack.addWidget(p3)
+
+        # Página 4: Shell Wayland (si elige Aphelio Desktop)
+        p4 = QWidget()
+        l4 = QVBoxLayout(p4)
+        l4.addWidget(self._title("Elige tu Shell Wayland"))
+        l4.addWidget(self._sub("Personaliza la interfaz principal de Aphelio Desktop (puedes cambiarla luego)."))
+        self.shell_grid = QGridLayout()
+        self.shell_grid.setSpacing(14)
+        self.shell_btns: dict[str, QPushButton] = {}
+        for idx, (sid, name, desc, is_def) in enumerate(WAYLAND_SHELLS):
+            b = QPushButton()
+            b.setMinimumHeight(196)
+            bl = QVBoxLayout(b)
+            bl.setContentsMargins(12, 10, 12, 10)
+            bl.setSpacing(6)
+            bl.addWidget(PreviewThumbnail(sid, height=128))
+            t = QLabel(f"{name} {'  ★ Propio' if is_def else ''}")
+            t.setStyleSheet("font-weight: 800; font-size: 14px; color: #ffffff; background: transparent;")
+            d = QLabel(desc)
+            d.setWordWrap(True)
+            d.setStyleSheet("font-size: 11px; color: #94a3b8; background: transparent;")
+            bl.addWidget(t)
+            bl.addWidget(d)
+            b.clicked.connect(lambda _=False, key=sid: self._pick_shell(key))
+            self.shell_btns[sid] = b
+            self.shell_grid.addWidget(b, idx // 2, idx % 2)
+        l4.addLayout(self.shell_grid)
+        l4.addStretch()
+        self.stack.addWidget(p4)
+
+        # Página 5: Usuario, Seguridad y Resumen
+        p5 = QWidget()
+        l5 = QVBoxLayout(p5)
+        l5.addWidget(self._title("Cuenta de Usuario y Confirmación"))
+        l5.addWidget(self._sub("Crea tu usuario y verifica el resumen antes de iniciar la instalación."))
+        self.inp_user = QLineEdit("aphelio")
+        self.inp_user.setPlaceholderText("Nombre de usuario")
+        self.inp_host = QLineEdit("aphelio")
+        self.inp_host.setPlaceholderText("Nombre del equipo")
+        self.inp_pass = QLineEdit()
+        self.inp_pass.setEchoMode(QLineEdit.EchoMode.Password)
+        self.inp_pass.setPlaceholderText("Contraseña")
+        self.chk_sec = QCheckBox("Activar Seguridad Máxima (Firewall UFW + AppArmor + Kernel Hardening)")
+        self.chk_sec.setChecked(True)
+        self.lbl_summary = QLabel()
+        self.lbl_summary.setStyleSheet("background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px; color: #a1a1aa; font-size: 12px;")
+        l5.addWidget(QLabel("Usuario"))
+        l5.addWidget(self.inp_user)
+        l5.addWidget(QLabel("Equipo"))
+        l5.addWidget(self.inp_host)
+        l5.addWidget(QLabel("Contraseña"))
+        l5.addWidget(self.inp_pass)
+        l5.addWidget(self.chk_sec)
+        l5.addWidget(self.lbl_summary)
+        l5.addStretch()
+        self.stack.addWidget(p5)
+
+        # Página 6: Progreso de Instalación
+        p6 = QWidget()
+        l6 = QVBoxLayout(p6)
+        l6.addWidget(self._title("Instalando Aphelio OS..."))
+        self.lbl_status = QLabel("Preparando entorno...")
+        self.pbar = QProgressBar()
+        self.pbar.setValue(0)
+        self.log_box = QTextEdit()
+        self.log_box.setReadOnly(True)
+        self.log_box.setStyleSheet("background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; font-family: 'JetBrainsMono Nerd Font'; font-size: 11px;")
+        l6.addWidget(self.lbl_status)
+        l6.addWidget(self.pbar)
+        l6.addWidget(self.log_box, 1)
+        self.stack.addWidget(p6)
+
+        self._pick_desktop("aphelio")
+        self._pick_shell("aphelio-shell")
+
+    def _on_lang_changed(self, idx: int) -> None:
+        if 0 <= idx < len(LANGUAGES):
+            _, _, tz, kb = LANGUAGES[idx]
+            tz_i = self.cmb_tz.findData(tz)
+            if tz_i >= 0:
+                self.cmb_tz.setCurrentIndex(tz_i)
+            kb_i = self.cmb_kb.findData(kb)
+            if kb_i >= 0:
+                self.cmb_kb.setCurrentIndex(kb_i)
+
+    def _refresh_summary(self) -> None:
+        self.lbl_summary.setText(
+            f"Idioma: {self.cmb_lang.currentData()}   •   Región: {self.cmb_tz.currentData()} ({self.cmb_kb.currentData()})\n"
+            f"Disco: {self.cmb_disk.currentData()}   •   Escritorio: {self.selected_desktop}   •   Shell: {self.selected_shell}"
+        )
+
+    def _title(self, txt: str) -> QLabel:
+        l = QLabel(txt)
+        l.setStyleSheet("font-size: 22px; font-weight: 800; color: #f4f4f5;")
+        return l
+
+    def _sub(self, txt: str) -> QLabel:
+        l = QLabel(txt)
+        l.setStyleSheet("font-size: 12px; color: #71717a; margin-bottom: 6px;")
+        return l
+
+    def _pick_desktop(self, key: str) -> None:
+        self.selected_desktop = key
+        for k, b in self.desk_btns.items():
+            b.setProperty("selectedCard", "true" if k == key else "false")
+            b.style().unpolish(b)
+            b.style().polish(b)
+
+    def _pick_shell(self, key: str) -> None:
+        self.selected_shell = key
+        for k, b in self.shell_btns.items():
+            b.setProperty("selectedCard", "true" if k == key else "false")
+            b.style().unpolish(b)
+            b.style().polish(b)
+
+    def _update_nav(self) -> None:
+        idx = self.stack.currentIndex()
+        self.lbl_step.setText(f"Paso {min(idx + 1, 6)} de 6 • {self.STEPS[idx]}")
+        self.btn_back.setVisible(0 < idx < 6)
+        self.btn_next.setVisible(idx < 6)
+        self.btn_next.setText("Instalar Aphelio OS →" if idx == 5 else "Continuar →")
+        for i, lbl in enumerate(self.step_labels):
+            sname = self.STEPS[i]
+            if i < idx:
+                lbl.setText(f"  ✓  {sname}")
+                lbl.setStyleSheet("color: #34d399; font-weight: 600; background: transparent;")
+            elif i == idx:
+                lbl.setText(f"  ●  {sname}")
+                lbl.setStyleSheet("color: #f4f4f5; font-weight: 700; background: rgba(255,255,255,0.07); border-radius: 8px;")
+            else:
+                lbl.setText(f"  {i + 1}.  {sname}")
+                lbl.setStyleSheet("color: #71717a; font-weight: 500; background: transparent;")
+        if idx == 5:
+            self._refresh_summary()
+
+    def _prev_step(self) -> None:
+        idx = self.stack.currentIndex()
+        if idx == 5 and self.selected_desktop != "aphelio":
+            self.stack.setCurrentIndex(3)
+        elif idx > 0:
+            self.stack.setCurrentIndex(idx - 1)
+        self._update_nav()
+
+    def _next_step(self) -> None:
+        idx = self.stack.currentIndex()
+        if idx == 2 and not self.chk_erase.isChecked():
+            QMessageBox.warning(self, "Confirmación requerida", "Marca la casilla de borrado de disco para continuar.")
+            return
+        if idx == 3:
+            self.stack.setCurrentIndex(4 if self.selected_desktop == "aphelio" else 5)
+        elif idx == 5:
+            if not self.inp_user.text().strip() or not self.inp_pass.text():
+                QMessageBox.warning(self, "Datos incompletos", "Ingresa usuario y contraseña.")
+                return
+            self._start_install()
+            return
+        else:
+            self.stack.setCurrentIndex(idx + 1)
+        self._update_nav()
+
+    def _start_install(self) -> None:
+        self.stack.setCurrentIndex(6)
+        self._update_nav()
+        cfg = {
+            "locale": self.cmb_lang.currentData(),
+            "timezone": self.cmb_tz.currentData(),
+            "keymap": self.cmb_kb.currentData(),
+            "disk": self.cmb_disk.currentData(),
+            "desktop": self.selected_desktop,
+            "shell": self.selected_shell,
+            "username": self.inp_user.text().strip(),
+            "hostname": self.inp_host.text().strip() or "aphelio",
+            "password": self.inp_pass.text(),
+            "hardening": self.chk_sec.isChecked(),
+        }
+        self._worker = InstallWorker(cfg)
+        self._worker.progress.connect(lambda p, msg: (self.pbar.setValue(p), self.lbl_status.setText(msg), self.log_box.append(msg)))
+        self._worker.finished_ok.connect(lambda ok, msg: (self.lbl_status.setText(msg), self.log_box.append(msg)))
+        self._worker.start()
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    pal = QPalette()
+    pal.setColor(QPalette.ColorRole.Window, QColor("#0b0c10"))
+    pal.setColor(QPalette.ColorRole.WindowText, QColor("#f4f4f5"))
+    pal.setColor(QPalette.ColorRole.Base, QColor("#0e1017"))
+    pal.setColor(QPalette.ColorRole.AlternateBase, QColor("#151926"))
+    pal.setColor(QPalette.ColorRole.Text, QColor("#f4f4f5"))
+    pal.setColor(QPalette.ColorRole.Button, QColor("#1b2030"))
+    pal.setColor(QPalette.ColorRole.ButtonText, QColor("#f4f4f5"))
+    pal.setColor(QPalette.ColorRole.Highlight, QColor("#34d399"))
+    pal.setColor(QPalette.ColorRole.HighlightedText, QColor("#090d16"))
+    app.setPalette(pal)
+    win = AphelioInstallerWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

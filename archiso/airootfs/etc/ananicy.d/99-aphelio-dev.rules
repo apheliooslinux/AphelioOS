@@ -1,0 +1,16 @@
+# Reglas personalizadas de ananicy-cpp para flujo de Programación en Aphelio OS
+
+# Editores e IDEs (alta respuesta de UI)
+{ "name": "nvim", "type": "LowLatency_RT" }
+{ "name": "code", "type": "Doc-View" }
+{ "name": "zed-editor", "type": "LowLatency_RT" }
+{ "name": "kitty", "type": "LowLatency_RT" }
+{ "name": "konsole", "type": "LowLatency_RT" }
+
+# Compiladores y herramientas pesadas (BG_CPUIO evita que congelen el escritorio/audio)
+{ "name": "rustc", "type": "BG_CPUIO" }
+{ "name": "cc1plus", "type": "BG_CPUIO" }
+{ "name": "clang", "type": "BG_CPUIO" }
+{ "name": "ld.lld", "type": "BG_CPUIO" }
+{ "name": "cargo", "type": "BG_CPUIO" }
+{ "name": "podman", "type": "BG_CPUIO" }

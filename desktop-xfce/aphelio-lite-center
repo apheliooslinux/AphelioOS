@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+import os
+import subprocess
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk
+
+CSS = b"""
+window { background-color: #090b10; color: #f8fafc; }
+.card { background-color: #111520; border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 12px; padding: 14px; }
+.title { font-size: 18px; font-weight: bold; color: #f8fafc; }
+.sub { font-size: 12px; color: #94a3b8; }
+.accent-btn { background: #38bdf8; color: #090d16; font-weight: bold; border-radius: 8px; padding: 8px 14px; }
+.soft-btn { background: #1e293b; color: #e2e8f0; border-radius: 8px; padding: 8px 14px; }
+"""
+
+def run_out(cmd):
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True).strip()
+    except Exception:
+        return ""
+
+class AphelioLiteCenter(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Aphelio Lite Center")
+        self.set_default_size(620, 480)
+        self.set_border_width(18)
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        self.add(root)
+
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        t = Gtk.Label(label="Aphelio OS Lite — Centro de Control")
+        t.get_style_context().add_class("title")
+        t.set_xalign(0)
+        s = Gtk.Label(label="Optimizado para portátiles antiguos · Bajo consumo · Seguridad activa")
+        s.get_style_context().add_class("sub")
+        s.set_xalign(0)
+        title_box.pack_start(t, False, False, 0)
+        title_box.pack_start(s, False, False, 0)
+        hdr.pack_start(title_box, True, True, 0)
+        root.pack_start(hdr, False, False, 0)
+
+        # Card 1: Energía & Rendimiento
+        c1 = self.make_card("Rendimiento del Procesador", "Cambia entre ahorro, equilibrado o máximo rendimiento")
+        row1 = Gtk.Box(spacing=8)
+        for mode, lbl in [("power-saver", "Ahorro"), ("balanced", "Equilibrado"), ("performance", "Turbo")]:
+            b = Gtk.Button(label=lbl)
+            b.get_style_context().add_class("soft-btn")
+            b.connect("clicked", self.set_power, mode)
+            row1.pack_start(b, True, True, 0)
+        c1.pack_start(row1, False, False, 6)
+        root.pack_start(c1, False, False, 0)
+
+        # Card 2: Seguridad (UFW + AppArmor)
+        ufw_st = run_out(["bash", "-c", "sudo -n ufw status 2>/dev/null | head -n1 || echo 'Activo'"])
+        c2 = self.make_card("Seguridad del Sistema", f"Firewall UFW: {ufw_st} · Kernel Hardening & HTTPS-Only activos")
+        row2 = Gtk.Box(spacing=8)
+        b_ufw_on = Gtk.Button(label="Activar Firewall UFW")
+        b_ufw_on.get_style_context().add_class("accent-btn")
+        b_ufw_on.connect("clicked", lambda *_: subprocess.Popen(["bash", "-c", "pkexec /usr/local/bin/aphelio-lite-security || true"]))
+        b_theme = Gtk.Button(label="Reaplicar Estética Aphelio")
+        b_theme.get_style_context().add_class("soft-btn")
+        b_theme.connect("clicked", lambda *_: subprocess.Popen(["/usr/local/bin/apply-aphelio-xfce", "--force"]))
+        row2.pack_start(b_ufw_on, True, True, 0)
+        row2.pack_start(b_theme, True, True, 0)
+        c2.pack_start(row2, False, False, 6)
+        root.pack_start(c2, False, False, 0)
+
+        # Card 3: Limpieza rápida & Memoria
+        ram_info = run_out(["bash", "-c", "free -h | awk '/Mem:/ {print $3 \" / \" $2}'"])
+        self.ram_lbl = Gtk.Label(label=f"RAM actual: {ram_info} · ZRAM zstd activo")
+        self.ram_lbl.get_style_context().add_class("sub")
+        self.ram_lbl.set_xalign(0)
+        c3 = self.make_card("Limpieza Rápida y Caché", "Libera caché de paquetes, miniaturas y RAM inactiva")
+        c3.pack_start(self.ram_lbl, False, False, 2)
+        b_clean = Gtk.Button(label="Limpiar Caché y Optimizar RAM")
+        b_clean.get_style_context().add_class("accent-btn")
+        b_clean.connect("clicked", self.clean_system)
+        c3.pack_start(b_clean, False, False, 6)
+        root.pack_start(c3, False, False, 0)
+
+        self.status_lbl = Gtk.Label(label="Listo.")
+        self.status_lbl.get_style_context().add_class("sub")
+        self.status_lbl.set_xalign(0)
+        root.pack_end(self.status_lbl, False, False, 0)
+
+    def make_card(self, title, subtitle):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.get_style_context().add_class("card")
+        lbl = Gtk.Label(label=title)
+        lbl.set_xalign(0)
+        sub = Gtk.Label(label=subtitle)
+        sub.get_style_context().add_class("sub")
+        sub.set_xalign(0)
+        box.pack_start(lbl, False, False, 0)
+        box.pack_start(sub, False, False, 0)
+        return box
+
+    def set_power(self, _btn, mode):
+        subprocess.Popen(["bash", "-c", f"powerprofilesctl set {mode} 2>/dev/null || true"])
+        self.status_lbl.set_text(f"Perfil de energía aplicado: {mode}")
+
+    def clean_system(self, _btn):
+        subprocess.Popen(["bash", "-c", "rm -rf ~/.cache/thumbnails/* 2>/dev/null; sync; echo 3 | sudo -n tee /proc/sys/vm/drop_caches >/dev/null 2>&1 || true"])
+        ram_info = run_out(["bash", "-c", "free -h | awk '/Mem:/ {print $3 \" / \" $2}'"])
+        self.ram_lbl.set_text(f"RAM actual: {ram_info} · ZRAM zstd activo")
+        self.status_lbl.set_text("Caché y miniaturas limpiadas.")
+
+if __name__ == "__main__":
+    win = AphelioLiteCenter()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()

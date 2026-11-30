@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""
+Aphelio OS Drag-to-Edge Snap Watcher (evdev)
+Streams real-time drag-to-edge OPEN / MOVE / DROP events over stdout to Quickshell
+so SnapLayouts opens before the top bar, highlights zones while dragging, and
+snaps the window immediately on mouse release.
+"""
+
+import fcntl
+import os
+import select
+import struct
+import sys
+import time
+from pathlib import Path
+
+EV_KEY = 0x01
+EV_REL = 0x02
+EV_ABS = 0x03
+BTN_LEFT = 0x110
+REL_X = 0x00
+REL_Y = 0x01
+ABS_X = 0x00
+ABS_Y = 0x01
+
+EVENT_FMT = "llHHi"
+EVENT_SIZE = struct.calcsize(EVENT_FMT)
+EVIOCGABS_X = 0x80184540
+EVIOCGABS_Y = 0x80184541
+
+
+def find_mouse_events() -> list[str]:
+    devs = []
+    txt = Path("/proc/bus/input/devices").read_text(encoding="utf-8", errors="ignore")
+    for block in txt.split("\n\n"):
+        if "mouse" in block:
+            for line in block.splitlines():
+                if line.startswith("H: Handlers="):
+                    for tok in line.split("=", 1)[1].split():
+                        if tok.startswith("event"):
+                            p = f"/dev/input/{tok}"
+                            if os.path.exists(p):
+                                devs.append(p)
+    return devs
+
+
+def get_abs_range(fd: int, req: int) -> tuple[int, int]:
+    try:
+        buf = fcntl.ioctl(fd, req, b"\x00" * 24)
+        _, minimum, maximum, _, _, _ = struct.unpack("6i", buf)
+        if maximum > minimum:
+            return minimum, maximum
+    except OSError:
+        pass
+    return 0, 32767
+
+
+def emit(msg: str) -> None:
+    sys.stdout.write(msg + "\n")
+    sys.stdout.flush()
+
+
+def main() -> int:
+    fds = {}
+    abs_ranges = {}
+    for path in find_mouse_events():
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            fds[fd] = path
+            abs_ranges[fd] = (
+                get_abs_range(fd, EVIOCGABS_X),
+                get_abs_range(fd, EVIOCGABS_Y),
+            )
+        except OSError:
+            pass
+
+    if not fds:
+        return 1
+
+    btn_left = False
+    nx, ny = 0.5, 0.5
+    drag_start_y = 0.5
+    edge_since = 0.0
+    triggered_this_drag = False
+    last_trigger = 0.0
+    last_move_emit = 0.0
+
+    while True:
+        rlist, _, _ = select.select(list(fds.keys()), [], [], 0.1)
+        now = time.monotonic()
+
+        for fd in rlist:
+            try:
+                data = os.read(fd, EVENT_SIZE * 32)
+            except OSError:
+                continue
+            for i in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE):
+                _, _, etype, code, val = struct.unpack(EVENT_FMT, data[i : i + EVENT_SIZE])
+                if etype == EV_KEY and code == BTN_LEFT:
+                    new_state = bool(val)
+                    if not btn_left and new_state:
+                        drag_start_y = ny
+                    if btn_left and not new_state and triggered_this_drag:
+                        emit(f"DROP {nx:.4f} {ny:.4f}")
+                    btn_left = new_state
+                    if not btn_left:
+                        triggered_this_drag = False
+                        edge_since = 0.0
+                elif etype == EV_ABS:
+                    (minx, maxx), (miny, maxy) = abs_ranges[fd]
+                    if code == ABS_X and maxx > minx:
+                        nx = max(0.0, min(1.0, (val - minx) / (maxx - minx)))
+                    elif code == ABS_Y and maxy > miny:
+                        ny = max(0.0, min(1.0, (val - miny) / (maxy - miny)))
+                elif etype == EV_REL:
+                    if code == REL_X:
+                        nx = max(0.0, min(1.0, nx + val / 1920.0))
+                    elif code == REL_Y:
+                        ny = max(0.0, min(1.0, ny + val / 1080.0))
+
+        if btn_left and drag_start_y > 0.055:
+            if triggered_this_drag:
+                if (now - last_move_emit) >= 0.025:
+                    last_move_emit = now
+                    emit(f"MOVE {nx:.4f} {ny:.4f}")
+            else:
+                # Trigger right before/at the top bar (ny <= 0.048 ~ 52px on 1080p) or side walls
+                at_top = ny <= 0.048
+                at_side = nx <= 0.012 or nx >= 0.988
+                if at_top or at_side:
+                    if edge_since == 0.0:
+                        edge_since = now
+                    need = 0.02 if at_top else 0.22
+                    if (now - edge_since) >= need and (now - last_trigger) > 0.6:
+                        triggered_this_drag = True
+                        last_trigger = now
+                        last_move_emit = now
+                        emit("OPEN")
+                        emit(f"MOVE {nx:.4f} {ny:.4f}")
+                else:
+                    edge_since = 0.0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

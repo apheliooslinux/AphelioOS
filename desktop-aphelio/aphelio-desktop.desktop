@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Aphelio Desktop
+Comment=Aphelio OS Native Wayland Desktop
+Exec=/usr/local/bin/aphelio-session
+Type=Application
+DesktopNames=Aphelio;wlroots
+Keywords=aphelio;wayland;desktop;shell;

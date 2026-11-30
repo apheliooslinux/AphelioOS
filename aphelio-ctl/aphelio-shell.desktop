@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Aphelio Shell
+Comment=Shell Wayland nativo de Aphelio OS
+Exec=/usr/local/bin/aphelio-shell
+Icon=aphelio-os
+Terminal=false
+Type=Application
+Categories=System;Utility;
+NoDisplay=true

@@ -1,0 +1,13 @@
+[Unit]
+Description=Aphelio OS Live Environment Initializer & Performance Tuner
+After=systemd-sysusers.service systemd-tmpfiles-setup.service local-fs.target
+Before=display-manager.service
+ConditionPathExists=/run/archiso/bootmnt
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/aphelio-live-init
+
+[Install]
+WantedBy=multi-user.target

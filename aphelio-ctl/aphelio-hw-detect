@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Aphelio OS — Detección automática, instalación y actualización de drivers GPU (NVIDIA / AMD / Intel)
+STAMP_FILE="/var/lib/aphelio/hw-configured"
+MODE="auto"
+case "${1:-}" in
+    --force)  MODE="force" ;;
+    --update) MODE="update" ;;
+    --status) MODE="status" ;;
+esac
+
+if [[ "$MODE" == "status" ]]; then
+    echo "=== Aphelio OS — Estado de GPU y Drivers ==="
+    lspci -k | grep -EA3 'VGA|3D|Display' || true
+    echo ""
+    echo "Paquetes gráficos instalados:"
+    pacman -Q 2>/dev/null | grep -E '^(nvidia|mesa|vulkan-|intel-media-driver|libva-)' || true
+    exit 0
+fi
+
+if [[ "$MODE" == "auto" && -f "$STAMP_FILE" ]]; then
+    exit 0
+fi
+
+if [[ $EUID -ne 0 ]]; then
+    echo "Ejecuta como root: sudo aphelio-hw-detect" >&2
+    exit 1
+fi
+
+mkdir -p /var/lib/aphelio /etc/modprobe.d
+
+echo "[Aphelio HW] Analizando CPU y GPU del equipo..."
+PCI_GPU="$(lspci -nn | grep -iE 'VGA|3D|Display' || true)"
+PKGS=()
+HAS_NVIDIA=0
+
+if echo "$PCI_GPU" | grep -qiE '10de:|NVIDIA'; then
+    HAS_NVIDIA=1
+    echo "[Aphelio HW] GPU NVIDIA detectada -> instalando driver Open DKMS + Vulkan + VAAPI..."
+    PKGS+=(nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings libva-nvidia-driver)
+fi
+
+if echo "$PCI_GPU" | grep -qiE '1002:|AMD|ATI|Radeon'; then
+    echo "[Aphelio HW] GPU AMD Radeon detectada -> asegurando Mesa + Vulkan RADV + VAAPI..."
+    PKGS+=(mesa vulkan-radeon lib32-mesa lib32-vulkan-radeon)
+fi
+
+if echo "$PCI_GPU" | grep -qiE '8086:|Intel'; then
+    echo "[Aphelio HW] GPU Intel detectada -> asegurando Mesa + Vulkan ANV + Media Driver..."
+    PKGS+=(mesa vulkan-intel lib32-mesa lib32-vulkan-intel intel-media-driver)
+fi
+
+if lscpu | grep -qi 'AuthenticAMD'; then
+    PKGS+=(amd-ucode)
+elif lscpu | grep -qi 'GenuineIntel'; then
+    PKGS+=(intel-ucode)
+fi
+
+if [[ ${#PKGS[@]} -gt 0 ]]; then
+    echo "[Aphelio HW] Descargando e instalando/actualizando drivers: ${PKGS[*]}"
+    PAC_FLAGS=(--noconfirm --needed)
+    if [[ "$MODE" == "update" ]]; then
+        PAC_FLAGS=(--noconfirm)
+        pacman -Syu --noconfirm || true
+    fi
+    if pacman -Sy "${PAC_FLAGS[@]}" "${PKGS[@]}"; then
+        if [[ $HAS_NVIDIA -eq 1 ]]; then
+            printf 'options nvidia_drm modeset=1 fbdev=1\n' > /etc/modprobe.d/aphelio-nvidia.conf
+        fi
+        touch "$STAMP_FILE"
+        echo "[Aphelio HW] Drivers y firmware instalados/actualizados correctamente."
+    else
+        echo "[Aphelio HW] No se pudieron descargar paquetes (¿sin red?). Se reintentará en el próximo arranque." >&2
+        exit 0
+    fi
+else
+    touch "$STAMP_FILE"
+fi

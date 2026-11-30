@@ -1,0 +1,8 @@
+# Aphelio OS — Definiciones de tipos para ananicy-cpp (100% propio)
+{ "type": "LowLatency_RT", "nice": -15, "ioclass": "best-effort", "ionice": 0, "latency_nice": -15 }
+{ "type": "Game",          "nice": -8,  "ioclass": "best-effort", "ionice": 0, "latency_nice": -10 }
+{ "type": "Player-Video",  "nice": -5,  "ioclass": "best-effort", "ionice": 1, "latency_nice": -5  }
+{ "type": "Image-Editor",  "nice": -3,  "ioclass": "best-effort", "ionice": 2, "latency_nice": -3  }
+{ "type": "Doc-View",      "nice": -2,  "ioclass": "best-effort", "ionice": 2, "latency_nice": -2  }
+{ "type": "Heavy_CPU",     "nice": 5,   "ioclass": "best-effort", "ionice": 5, "latency_nice": 5   }
+{ "type": "BG_CPUIO",      "nice": 15,  "ioclass": "idle",        "ionice": 7, "latency_nice": 15  }

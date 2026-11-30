@@ -1,0 +1,357 @@
+# Maintainer: Aphelio OS Team <aphelio-os@local>
+# Kernel propio de Aphelio OS:
+#   APHELIO_EDITION=lite -> linux-aphelio     (x86_64 universal v1, Full LTO, PREEMPT fijo, THP madvise, bajo RAM)
+#   APHELIO_EDITION=pro  -> linux-aphelio-pro (x86-64-v3 AVX2, Full LTO, PREEMPT fijo, THP always, máxima potencia)
+
+: "${APHELIO_EDITION:=lite}"
+: "${APHELIO_LTO:=thin}"
+: "${APHELIO_HZ:=1000}"
+: "${APHELIO_AUTOFDO:=no}"
+: "${APHELIO_AUTOFDO_PROFILE:=}"
+
+if [[ "$APHELIO_EDITION" == "pro" ]]; then
+  _pkgsuffix="aphelio-pro"
+  : "${APHELIO_CPU_OPT:=generic_v3}"
+  : "${APHELIO_THP:=always}"
+  _edition_label="Pro Max-Power (x86-64-v3 + Full LTO + BORE + PREEMPT + BBRv3)"
+else
+  _pkgsuffix="aphelio"
+  : "${APHELIO_CPU_OPT:=generic_v1}"
+  : "${APHELIO_THP:=madvise}"
+  _edition_label="Lite Universal (x86_64 + Full LTO + BORE + PREEMPT + BBRv3 + MGLRU)"
+fi
+
+pkgbase="linux-${_pkgsuffix}"
+pkgname=("$pkgbase" "$pkgbase-headers")
+_major=7.3
+_minor=6
+_tagrel=3
+pkgver=${_major}.${_minor}
+pkgrel=1
+_srcname="cachyos-${_major}.${_minor}-${_tagrel}"
+_patchsource="https://raw.githubusercontent.com/cachyos/kernel-patches/master/${_major}"
+_cachyconfig="https://raw.githubusercontent.com/CachyOS/linux-cachyos/master/linux-cachyos/config"
+
+pkgdesc="Aphelio OS Kernel — ${_edition_label}"
+arch=('x86_64')
+url='https://github.com/AphelioOS/linux-aphelio'
+license=('GPL-2.0-only')
+options=('!strip' '!debug' '!lto')
+
+makedepends=(
+  bc
+  binutils
+  clang
+  cpio
+  gettext
+  glibc
+  libelf
+  libgcc
+  lld
+  llvm
+  openssl
+  pahole
+  perl
+  python
+  rust
+  rust-bindgen
+  rust-src
+  tar
+  xxhash
+  xz
+  zlib
+  zstd
+)
+
+source=(
+  "https://github.com/CachyOS/linux/releases/download/${_srcname}/${_srcname}.tar.gz"
+  "config::${_cachyconfig}"
+  "${_patchsource}/misc/dkms-clang.patch"
+  "${_patchsource}/sched/0001-bore-cachy.patch"
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+BUILD_FLAGS=(
+  CC=clang
+  LD=ld.lld
+  LLVM=1
+  LLVM_IAS=1
+)
+
+export KBUILD_BUILD_HOST=aphelio
+export KBUILD_BUILD_USER=aphelio-os
+export KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})"
+
+prepare() {
+  cd "$_srcname"
+
+  echo "[Aphelio Kernel:${APHELIO_EDITION}] Configurando versión y firma Aphelio..."
+  echo "-$pkgrel" > localversion.10-pkgrel
+  echo "-${_pkgsuffix}" > localversion.20-pkgname
+
+  # Firma Aphelio en el arranque temprano del kernel (init/main.c)
+  APHELIO_BANNER="$_edition_label" python3 - <<'PY'
+import os
+from pathlib import Path
+p = Path("init/main.c")
+src = p.read_text(encoding="utf-8")
+needle = 'pr_notice("%s", linux_banner);'
+label = os.environ["APHELIO_BANNER"]
+sig = f'pr_notice("%s", linux_banner);\n\tpr_info("Aphelio OS Kernel [{label}] initialized\\n");'
+if needle in src and "Aphelio OS Kernel [" not in src:
+    p.write_text(src.replace(needle, sig, 1), encoding="utf-8")
+PY
+
+  local src
+  for patch in "${source[@]}"; do
+    patch="${patch%%::*}"
+    src="${patch##*/}"
+    [[ "$src" == *.patch ]] || continue
+    echo "[Aphelio Kernel:${APHELIO_EDITION}] Aplicando parche $src..."
+    patch -Np1 < "../$src"
+  done
+
+  echo "[Aphelio Kernel:${APHELIO_EDITION}] Aplicando configuración base de drivers universales..."
+  cp ../config .config
+
+  # 1. Arquitectura CPU (v1 universal para Lite, v3 AVX2 para Pro, o native)
+  case "${APHELIO_CPU_OPT^^}" in
+    GENERIC_V[1-4])
+      scripts/config -e GENERIC_CPU -d MZEN4 -d X86_NATIVE_CPU \
+        --set-val X86_64_VERSION "${APHELIO_CPU_OPT//[!0-9]/}"
+      ;;
+    NATIVE)
+      scripts/config -d GENERIC_CPU -d MZEN4 -e X86_NATIVE_CPU
+      ;;
+    *)
+      scripts/config -e GENERIC_CPU -d MZEN4 -d X86_NATIVE_CPU --set-val X86_64_VERSION 1
+      ;;
+  esac
+
+  # 2. Scheduler BORE + Preempción estática (sin overhead de PREEMPT_DYNAMIC) + 1000 Hz + Tickless
+  scripts/config \
+    -e CACHY \
+    -e SCHED_BORE \
+    -e PREEMPT \
+    -d PREEMPT_DYNAMIC \
+    -d PREEMPT_LAZY \
+    -d HZ_300 \
+    -e "HZ_${APHELIO_HZ}" \
+    --set-val HZ "${APHELIO_HZ}" \
+    -d HZ_PERIODIC \
+    -d HZ_IDLE \
+    -d NO_HZ_IDLE \
+    -d CONTEXT_TRACKING_FORCE \
+    -e NO_HZ_FULL_NODEF \
+    -e NO_HZ_FULL \
+    -e NO_HZ \
+    -e NO_HZ_COMMON \
+    -e CONTEXT_TRACKING
+
+  # 3. Compilador: Clang Full LTO + -O3 (máxima optimización inter-procedural)
+  scripts/config \
+    -d CC_OPTIMIZE_FOR_PERFORMANCE \
+    -e CC_OPTIMIZE_FOR_PERFORMANCE_O3
+
+  case "$APHELIO_LTO" in
+    thin) scripts/config -e LTO_CLANG_THIN -d LTO_CLANG_FULL -d LTO_NONE ;;
+    none) scripts/config -e LTO_NONE -d LTO_CLANG_THIN -d LTO_CLANG_FULL ;;
+    *)    scripts/config -e LTO_CLANG_FULL -d LTO_CLANG_THIN -d LTO_NONE ;;
+  esac
+
+  # AutoFDO opcional (PGO real con perf)
+  if [[ "$APHELIO_AUTOFDO" == "yes" ]]; then
+    scripts/config -e AUTOFDO_CLANG
+    if [[ -n "$APHELIO_AUTOFDO_PROFILE" && -f "$APHELIO_AUTOFDO_PROFILE" ]]; then
+      BUILD_FLAGS+=(CLANG_AUTOFDO_PROFILE="$APHELIO_AUTOFDO_PROFILE")
+    fi
+  fi
+
+  # 4. Memoria y Swap: MGLRU + THP (madvise en Lite, always en Pro) + ZRAM ZSTD integrado
+  if [[ "$APHELIO_THP" == "always" ]]; then
+    scripts/config -d TRANSPARENT_HUGEPAGE_MADVISE -e TRANSPARENT_HUGEPAGE_ALWAYS
+  else
+    scripts/config -d TRANSPARENT_HUGEPAGE_ALWAYS -e TRANSPARENT_HUGEPAGE_MADVISE
+  fi
+
+  scripts/config \
+    -e LRU_GEN \
+    -e LRU_GEN_ENABLED \
+    -e ZRAM \
+    -e ZRAM_BACKEND_ZSTD \
+    --set-str ZRAM_DEF_COMP zstd \
+    -e ZRAM_DEF_COMP_ZSTD
+
+  # 5. Almacenamiento y Red: Btrfs + BFQ/Kyber + BBRv3 + CAKE + NTSYNC integrados
+  scripts/config \
+    -e BTRFS_FS \
+    -e IOSCHED_BFQ \
+    -e BFQ_GROUP_IOSCHED \
+    -e MQ_IOSCHED_KYBER \
+    -e NTSYNC \
+    -m TCP_CONG_CUBIC \
+    -d DEFAULT_CUBIC \
+    -m TCP_CONG_BBR \
+    -e TCP_CONG_BBR3 \
+    -d DEFAULT_BBR \
+    -e DEFAULT_BBR3 \
+    --set-str DEFAULT_TCP_CONG bbr3 \
+    -e NET_SCH_CAKE \
+    -e NET_SCH_FQ \
+    -m NET_SCH_FQ_CODEL \
+    -d DEFAULT_FQ_CODEL \
+    -e DEFAULT_FQ
+
+  # 6. Firma/Identidad y Seguridad
+  scripts/config \
+    --set-str DEFAULT_HOSTNAME aphelio \
+    -e SECURITY_APPARMOR \
+    -e DEFAULT_SECURITY_APPARMOR \
+    -e STACKPROTECTOR_STRONG
+
+  echo "[Aphelio Kernel:${APHELIO_EDITION}] Resolviendo dependencias de .config..."
+  yes "" | make "${BUILD_FLAGS[@]}" olddefconfig >/dev/null
+  make "${BUILD_FLAGS[@]}" prepare
+  make -s kernelrelease > version
+  echo "[Aphelio Kernel:${APHELIO_EDITION}] Versión preparada: $(<version)"
+}
+
+build() {
+  cd "$_srcname"
+  if [[ "$APHELIO_AUTOFDO" == "yes" && -n "$APHELIO_AUTOFDO_PROFILE" && -f "$APHELIO_AUTOFDO_PROFILE" ]]; then
+    make "${BUILD_FLAGS[@]}" CLANG_AUTOFDO_PROFILE="$APHELIO_AUTOFDO_PROFILE" -j"$(nproc)" all
+  else
+    make "${BUILD_FLAGS[@]}" -j"$(nproc)" all
+  fi
+  make -C tools/bpf/bpftool vmlinux.h feature-clang-bpf-co-re=1
+}
+
+_sign_modules() {
+  local sign_script="${srcdir}/${_srcname}/scripts/sign-file"
+  local sign_key
+  sign_key="$(grep -Po 'CONFIG_MODULE_SIG_KEY="\K[^"]*' "${srcdir}/${_srcname}/.config")"
+  if [[ ! "$sign_key" =~ ^/ ]]; then
+    sign_key="${srcdir}/${_srcname}/${sign_key}"
+  fi
+  local sign_cert="${srcdir}/${_srcname}/certs/signing_key.x509"
+  local hash_algo
+  hash_algo="$(grep -Po 'CONFIG_MODULE_SIG_HASH="\K[^"]*' "${srcdir}/${_srcname}/.config")"
+
+  local strip_bin="llvm-strip"
+  [ "$APHELIO_LTO" = "none" ] && strip_bin="strip"
+
+  find "$1" -type f -name '*.ko' -print \
+    -exec "${strip_bin}" --strip-debug '{}' \; \
+    -exec "${sign_script}" "${hash_algo}" "${sign_key}" "${sign_cert}" '{}' \;
+}
+
+_package() {
+  pkgdesc="$pkgdesc"
+  depends=('coreutils' 'kmod' 'initramfs')
+  optdepends=(
+    'wireless-regdb: canales Wi-Fi según país'
+    'linux-firmware: firmware para hardware moderno'
+    'scx-scheds: schedulers sched-ext en espacio de usuario'
+  )
+  provides=(
+    "linux=${pkgver}"
+    "linux-cachyos=${pkgver}"
+    VIRTUALBOX-GUEST-MODULES
+    WIREGUARD-MODULE
+    KSMBD-MODULE
+    V4L2LOOPBACK-MODULE
+    NTSYNC-MODULE
+    VHBA-MODULE
+    ADIOS-MODULE
+  )
+
+  cd "$_srcname"
+  local modulesdir="$pkgdir/usr/lib/modules/$(<version)"
+
+  install -Dm644 "$(make -s image_name)" "$modulesdir/vmlinuz"
+  echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+
+  ZSTD_CLEVEL=19 make "${BUILD_FLAGS[@]}" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+    DEPMOD=/doesnt/exist modules_install
+
+  rm -f "$modulesdir/build"
+}
+
+_package-headers() {
+  pkgdesc="Headers y scripts para compilar módulos DKMS en $pkgbase"
+  depends=(
+    binutils clang glibc libelf libgcc lld llvm openssl
+    'pahole>=1:1.32-2' xxhash zlib zstd "$pkgbase"
+  )
+  provides=(LINUX-HEADERS "linux-headers=${pkgver}" "linux-cachyos-headers=${pkgver}")
+
+  cd "${_srcname}"
+  local builddir="$pkgdir/usr/lib/modules/$(<version)/build"
+
+  install -Dt "$builddir" -m644 .config Makefile Module.symvers System.map \
+    localversion.* version vmlinux
+  install -Dt "$builddir" -m644 tools/bpf/bpftool/vmlinux.h
+  install -Dt "$builddir/kernel" -m644 kernel/Makefile
+  install -Dt "$builddir/arch/x86" -m644 arch/x86/Makefile
+  cp -t "$builddir" -a scripts
+  ln -srt "$builddir" "$builddir/scripts/gdb/vmlinux-gdb.py"
+
+  install -Dt "$builddir/tools/objtool" tools/objtool/objtool
+  if [ -f tools/bpf/resolve_btfids/resolve_btfids ]; then
+    install -Dt "$builddir/tools/bpf/resolve_btfids" tools/bpf/resolve_btfids/resolve_btfids
+  fi
+
+  cp -t "$builddir" -a include
+  cp -t "$builddir/arch/x86" -a arch/x86/include
+  install -Dt "$builddir/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+
+  install -Dt "$builddir/drivers/md" -m644 drivers/md/*.h
+  install -Dt "$builddir/net/mac80211" -m644 net/mac80211/*.h
+  install -Dt "$builddir/drivers/media/i2c" -m644 drivers/media/i2c/msp3400-driver.h
+  install -Dt "$builddir/drivers/media/usb/dvb-usb" -m644 drivers/media/usb/dvb-usb/*.h
+  install -Dt "$builddir/drivers/media/dvb-frontends" -m644 drivers/media/dvb-frontends/*.h
+  install -Dt "$builddir/drivers/media/tuners" -m644 drivers/media/tuners/*.h
+  install -Dt "$builddir/drivers/iio/common/hid-sensors" -m644 drivers/iio/common/hid-sensors/*.h
+
+  find . -name 'Kconfig*' -exec install -Dm644 {} "$builddir/{}" \;
+
+  if compgen -G "rust/*.rmeta" 1>/dev/null; then
+    install -Dt "$builddir/rust" -m644 rust/*.rmeta
+  fi
+  if compgen -G "rust/*.so" 1>/dev/null; then
+    install -Dt "$builddir/rust" rust/*.so
+  fi
+  if [ -d rust/kernel ]; then
+    while IFS= read -r -d "" _gen; do
+      install -Dm644 "$_gen" "$builddir/$_gen"
+    done < <(find rust -type f -name 'generated_*.rs' -print0)
+  fi
+
+  make INSTALL_MOD_PATH="$pkgdir/usr" vdso_install link=
+
+  local arch
+  for arch in "$builddir"/arch/*/; do
+    [[ $arch = */x86/ ]] && continue
+    rm -r "$arch"
+  done
+  rm -rf "$builddir/Documentation"
+  find -L "$builddir" -type l -delete
+  find "$builddir" -type f -name '*.o' -delete
+
+  local file
+  while read -rd '' file; do
+    case "$(file -Sib "$file")" in
+      application/x-sharedlib\;*) strip -v $STRIP_SHARED "$file" ;;
+      application/x-archive\;*)   strip -v $STRIP_STATIC "$file" ;;
+      application/x-executable\;*) strip -v $STRIP_BINARIES "$file" ;;
+      application/x-pie-executable\;*) strip -v $STRIP_SHARED "$file" ;;
+    esac
+  done < <(find "$builddir" -type f -perm -u+x ! -name vmlinux -print0)
+
+  strip -v $STRIP_STATIC "$builddir/vmlinux"
+}
+
+package_linux-aphelio() { _package; }
+package_linux-aphelio-headers() { _package-headers; }
+package_linux-aphelio-pro() { _package; }
+package_linux-aphelio-pro-headers() { _package-headers; }

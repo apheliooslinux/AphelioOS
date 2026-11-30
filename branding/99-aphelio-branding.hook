@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = lsb-release
+Target = cachyos-hooks
+
+[Action]
+Description = Manteniendo identidad Aphelio OS (sin rastros de otras distros)...
+When = PostTransaction
+Exec = /usr/local/bin/aphelio-apply-branding

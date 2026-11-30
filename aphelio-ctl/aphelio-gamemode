@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Aphelio OS — Modo Juego de máxima prioridad y rendimiento (CPU/GPU/Kernel/Gamemode)
+STATE_FILE="/tmp/aphelio-gamemode.state"
+CMD="${1:-status}"
+
+set_cpu_governor() {
+    local gov="$1"
+    for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        [[ -w "$f" ]] && echo "$gov" > "$f" 2>/dev/null || true
+    done
+}
+
+set_amd_dpm() {
+    local level="$1"
+    for f in /sys/class/drm/card*/device/power_dpm_force_performance_level; do
+        [[ -w "$f" ]] && echo "$level" > "$f" 2>/dev/null || true
+    done
+}
+
+case "$CMD" in
+    on)
+        powerprofilesctl set performance 2>/dev/null || true
+        if [[ $EUID -eq 0 ]]; then
+            set_cpu_governor performance
+            set_amd_dpm high
+            sysctl -w vm.compaction_proactiveness=0 kernel.sched_autogroup_enabled=1 >/dev/null 2>&1 || true
+        fi
+        if ! pgrep -f '[a]phelio-gamemode-inhibit' >/dev/null 2>&1; then
+            systemd-inhibit --what=idle:sleep --who=AphelioGameMode --why=aphelio-gamemode-inhibit sleep 86400 >/dev/null 2>&1 &
+        fi
+        systemctl --user start gamemoded.service 2>/dev/null || true
+        echo "1" > "$STATE_FILE" 2>/dev/null || true
+        ;;
+    off)
+        pkill -f '[a]phelio-gamemode-inhibit' 2>/dev/null || true
+        powerprofilesctl set balanced 2>/dev/null || true
+        if [[ $EUID -eq 0 ]]; then
+            local_gov="schedutil"
+            if [[ -r /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors ]]; then
+                if ! grep -qw "schedutil" /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors; then
+                    local_gov="powersave"
+                fi
+            fi
+            set_cpu_governor "$local_gov"
+            set_amd_dpm auto
+        fi
+        echo "0" > "$STATE_FILE" 2>/dev/null || true
+        ;;
+    status)
+        if [[ -f "$STATE_FILE" ]] && [[ "$(cat "$STATE_FILE" 2>/dev/null)" == "1" ]]; then
+            echo "1"
+        else
+            echo "0"
+        fi
+        ;;
+    run)
+        shift || true
+        if [[ $# -eq 0 ]]; then
+            echo "Uso: $0 run <comando...>" >&2
+            exit 1
+        fi
+        export PROTON_USE_NTSYNC=1
+        export WINE_FULLSCREEN_FSR=1
+        if [[ -r /usr/lib/libmimalloc.so ]]; then
+            export LD_PRELOAD="/usr/lib/libmimalloc.so${LD_PRELOAD:+:$LD_PRELOAD}"
+        fi
+        if command -v gamemoderun &>/dev/null; then
+            exec gamemoderun "$@"
+        else
+            exec "$@"
+        fi
+        ;;
+    *)
+        echo "Uso: $0 {on|off|status|run <cmd>}" >&2
+        exit 1
+        ;;
+esac

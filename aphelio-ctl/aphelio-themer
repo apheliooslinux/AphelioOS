@@ -1,0 +1,568 @@
+#!/usr/bin/env python3
+"""
+Aphelio OS Dynamic Wallpaper Themer (Material-You / Matugen-style)
+Extracts harmonized accent & dark tinted surface colors from any image or video
+wallpaper and applies them to Quickshell, KDE/Qt (Dolphin/Kate), GTK 3/4,
+Kitty terminal, and Labwc window decorations.
+"""
+
+import colorsys
+import json
+import math
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
+
+
+VIDEO_EXTS = (".mp4", ".mkv", ".webm", ".mov")
+
+
+def clamp(v: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, v))
+
+
+def hls_to_hex(h: float, l: float, s: float) -> str:
+    r, g, b = colorsys.hls_to_rgb(h % 1.0, clamp(l, 0.0, 1.0), clamp(s, 0.0, 1.0))
+    return f"#{int(round(r * 255)):02x}{int(round(g * 255)):02x}{int(round(b * 255)):02x}"
+
+
+def hex_to_rgb_csv(hx: str) -> str:
+    hx = hx.lstrip("#")
+    return f"{int(hx[0:2], 16)},{int(hx[2:4], 16)},{int(hx[4:6], 16)}"
+
+
+def extract_palette(img_path: str, scheme: str = "vibrant") -> dict:
+    src = img_path
+    tmp_frame = "/tmp/aphelio-wp-frame.jpg"
+    if img_path.lower().endswith(VIDEO_EXTS):
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", "1", "-i", img_path, "-frames:v", "1", "-vf", "scale=160:-1", tmp_frame],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=4,
+                check=False,
+            )
+            if not os.path.exists(tmp_frame):
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", img_path, "-frames:v", "1", "-vf", "scale=160:-1", tmp_frame],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=4,
+                    check=False,
+                )
+            if os.path.exists(tmp_frame):
+                src = tmp_frame
+        except Exception:
+            pass
+
+    img = QImage(src)
+    if img.isNull():
+        # Fallback cosmic Aphelio palette
+        return build_palette_from_hls(0.56, 0.64, 0.85, scheme)
+
+    scaled = img.scaled(96, 54, Qt.IgnoreAspectRatio, Qt.SmoothTransformation).convertToFormat(QImage.Format_RGB888)
+    w, h_px = scaled.width(), scaled.height()
+
+    # 15 hue buckets (24 deg each)
+    buckets = [{"w": 0.0, "sin": 0.0, "cos": 0.0, "s": 0.0, "l": 0.0} for _ in range(15)]
+    total_w = 0.0
+    avg_sin = 0.0
+    avg_cos = 0.0
+
+    ptr = scaled.bits()
+    stride = scaled.bytesPerLine()
+    mv = memoryview(ptr)
+
+    for y in range(h_px):
+        row_off = y * stride
+        for x in range(w):
+            off = row_off + x * 3
+            r = mv[off] / 255.0
+            g = mv[off + 1] / 255.0
+            b = mv[off + 2] / 255.0
+            hue, lum, sat = colorsys.rgb_to_hls(r, g, b)
+
+            # Ignore near-black / near-white for accent vibrancy
+            if lum < 0.07 or lum > 0.94:
+                continue
+
+            ang = hue * 2.0 * math.pi
+            # Reward saturated mid-tones strongly
+            vib_w = (sat ** 1.35) * max(0.15, 1.0 - abs(lum - 0.52) * 1.25) + 0.015
+            bidx = int((hue % 1.0) * 15) % 15
+            bk = buckets[bidx]
+            bk["w"] += vib_w
+            bk["sin"] += math.sin(ang) * vib_w
+            bk["cos"] += math.cos(ang) * vib_w
+            bk["s"] += sat * vib_w
+            bk["l"] += lum * vib_w
+
+            avg_sin += math.sin(ang) * vib_w
+            avg_cos += math.cos(ang) * vib_w
+            total_w += vib_w
+
+    if total_w <= 0.01:
+        return build_palette_from_hls(0.56, 0.64, 0.85, scheme)
+
+    best = max(buckets, key=lambda b: b["w"])
+    if best["w"] > 0.01:
+        dom_h = (math.atan2(best["sin"], best["cos"]) / (2.0 * math.pi)) % 1.0
+        dom_s = best["s"] / best["w"]
+        dom_l = best["l"] / best["w"]
+    else:
+        dom_h = (math.atan2(avg_sin, avg_cos) / (2.0 * math.pi)) % 1.0
+        dom_s = 0.72
+        dom_l = 0.58
+
+    return build_palette_from_hls(dom_h, dom_l, dom_s, scheme)
+
+
+def build_palette_from_hls(h: float, dom_l: float, s: float, scheme: str = "vibrant") -> dict:
+    sch = (scheme or "vibrant").strip().lower()
+
+    acc_h = h
+    light_h = h
+    surf_h = h
+    acc_l = 0.65
+    light_l = 0.83
+    base_l = 0.095
+
+    if sch == "monochrome":
+        acc_s = 0.04
+        light_s = 0.04
+        surf_s = 0.02
+        acc_l = 0.82
+        light_l = 0.94
+        border_s = 0.08
+    elif sch == "content":
+        acc_s = clamp(s, 0.48, 0.88)
+        light_s = clamp(acc_s * 0.85, 0.40, 0.82)
+        surf_s = clamp(acc_s * 0.40, 0.22, 0.44)
+        border_s = clamp(acc_s * 0.58, 0.30, 0.64)
+    elif sch == "tonal-spot":
+        acc_s = clamp(max(0.56, s * 0.92), 0.52, 0.82)
+        light_s = clamp(acc_s * 0.82, 0.46, 0.78)
+        surf_s = 0.28
+        border_s = 0.48
+    elif sch == "fruit-salad":
+        acc_h = (h + 0.12) % 1.0
+        light_h = (h - 0.12) % 1.0
+        surf_h = (h + 0.04) % 1.0
+        acc_s = clamp(max(0.76, s * 1.08), 0.72, 0.94)
+        light_s = clamp(acc_s * 0.90, 0.62, 0.90)
+        surf_s = clamp(acc_s * 0.46, 0.30, 0.50)
+        border_s = clamp(acc_s * 0.72, 0.50, 0.78)
+    elif sch == "rainbow":
+        acc_h = h
+        light_h = (h + 0.18) % 1.0
+        surf_h = (h + 0.06) % 1.0
+        acc_s = clamp(max(0.82, s * 1.12), 0.78, 0.96)
+        light_s = clamp(acc_s * 0.92, 0.68, 0.94)
+        surf_s = clamp(acc_s * 0.48, 0.32, 0.52)
+        border_s = clamp(acc_s * 0.76, 0.52, 0.82)
+    elif sch == "faithful":
+        acc_s = clamp(s, 0.28, 0.94)
+        acc_l = clamp(dom_l, 0.54, 0.72)
+        light_s = clamp(acc_s * 0.88, 0.25, 0.88)
+        surf_s = clamp(acc_s * 0.42, 0.16, 0.44)
+        border_s = clamp(acc_s * 0.62, 0.25, 0.66)
+    elif sch == "soft":
+        acc_s = clamp(s * 0.72, 0.42, 0.62)
+        acc_l = 0.74
+        light_l = 0.88
+        light_s = clamp(acc_s * 0.85, 0.38, 0.58)
+        surf_s = 0.24
+        border_s = 0.40
+    elif sch == "expressive":
+        acc_h = (h + 0.33) % 1.0
+        light_h = (h + 0.45) % 1.0
+        surf_h = (h + 0.15) % 1.0
+        acc_s = clamp(max(0.84, s * 1.15), 0.78, 0.96)
+        light_s = clamp(acc_s * 0.90, 0.68, 0.92)
+        surf_s = clamp(acc_s * 0.46, 0.32, 0.50)
+        border_s = clamp(acc_s * 0.75, 0.54, 0.82)
+    if sch == "obsidian":
+        return {
+            "accent": "#f7f2e6",
+            "accentLight": "#ffffff",
+            "surfaceBase": "#08090d",
+            "surfaceView": "#0d0f15",
+            "surfaceAlt": "#141720",
+            "surfaceButton": "#1c202c",
+            "borderActive": "#e2ddd5",
+            "borderInactive": "#202430",
+            "textPrimary": "#f8fafc",
+            "textSecondary": "#cbd5e1",
+            "textMuted": "#71717a",
+        }
+    elif sch == "muted":
+        acc_s = clamp(s * 0.52, 0.24, 0.42)
+        acc_l = 0.60
+        light_l = 0.78
+        light_s = clamp(acc_s * 0.85, 0.20, 0.38)
+        surf_s = 0.16
+        border_s = 0.30
+    else:
+        # "vibrant" (default) — lively, saturated accents & rich tinted surfaces
+        acc_s = clamp(max(0.84, s * 1.18), 0.80, 0.98)
+        acc_l = 0.66
+        light_l = 0.84
+        light_s = clamp(acc_s * 0.92, 0.68, 0.95)
+        surf_s = clamp(acc_s * 0.24, 0.14, 0.26)
+        border_s = clamp(acc_s * 0.72, 0.48, 0.78)
+
+    accent = hls_to_hex(acc_h, acc_l, acc_s)
+    accent_light = hls_to_hex(light_h, light_l, light_s)
+
+    # Sleek deep obsidian surfaces with subtle wallpaper hue tint & clear depth hierarchy
+    obs_l = min(base_l, 0.072)
+    surface_base = hls_to_hex(surf_h, obs_l, surf_s)
+    surface_view = hls_to_hex(surf_h, obs_l + 0.024, surf_s * 0.88)
+    surface_alt = hls_to_hex(surf_h, obs_l + 0.056, surf_s * 0.85)
+    surface_btn = hls_to_hex(surf_h, obs_l + 0.092, surf_s * 0.82)
+    border_active = hls_to_hex(acc_h, 0.52 if sch == "vibrant" else 0.44, border_s)
+    border_inactive = hls_to_hex(surf_h, 0.17, surf_s * 0.80)
+
+    txt_s = 0.04 if sch == "monochrome" else (0.26 if sch == "vibrant" else 0.20)
+    text_primary = hls_to_hex(surf_h, 0.96, txt_s)
+    text_secondary = hls_to_hex(surf_h, 0.80, txt_s * 0.85)
+    text_muted = hls_to_hex(surf_h, 0.62, txt_s * 0.75)
+
+    return {
+        "accent": accent,
+        "accentLight": accent_light,
+        "surfaceBase": surface_base,
+        "surfaceView": surface_view,
+        "surfaceAlt": surface_alt,
+        "surfaceButton": surface_btn,
+        "borderActive": border_active,
+        "borderInactive": border_inactive,
+        "textPrimary": text_primary,
+        "textSecondary": text_secondary,
+        "textMuted": text_muted,
+    }
+
+
+def apply_kdeglobals(pal: dict, home: Path) -> None:
+    kde_path = home / ".config" / "kdeglobals"
+    scheme_path = home / ".local" / "share" / "color-schemes" / "AphelioDynamic.colors"
+    acc = hex_to_rgb_csv(pal['accent'])
+    acc_l = hex_to_rgb_csv(pal['accentLight'])
+    fg = hex_to_rgb_csv(pal['textPrimary'])
+    fg_sec = hex_to_rgb_csv(pal['textSecondary'])
+    fg_mut = hex_to_rgb_csv(pal['textMuted'])
+    bg_base = hex_to_rgb_csv(pal['surfaceBase'])
+    bg_view = hex_to_rgb_csv(pal['surfaceView'])
+    bg_alt = hex_to_rgb_csv(pal['surfaceAlt'])
+    bg_btn = hex_to_rgb_csv(pal['surfaceButton'])
+
+    colors_block = f"""[Colors:View]
+BackgroundNormal={bg_view}
+BackgroundAlternate={bg_alt}
+ForegroundNormal={fg}
+ForegroundInactive={fg_mut}
+ForegroundActive={acc}
+ForegroundLink={acc_l}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+
+[Colors:Window]
+BackgroundNormal={bg_base}
+BackgroundAlternate={bg_alt}
+ForegroundNormal={fg}
+ForegroundInactive={fg_mut}
+ForegroundActive={acc}
+ForegroundLink={acc_l}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+
+[Colors:Button]
+BackgroundNormal={bg_btn}
+BackgroundAlternate={bg_alt}
+ForegroundNormal={fg}
+ForegroundInactive={fg_mut}
+ForegroundActive={acc}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+
+[Colors:Header]
+BackgroundNormal={bg_base}
+BackgroundAlternate={bg_view}
+ForegroundNormal={fg}
+ForegroundInactive={fg_mut}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+
+[Colors:Selection]
+BackgroundNormal={acc}
+BackgroundAlternate={acc_l}
+ForegroundNormal=9,13,22
+ForegroundInactive={fg}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+
+[Colors:Tooltip]
+BackgroundNormal={bg_alt}
+BackgroundAlternate={bg_base}
+ForegroundNormal={fg}
+ForegroundInactive={fg_sec}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+
+[Colors:Complementary]
+BackgroundNormal={bg_base}
+BackgroundAlternate={bg_view}
+ForegroundNormal={fg}
+ForegroundInactive={fg_mut}
+DecorationFocus={acc}
+DecorationHover={acc_l}
+"""
+
+    content = f"""[General]
+ColorScheme=AphelioDynamic
+Name=Aphelio Dynamic
+widgetStyle=Breeze
+
+[KDE]
+LookAndFeelPackage=org.kde.breezedark.desktop
+SingleClick=false
+
+[Icons]
+Theme=AphelioDynamic
+
+{colors_block}"""
+    kde_path.parent.mkdir(parents=True, exist_ok=True)
+    kde_path.write_text(content, encoding="utf-8")
+
+    scheme_content = f"""[General]
+ColorScheme=AphelioDynamic
+Name=Aphelio Dynamic
+
+{colors_block}"""
+    scheme_path.parent.mkdir(parents=True, exist_ok=True)
+    scheme_path.write_text(scheme_content, encoding="utf-8")
+
+    env = os.environ.copy()
+    if "DBUS_SESSION_BUS_ADDRESS" not in env:
+        env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path=/run/user/{os.getuid()}/bus"
+    try:
+        subprocess.run(
+            [
+                "dbus-send",
+                "--session",
+                "--type=signal",
+                "/KGlobalSettings",
+                "org.kde.KGlobalSettings.notifyChange",
+                "int32:0",
+                "int32:0",
+            ],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+            check=False,
+        )
+    except Exception:
+        pass
+
+
+def apply_gtk(pal: dict, home: Path) -> None:
+    css = f"""@define-color accent_color {pal['accent']};
+@define-color accent_bg_color {pal['accent']};
+@define-color accent_fg_color #090d16;
+@define-color window_bg_color {pal['surfaceBase']};
+@define-color window_fg_color {pal['textPrimary']};
+@define-color view_bg_color {pal['surfaceView']};
+@define-color view_fg_color {pal['textPrimary']};
+@define-color headerbar_bg_color {pal['surfaceBase']};
+@define-color headerbar_fg_color {pal['textPrimary']};
+@define-color card_bg_color {pal['surfaceAlt']};
+@define-color card_fg_color {pal['textPrimary']};
+@define-color popover_bg_color {pal['surfaceView']};
+@define-color popover_fg_color {pal['textPrimary']};
+@define-color dialog_bg_color {pal['surfaceView']};
+@define-color dialog_fg_color {pal['textPrimary']};
+@define-color sidebar_bg_color {pal['surfaceBase']};
+@define-color sidebar_fg_color {pal['textPrimary']};
+@define-color borders {pal['borderInactive']};
+"""
+    for sub in ("gtk-3.0", "gtk-4.0"):
+        d = home / ".config" / sub
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "colors.css").write_text(css, encoding="utf-8")
+        gtk_css = d / "gtk.css"
+        if not gtk_css.exists() or "colors.css" not in gtk_css.read_text(encoding="utf-8", errors="ignore"):
+            gtk_css.write_text("@import 'colors.css';\n", encoding="utf-8")
+
+
+def apply_kitty(pal: dict, home: Path) -> None:
+    kitty_dir = home / ".config" / "kitty"
+    kitty_dir.mkdir(parents=True, exist_ok=True)
+    colors_conf = kitty_dir / "aphelio-colors.conf"
+    colors_conf.write_text(
+        f"""background {pal['surfaceBase']}
+foreground {pal['textPrimary']}
+cursor {pal['accent']}
+cursor_text_color #090d16
+selection_background {pal['accent']}
+selection_foreground #090d16
+active_tab_background {pal['accent']}
+active_tab_foreground #090d16
+inactive_tab_background {pal['surfaceAlt']}
+inactive_tab_foreground {pal['textSecondary']}
+active_border_color {pal['accent']}
+inactive_border_color {pal['borderInactive']}
+color4 {pal['accent']}
+color5 {pal['accentLight']}
+color12 {pal['accentLight']}
+color13 {pal['accent']}
+""",
+        encoding="utf-8",
+    )
+    kitty_conf = kitty_dir / "kitty.conf"
+    if kitty_conf.exists():
+        txt = kitty_conf.read_text(encoding="utf-8", errors="ignore")
+        if "aphelio-colors.conf" not in txt:
+            kitty_conf.write_text(txt.rstrip() + "\n\ninclude aphelio-colors.conf\n", encoding="utf-8")
+    subprocess.run(["pkill", "-USR1", "-x", "kitty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+def apply_labwc(pal: dict, home: Path) -> None:
+    labwc_dir = home / ".config" / "aphelio" / "labwc"
+    theme_dir = home / ".local" / "share" / "themes" / "Aphelio" / "labwc"
+    labwc_dir.mkdir(parents=True, exist_ok=True)
+    themerc_txt = f"""window.active.title.bg.color: {pal['surfaceBase']}
+window.inactive.title.bg.color: {pal['surfaceBase']}
+window.active.label.text.color: {pal['textPrimary']}
+window.inactive.label.text.color: {pal['textMuted']}
+window.active.border.color: {pal['borderActive']}
+window.inactive.border.color: {pal['borderInactive']}
+window.active.shadow.size: 56
+window.inactive.shadow.size: 30
+window.active.shadow.color: #00000090
+window.inactive.shadow.color: #00000055
+border.width: 1
+padding.height: 10
+window.button.width: 28
+window.button.height: 28
+window.button.spacing: 6
+window.button.hover.bg.color: #1e293b60
+window.button.hover.bg.corner-radius: 14
+menu.width.min: 185
+menu.width.max: 245
+menu.border.width: 1
+menu.border.color: {pal['borderActive']}
+menu.items.bg.color: {pal['surfaceBase']}
+menu.items.text.color: {pal['textSecondary']}
+menu.items.active.bg.color: {pal['accent']}
+menu.items.active.text.color: #090d16
+menu.items.padding.x: 14
+menu.items.padding.y: 8
+menu.separator.width: 1
+menu.separator.color: {pal['borderInactive']}
+osd.bg.color: {pal['surfaceBase']}
+osd.border.color: {pal['accent']}
+osd.label.text.color: {pal['textPrimary']}
+"""
+    (labwc_dir / "themerc-override").write_text(themerc_txt, encoding="utf-8")
+    if theme_dir.exists():
+        (theme_dir / "themerc").write_text(themerc_txt, encoding="utf-8")
+
+    env = os.environ.copy()
+    if "LABWC_PID" not in env or not env["LABWC_PID"]:
+        r = subprocess.run(["pgrep", "-x", "labwc"], capture_output=True, text=True, check=False)
+        pids = [p.strip() for p in r.stdout.splitlines() if p.strip()]
+        if pids:
+            env["LABWC_PID"] = pids[0]
+    if env.get("LABWC_PID"):
+        subprocess.run(["labwc", "--reconfigure"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+def apply_folder_icons(pal: dict, home: Path) -> None:
+    src_base = Path("/usr/share/icons/Papirus-Dark")
+    if not src_base.exists():
+        return
+    dst_base = home / ".local" / "share" / "icons" / "AphelioDynamic"
+    sizes = ("32x32", "48x48", "64x64")
+    (dst_base).mkdir(parents=True, exist_ok=True)
+    idx_lines = [
+        "[Icon Theme]",
+        "Name=AphelioDynamic",
+        "Comment=Dynamic wallpaper-tinted folders for Aphelio OS",
+        "Inherits=Papirus-Dark,Adwaita,hicolor",
+        "Directories=" + ",".join(f"{s}/places" for s in sizes),
+        "",
+    ]
+    for s in sizes:
+        px = s.split("x")[0]
+        idx_lines += [f"[{s}/places]", f"Size={px}", "Context=Places", "Type=Fixed", ""]
+    (dst_base / "index.theme").write_text("\n".join(idx_lines), encoding="utf-8")
+
+    # Compute darker back-tab shade from accent
+    acc = pal["accent"].lstrip("#")
+    r, g, b = int(acc[0:2], 16), int(acc[2:4], 16), int(acc[4:6], 16)
+    back_hex = f"#{int(r*0.76):02x}{int(g*0.76):02x}{int(b*0.76):02x}"
+    front_hex = pal["accent"]
+    emblem_hex = pal["surfaceBase"]
+
+    targets = (
+        "folder.svg", "folder-blue.svg", "inode-directory.svg",
+        "folder-desktop.svg", "user-desktop.svg", "user-home.svg",
+        "folder-download.svg", "folder-downloads.svg",
+        "folder-documents.svg", "folder-pictures.svg",
+        "folder-music.svg", "folder-videos.svg", "folder-publicshare.svg",
+        "folder-templates.svg", "folder-recent.svg",
+    )
+    for s in sizes:
+        src_dir = src_base / s / "places"
+        dst_dir = dst_base / s / "places"
+        if not src_dir.exists():
+            continue
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        for name in targets:
+            sp = src_dir / name
+            if not sp.exists():
+                continue
+            try:
+                svg = sp.read_text(encoding="utf-8", errors="ignore")
+                svg = (
+                    svg.replace("#5294e2", front_hex)
+                       .replace("#4877b1", back_hex)
+                       .replace("#1d344f", emblem_hex)
+                )
+                (dst_dir / name).write_text(svg, encoding="utf-8")
+            except OSError:
+                pass
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("{}")
+        return 1
+
+    wp = os.path.expanduser(sys.argv[1])
+    scheme = sys.argv[2] if len(sys.argv) >= 3 else "vibrant"
+    home = Path.home()
+    pal = extract_palette(wp, scheme)
+
+    palette_file = home / ".config" / "aphelio" / "theme-palette.json"
+    palette_file.parent.mkdir(parents=True, exist_ok=True)
+    palette_file.write_text(json.dumps(pal), encoding="utf-8")
+
+    apply_folder_icons(pal, home)
+    apply_kdeglobals(pal, home)
+    apply_gtk(pal, home)
+    apply_kitty(pal, home)
+    apply_labwc(pal, home)
+
+    print(json.dumps(pal))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

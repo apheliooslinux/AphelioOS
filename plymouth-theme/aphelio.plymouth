@@ -1,0 +1,9 @@
+[Plymouth Theme]
+Name=AphelioOS
+Description=Aphelio OS Astronomical Boot Splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/aphelio
+ScriptFile=/usr/share/plymouth/themes/aphelio/aphelio.script
+ConsoleLogBackgroundColor=0x00000000

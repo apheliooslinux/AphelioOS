@@ -1,0 +1,17 @@
+[Configuration]
+FontName=JetBrainsMono Nerd Font 10
+MiscAlwaysShowTabs=FALSE
+MiscBell=FALSE
+MiscBorders=TRUE
+MiscCursorBlinks=FALSE
+MiscCursorShape=TERMINAL_CURSOR_SHAPE_IBEAM
+MiscDefaultGeometry=96x28
+MiscMenubarDefault=FALSE
+MiscMouseAutohide=TRUE
+MiscToolbarDefault=FALSE
+ScrollingLines=5000
+ColorForeground=#f8fafc
+ColorBackground=#0a0e18
+ColorCursor=#38bdf8
+BackgroundMode=TERMINAL_BACKGROUND_TRANSPARENT
+BackgroundDarkness=0.92

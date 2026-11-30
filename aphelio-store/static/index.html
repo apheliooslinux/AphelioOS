@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aphelio Store</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="dark">
+  <div class="shell">
+    <!-- Sidebar izquierdo minimalista estilo AppGallery PC -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-logo" src="aphelio-store.svg" alt="Aphelio Store" />
+        <div class="brand-text">
+          <div class="brand-title">Aphelio Store</div>
+          <div class="brand-sub">App Market</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="explore"><span class="ico">🌐</span><span>Explorar</span></button>
+        <button class="nav-item" data-tab="productividad"><span class="ico">💼</span><span>Oficina</span></button>
+        <button class="nav-item" data-tab="juegos"><span class="ico">🎮</span><span>Juegos</span></button>
+        <button class="nav-item" data-tab="graficos"><span class="ico">🎨</span><span>Diseño &amp; Dev</span></button>
+        <button class="nav-item" data-tab="multimedia"><span class="ico">🎬</span><span>Multimedia</span></button>
+        <button class="nav-item" data-tab="sistema"><span class="ico">⚙️</span><span>Sistema</span></button>
+        <button class="nav-item" data-tab="installed"><span class="ico">📦</span><span>Gestionar</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="repo-tag">Arch + Flathub</div>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <main class="main">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="top-left">
+          <button class="back-btn" id="backBtn" title="Volver a Explorar">←</button>
+          <div class="search-box">
+            <span class="search-ico">🔍</span>
+            <input id="searchInput" type="text" placeholder="Buscar aplicaciones, juegos, Blender, Steam, OBS..." />
+          </div>
+        </div>
+        <div class="top-right">
+          <div class="pill-stat" id="installedCount">0 instaladas</div>
+          <button class="icon-btn" id="themeBtn" title="Cambiar tema Claro / Oscuro">🌓</button>
+        </div>
+      </header>
+
+      <!-- Barra de progreso de instalación -->
+      <div class="toast-job hidden" id="jobBanner">
+        <div class="job-text" id="jobText">Instalando...</div>
+        <div class="job-bar"><div class="job-fill" id="jobFill"></div></div>
+      </div>
+
+      <!-- Vista Explorar (3 Hero Banners + 6 Colecciones + Ranking 3 columnas) -->
+      <div id="exploreBlocks">
+        <div class="page-title-row">
+          <h1>Explorar</h1>
+        </div>
+
+        <!-- 3 Hero Banners -->
+        <section class="hero-trio">
+          <div class="hero-card h-blue" data-filter="juegos">
+            <div class="hero-info">
+              <div class="hc-title">Gaming Extreme</div>
+              <div class="hc-sub">Steam, Lutris &amp; Proton listos</div>
+            </div>
+            <div class="hc-art">🎮</div>
+          </div>
+          <div class="hero-card h-coral" data-filter="graficos">
+            <div class="hero-info">
+              <div class="hc-title">Estudio Creativo</div>
+              <div class="hc-sub">Blender, Krita, GIMP y Código</div>
+            </div>
+            <div class="hc-art">🎨</div>
+          </div>
+          <div class="hero-card h-indigo" data-filter="productividad">
+            <div class="hero-info">
+              <div class="hc-title">Trabajo &amp; Oficina</div>
+              <div class="hc-sub">LibreOffice, Obsidian y Discord</div>
+            </div>
+            <div class="hc-art">🚀</div>
+          </div>
+        </section>
+
+        <!-- 6 Colecciones Especiales -->
+        <div class="sub-head">
+          <h2>Colecciones Especiales</h2>
+        </div>
+        <section class="collections-row">
+          <div class="col-tile c1" data-filter="explore"><span class="c-lbl">Esenciales</span><span class="c-ico">💻</span></div>
+          <div class="col-tile c2" data-filter="juegos"><span class="c-lbl">Top Juegos</span><span class="c-ico">🕹️</span></div>
+          <div class="col-tile c3" data-filter="explore"><span class="c-lbl">Selección Mes</span><span class="c-ico">🏆</span></div>
+          <div class="col-tile c4" data-filter="productividad"><span class="c-lbl">Productivo</span><span class="c-ico">🎯</span></div>
+          <div class="col-tile c5" data-filter="multimedia"><span class="c-lbl">Audio &amp; Video</span><span class="c-ico">🎬</span></div>
+          <div class="col-tile c6" data-filter="graficos"><span class="c-lbl">Zona Diseño</span><span class="c-ico">✨</span></div>
+        </section>
+      </div>
+
+      <!-- Cabecera de lista -->
+      <div class="sub-head" id="listHeader">
+        <h2 id="sectionTitle">Ranking Popular</h2>
+        <span class="see-all" id="resetFilterBtn">Ver todo ›</span>
+      </div>
+
+      <!-- Grid de 3 columnas estilo AppGallery -->
+      <section class="app-grid-3" id="appGrid"></section>
+
+      <!-- Vista de Detalle de Aplicación (estilo tienda real) -->
+      <section class="detail-view hidden" id="appDetailView">
+        <div class="detail-crumb-row">
+          <button class="detail-back-pill" id="detailBackBtn">← Volver al catálogo</button>
+          <span class="detail-crumb-cat" id="dCrumbCat">Categoría</span>
+        </div>
+
+        <div class="detail-hero" id="dHero">
+          <div class="detail-hero-left">
+            <div class="detail-icon-wrap" id="dIconWrap"></div>
+            <div class="detail-title-block">
+              <div class="detail-name-row">
+                <h1 id="dName">Aplicación</h1>
+                <span class="verified-chip" title="Paquete verificado en repositorio">✓ Verificada</span>
+              </div>
+              <div class="detail-dev" id="dDev">Desarrollador</div>
+              <div class="detail-tags" id="dTags"></div>
+            </div>
+          </div>
+          <div class="detail-hero-actions" id="dActions"></div>
+        </div>
+
+        <div class="detail-stats-strip" id="dStatsStrip"></div>
+
+        <div class="detail-columns">
+          <div class="detail-main-col">
+            <div class="detail-card">
+              <h3>Acerca de esta aplicación</h3>
+              <p class="detail-desc" id="dDesc"></p>
+              <div class="detail-specs-grid" id="dSpecs"></div>
+            </div>
+
+            <div class="detail-card">
+              <div class="detail-card-head">
+                <h3>Puntuación y comentarios</h3>
+                <span class="detail-muted" id="dReviewTotal"></span>
+              </div>
+
+              <div class="rating-overview">
+                <div class="rating-big-box">
+                  <div class="rating-big-num" id="dAvgBig">4.8</div>
+                  <div class="rating-stars-row" id="dAvgStars">★★★★★</div>
+                  <div class="rating-count-sub" id="dAvgCount">0 reseñas</div>
+                </div>
+                <div class="rating-bars" id="dRatingBars"></div>
+              </div>
+
+              <form class="review-form" id="reviewForm">
+                <div class="review-form-top">
+                  <span class="review-form-label">Tu calificación:</span>
+                  <div class="star-picker" id="starPicker">
+                    <button type="button" data-star="1" class="star-btn active">★</button>
+                    <button type="button" data-star="2" class="star-btn active">★</button>
+                    <button type="button" data-star="3" class="star-btn active">★</button>
+                    <button type="button" data-star="4" class="star-btn active">★</button>
+                    <button type="button" data-star="5" class="star-btn active">★</button>
+                  </div>
+                  <input type="text" id="reviewAuthor" class="review-author-input" placeholder="Tu nombre (opcional)" maxlength="40" />
+                </div>
+                <div class="review-form-row">
+                  <textarea id="reviewComment" class="review-textarea" rows="2" placeholder="Escribe tu opinión sobre esta aplicación..." maxlength="500" required></textarea>
+                  <button type="submit" class="review-submit-btn">Publicar</button>
+                </div>
+              </form>
+
+              <div class="reviews-list" id="dReviewsList"></div>
+            </div>
+          </div>
+
+          <aside class="detail-side-col">
+            <div class="detail-card">
+              <h3>Desarrollador</h3>
+              <div class="dev-box">
+                <div class="dev-avatar" id="dDevAvatar">D</div>
+                <div>
+                  <div class="dev-name" id="dDevName">Developer</div>
+                  <div class="dev-sub" id="dDevSub">Editor oficial en Linux</div>
+                </div>
+              </div>
+              <button class="dev-more-btn" id="dMoreCatBtn">Explorar más en esta categoría ›</button>
+            </div>
+
+            <div class="detail-card">
+              <h3>Aplicaciones similares</h3>
+              <div class="similar-list" id="dSimilarList"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

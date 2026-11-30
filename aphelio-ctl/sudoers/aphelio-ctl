@@ -1,0 +1,2 @@
+# Permitir control de perfiles y aplicaciones de Aphelio OS sin contraseña para wheel
+%wheel ALL=(root) NOPASSWD: /usr/bin/pacman, /usr/bin/btrfs, /usr/bin/ufw, /usr/local/bin/aphelio-gamemode, /usr/local/bin/aphelio-hw-detect

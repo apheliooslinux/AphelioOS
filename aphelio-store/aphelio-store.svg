@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#311042"/>
+      <stop offset="50%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#ff3b5c"/>
+    </linearGradient>
+    <linearGradient id="bagGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#f3e8ff" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fda4af"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo squircle -->
+  <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#bgGrad)"/>
+  <rect x="6" y="6" width="116" height="116" rx="30" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+
+  <!-- Brillo superior sutil -->
+  <ellipse cx="44" cy="28" rx="34" ry="18" fill="rgba(255,255,255,0.12)"/>
+
+  <!-- Asa de la bolsa -->
+  <path d="M44 46 C44 28, 84 28, 84 46" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Cuerpo estilizado de la bolsa -->
+  <path d="M28 46 H100 L94 94 C93 101, 87 106, 80 106 H48 C41 106, 35 101, 34 94 Z" fill="url(#bagGrad)"/>
+
+  <!-- Órbita Aphelio + Estrella central -->
+  <ellipse cx="64" cy="76" rx="24" ry="9" transform="rotate(-18 64 76)" fill="none" stroke="url(#ringGrad)" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M64 60 L67.8 71.2 L79 75 L67.8 78.8 L64 90 L60.2 78.8 L49 75 L60.2 71.2 Z" fill="#7c3aed"/>
+  <circle cx="64" cy="75" r="3" fill="#ff3b5c"/>
+</svg>

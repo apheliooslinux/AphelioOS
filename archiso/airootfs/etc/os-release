@@ -1,0 +1,11 @@
+NAME="Aphelio OS"
+PRETTY_NAME="Aphelio OS"
+ID=aphelio
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;168;85;247"
+HOME_URL="https://aphelio-os.org"
+DOCUMENTATION_URL="https://aphelio-os.org/docs"
+SUPPORT_URL="https://aphelio-os.org/support"
+BUG_REPORT_URL="https://aphelio-os.org/issues"
+LOGO=aphelio-logo

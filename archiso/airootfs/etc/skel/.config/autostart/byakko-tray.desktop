@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Byakko Control Tray
+Exec=/usr/local/bin/byakko-control --tray
+OnlyShowIn=KDE;
+X-KDE-AutostartPhase=2
+NoDisplay=true

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ByakkoOS Plasma Setup
+Comment=Aplica el layout y tema Byakko Dark en el primer inicio de sesión
+Exec=env BYAKKO_AUTOSTART=1 /usr/local/bin/apply-byakko-kde
+OnlyShowIn=KDE;
+X-KDE-AutostartPhase=2
+NoDisplay=true

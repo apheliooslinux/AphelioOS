@@ -1,0 +1,15 @@
+format = """
+[✦ Aphelio](bold #a855f7) $directory$git_branch$git_status$rust$nodejs$python$cmd_duration
+$character"""
+
+[character]
+success_symbol = "[❯](bold #a855f7)"
+error_symbol = "[❯](bold #f97316)"
+
+[directory]
+style = "bold white"
+truncation_length = 3
+
+[git_branch]
+symbol = " "
+style = "bold purple"

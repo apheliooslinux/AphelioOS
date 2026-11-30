@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Real-time PipeWire/PulseAudio FFT spectrum analyzer (24 bands, 0..100)."""
+import os
+import subprocess
+import sys
+import numpy as np
+
+RATE = 22050
+CHUNK = 1024
+BANDS = 24
+
+def get_monitor_source():
+    try:
+        sink = subprocess.check_output(
+            ["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL, timeout=2
+        ).strip()
+        if sink:
+            return f"{sink}.monitor"
+    except Exception:
+        pass
+    return "@DEFAULT_MONITOR@"
+
+def main():
+    src = get_monitor_source()
+    cmd = [
+        "parec", "-d", src,
+        "--rate", str(RATE),
+        "--channels", "1",
+        "--format", "s16le",
+        "--latency-msec", "35",
+    ]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    freqs = np.fft.rfftfreq(CHUNK, 1.0 / RATE)
+    edges = np.geomspace(45.0, 9500.0, BANDS + 1)
+    band_masks = [(freqs >= edges[i]) & (freqs < edges[i + 1]) for i in range(BANDS)]
+    win = np.hanning(CHUNK)
+    smooth = np.zeros(BANDS, dtype=np.float64)
+    byte_len = CHUNK * 2
+
+    try:
+        while True:
+            raw = proc.stdout.read(byte_len)
+            if not raw or len(raw) < byte_len:
+                break
+            samples = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
+            mag = np.abs(np.fft.rfft(samples * win))
+            vals = np.zeros(BANDS, dtype=np.float64)
+            for i, mask in enumerate(band_masks):
+                if np.any(mask):
+                    v = float(np.mean(mag[mask]))
+                    # Log scaling tuned for music dynamics
+                    db = np.log1p(v * 2.8) * 34.0
+                    vals[i] = min(100.0, max(0.0, db))
+            # Fast attack, smooth decay
+            for i in range(BANDS):
+                if vals[i] >= smooth[i]:
+                    smooth[i] = smooth[i] * 0.35 + vals[i] * 0.65
+                else:
+                    smooth[i] = smooth[i] * 0.72 + vals[i] * 0.28
+            out = ",".join(str(int(round(x))) for x in smooth)
+            sys.stdout.write(out + "\n")
+            sys.stdout.flush()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        proc.terminate()
+
+if __name__ == "__main__":
+    main()

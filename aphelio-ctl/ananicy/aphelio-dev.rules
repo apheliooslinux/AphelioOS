@@ -1,0 +1,32 @@
+# Reglas personalizadas de ananicy-cpp para flujo de Programación en Aphelio OS
+
+# Editores e IDEs (alta respuesta de UI)
+{ "name": "nvim", "type": "LowLatency_RT" }
+{ "name": "code", "type": "Doc-View" }
+{ "name": "zed-editor", "type": "LowLatency_RT" }
+{ "name": "kitty", "type": "LowLatency_RT" }
+{ "name": "konsole", "type": "LowLatency_RT" }
+
+# Escritorio Wayland y Ecosistema Aphelio (máxima fluidez)
+{ "name": "quickshell", "type": "LowLatency_RT" }
+{ "name": "labwc", "type": "LowLatency_RT" }
+{ "name": "niri", "type": "LowLatency_RT" }
+{ "name": "hyprland", "type": "LowLatency_RT" }
+{ "name": "pipewire", "type": "LowLatency_RT" }
+{ "name": "wireplumber", "type": "LowLatency_RT" }
+{ "name": "ydotoold", "type": "LowLatency_RT" }
+{ "name": "scrcpy", "type": "LowLatency_RT" }
+
+# Compiladores y herramientas pesadas (BG_CPUIO evita que congelen el escritorio/audio)
+{ "name": "rustc", "type": "BG_CPUIO" }
+{ "name": "cc1plus", "type": "BG_CPUIO" }
+{ "name": "clang", "type": "BG_CPUIO" }
+{ "name": "ld.lld", "type": "BG_CPUIO" }
+{ "name": "cargo", "type": "BG_CPUIO" }
+{ "name": "podman", "type": "BG_CPUIO" }
+{ "name": "qemu-system-x86_64", "type": "BG_CPUIO" }
+{ "name": "mksquashfs", "type": "BG_CPUIO" }
+{ "name": "pacman", "type": "BG_CPUIO" }
+{ "name": "yay", "type": "BG_CPUIO" }
+{ "name": "paru", "type": "BG_CPUIO" }
+{ "name": "ffmpeg", "type": "BG_CPUIO" }

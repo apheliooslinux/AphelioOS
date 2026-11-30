@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Aphelio Lite Center
+Comment=Rendimiento, seguridad y limpieza para Aphelio OS Lite
+Exec=aphelio-lite-center
+Icon=aphelio-os
+Terminal=false
+Type=Application
+Categories=System;Settings;

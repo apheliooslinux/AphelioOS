@@ -1,0 +1,14 @@
+[Unit]
+Description=Aphelio OS First-Boot Hardware Driver & Tuning Setup
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/aphelio/hw-configured
+ConditionPathExists=!/run/archiso/bootmnt
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/aphelio-hw-detect
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

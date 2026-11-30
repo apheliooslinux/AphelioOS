@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+install -m 644 /usr/local/share/aphelio/branding/os-release /etc/os-release
+install -m 644 /usr/local/share/aphelio/branding/os-release /usr/lib/os-release
+install -m 644 /usr/local/share/aphelio/branding/lsb-release /etc/lsb-release
+install -m 644 /usr/local/share/aphelio/branding/issue /etc/issue
+
+if [[ -f /etc/default/grub ]]; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Aphelio OS"/' /etc/default/grub
+fi

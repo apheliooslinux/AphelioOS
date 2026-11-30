@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1018"/>
+      <stop offset="100%" stop-color="#050609"/>
+    </linearGradient>
+    <linearGradient id="aGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#f7f2e6"/>
+      <stop offset="60%" stop-color="#dbe3ee"/>
+      <stop offset="100%" stop-color="#7c93b2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#bg)" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2.5"/>
+  <ellipse cx="64" cy="66" rx="38" ry="15" transform="rotate(-35 64 66)"
+           fill="none" stroke="#7c93b2" stroke-width="3" stroke-opacity="0.72"/>
+  <path d="M64 28 L38 94" fill="none" stroke="url(#aGrad)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M64 28 L90 94" fill="none" stroke="url(#aGrad)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M39 92 L65 66" fill="none" stroke="#f7f2e6" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="65" cy="66" r="4.5" fill="#f7f2e6"/>
+  <circle cx="94" cy="46" r="4.5" fill="#7c93b2" stroke="#f7f2e6" stroke-width="1.5"/>
+</svg>

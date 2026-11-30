@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Inicialización rápida del entorno Live de Aphelio OS antes de que arranque SDDM
+if id aphelio &>/dev/null; then
+    mkdir -p /home/aphelio
+    if [[ ! -d /home/aphelio/.config ]]; then
+        cp -a /etc/skel/. /home/aphelio/ || true
+    fi
+    chown -R aphelio:aphelio /home/aphelio
+    echo "aphelio:aphelio" | chpasswd || true
+fi
+echo "root:aphelio" | chpasswd || true
+
+if [[ -x /usr/local/bin/aphelio-apply-branding ]]; then
+    /usr/local/bin/aphelio-apply-branding || true
+fi

@@ -1,0 +1,60 @@
+# Aphelio OS — Reglas de rendimiento ananicy-cpp (Juegos, Navegadores, Editores, Escritorio, Compiladores)
+
+# === Escritorio XFCE 4 / Wayland / Audio ===
+{ "name": "xfwm4",       "type": "LowLatency_RT" }
+{ "name": "xfce4-panel", "type": "Doc-View" }
+{ "name": "picom",       "type": "LowLatency_RT" }
+{ "name": "Xorg",        "type": "LowLatency_RT" }
+{ "name": "Xwayland",    "type": "LowLatency_RT" }
+{ "name": "Thunar",      "type": "Doc-View" }
+
+# === Juegos, Emuladores & Proton/Wine ===
+{ "name": "gamescope",         "type": "Game" }
+{ "name": "wine64-preloader",  "type": "Game" }
+{ "name": "wine-preloader",    "type": "Game" }
+{ "name": "wineserver",        "type": "Game" }
+{ "name": "steam",             "type": "Doc-View" }
+{ "name": "steamwebhelper",    "type": "Heavy_CPU" }
+{ "name": "lutris",            "type": "Doc-View" }
+{ "name": "heroic",            "type": "Doc-View" }
+{ "name": "retroarch",         "type": "Game" }
+{ "name": "dolphin-emu",       "type": "Game" }
+{ "name": "pcsx2-qt",          "type": "Game" }
+{ "name": "rpcs3",             "type": "Game" }
+{ "name": "ryujinx",           "type": "Game" }
+
+# === Navegadores (fluidez de UI y reproducción multimedia) ===
+{ "name": "zen-bin",         "type": "Doc-View" }
+{ "name": "firefox",         "type": "Doc-View" }
+{ "name": "chromium",        "type": "Doc-View" }
+{ "name": "brave",           "type": "Doc-View" }
+{ "name": "google-chrome",   "type": "Doc-View" }
+{ "name": "mpv",             "type": "Player-Video" }
+{ "name": "vlc",             "type": "Player-Video" }
+
+# === Editores Gráficos, 3D, Audio y Video ===
+{ "name": "blender",         "type": "Image-Editor" }
+{ "name": "gimp",            "type": "Image-Editor" }
+{ "name": "krita",           "type": "Image-Editor" }
+{ "name": "inkscape",        "type": "Image-Editor" }
+{ "name": "kdenlive",        "type": "Image-Editor" }
+{ "name": "obs",             "type": "Player-Video" }
+{ "name": "audacity",        "type": "Image-Editor" }
+{ "name": "darktable",       "type": "Image-Editor" }
+{ "name": "godot",           "type": "Image-Editor" }
+
+# === Compiladores, Enlazadores e Indexadores (100% CPU libre sin trabar el sistema) ===
+{ "name": "gcc",       "type": "BG_CPUIO" }
+{ "name": "g++",       "type": "BG_CPUIO" }
+{ "name": "cc1",       "type": "BG_CPUIO" }
+{ "name": "clang++",   "type": "BG_CPUIO" }
+{ "name": "lld",       "type": "BG_CPUIO" }
+{ "name": "ld",        "type": "BG_CPUIO" }
+{ "name": "mold",      "type": "BG_CPUIO" }
+{ "name": "cmake",     "type": "BG_CPUIO" }
+{ "name": "ninja",     "type": "BG_CPUIO" }
+{ "name": "make",      "type": "BG_CPUIO" }
+{ "name": "rustc",     "type": "BG_CPUIO" }
+{ "name": "cargo",     "type": "BG_CPUIO" }
+{ "name": "makepkg",   "type": "BG_CPUIO" }
+{ "name": "updatedb",  "type": "BG_CPUIO" }

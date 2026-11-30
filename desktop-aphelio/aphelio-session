@@ -1,0 +1,402 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export XDG_CURRENT_DESKTOP=Aphelio:wlroots
+export XDG_SESSION_DESKTOP=aphelio-desktop
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME=kde
+export QT_STYLE_OVERRIDE=Breeze
+export XDG_MENU_PREFIX=arch-
+export XCURSOR_THEME=breeze_cursors
+if systemd-detect-virt -q 2>/dev/null; then
+    export WLR_NO_HARDWARE_CURSORS=1
+fi
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export SDL_VIDEODRIVER=wayland,x11
+export XCURSOR_SIZE=24
+
+CONF_DIR="${HOME}/.config/aphelio"
+LABWC_DIR="${CONF_DIR}/labwc"
+mkdir -p "${LABWC_DIR}"
+
+# Sincronizar distribución de teclado desde /etc/vconsole.conf para Labwc/Wayland
+KBD_LAYOUT="latam"
+if [[ -f /etc/vconsole.conf ]]; then
+    VKEY="$(grep -E '^KEYMAP=' /etc/vconsole.conf 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '\"'\'' ')"
+    case "$VKEY" in
+        la-latin1|latam*) KBD_LAYOUT="latam" ;;
+        es*)              KBD_LAYOUT="es" ;;
+        us*)              KBD_LAYOUT="us" ;;
+        "")               ;;
+        *)                KBD_LAYOUT="$VKEY" ;;
+    esac
+fi
+if [[ -f "${LABWC_DIR}/environment" ]] && grep -qE '^XKB_DEFAULT_LAYOUT=' "${LABWC_DIR}/environment"; then
+    export XKB_DEFAULT_LAYOUT="$(grep -E '^XKB_DEFAULT_LAYOUT=' "${LABWC_DIR}/environment" | tail -n1 | cut -d= -f2- | tr -d ' \r')"
+else
+    export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-$KBD_LAYOUT}"
+    printf 'XKB_DEFAULT_LAYOUT=%s\n' "$XKB_DEFAULT_LAYOUT" >> "${LABWC_DIR}/environment"
+fi
+
+SEL_SHELL="aphelio-shell"
+if [[ -f "${CONF_DIR}/selected-shell" ]]; then
+    SEL_SHELL="$(tr -d ' \n\r' < "${CONF_DIR}/selected-shell")"
+fi
+
+case "$SEL_SHELL" in
+    caelestia-shell) SHELL_CMD="caelestia shell -d || quickshell -c caelestia || /usr/local/bin/aphelio-shell" ;;
+    noctalia-shell)  SHELL_CMD="noctalia-shell || quickshell -c noctalia-shell || /usr/local/bin/aphelio-shell" ;;
+    waybar)          SHELL_CMD="waybar || /usr/local/bin/aphelio-shell" ;;
+    *)               SHELL_CMD="/usr/local/bin/aphelio-shell" ;;
+esac
+
+WP_PATH="/usr/share/aphelio/assets/aphelio-wallpaper.png"
+[[ -f "$WP_PATH" ]] || WP_PATH="/usr/local/share/aphelio/assets/aphelio-wallpaper.png"
+[[ -f "$WP_PATH" ]] || WP_PATH="/usr/share/wallpapers/aphelio-wallpaper.png"
+SAVED_WP=""
+if [[ -f "${CONF_DIR}/settings.json" ]]; then
+    SAVED_WP="$(python3 -c "import json; d=json.load(open('${CONF_DIR}/settings.json')); print(d.get('currentWallpaper',''))" 2>/dev/null || true)"
+fi
+if [[ -n "$SAVED_WP" && -f "$SAVED_WP" ]]; then
+    WP_PATH="$SAVED_WP"
+fi
+
+THEME_DIR="${HOME}/.local/share/themes/Aphelio/labwc"
+mkdir -p "${THEME_DIR}"
+
+cat > "${THEME_DIR}/iconify-active.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+  <circle cx="13" cy="13" r="10.5" fill="#ffffff" fill-opacity="0.08"/>
+  <path d="M9.8 11.8 L13 15 L16.2 11.8" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+EOF
+cat > "${THEME_DIR}/iconify_hover-active.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+  <circle cx="13" cy="13" r="10.5" fill="#38bdf8" fill-opacity="0.24"/>
+  <path d="M9.8 11.8 L13 15 L16.2 11.8" fill="none" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+EOF
+cp -f "${THEME_DIR}/iconify-active.svg" "${THEME_DIR}/iconify-inactive.svg"
+
+cat > "${THEME_DIR}/max-active.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+  <circle cx="13" cy="13" r="10.5" fill="#ffffff" fill-opacity="0.08"/>
+  <rect x="9.7" y="9.7" width="6.6" height="6.6" rx="1.8" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+</svg>
+EOF
+cat > "${THEME_DIR}/max_hover-active.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+  <circle cx="13" cy="13" r="10.5" fill="#38bdf8" fill-opacity="0.24"/>
+  <rect x="9.7" y="9.7" width="6.6" height="6.6" rx="1.8" fill="none" stroke="#f8fafc" stroke-width="1.7"/>
+</svg>
+EOF
+cp -f "${THEME_DIR}/max-active.svg" "${THEME_DIR}/max-inactive.svg"
+cp -f "${THEME_DIR}/max-active.svg" "${THEME_DIR}/max_toggled-active.svg"
+cp -f "${THEME_DIR}/max_hover-active.svg" "${THEME_DIR}/max_toggled_hover-active.svg"
+cp -f "${THEME_DIR}/max-active.svg" "${THEME_DIR}/max_toggled-inactive.svg"
+
+cat > "${THEME_DIR}/close-active.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+  <circle cx="13" cy="13" r="10.5" fill="#ffffff" fill-opacity="0.08"/>
+  <path d="M10.2 10.2 L15.8 15.8 M15.8 10.2 L10.2 15.8" fill="none" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
+EOF
+cat > "${THEME_DIR}/close_hover-active.svg" <<'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+  <circle cx="13" cy="13" r="10.5" fill="#f43f5e" fill-opacity="0.88"/>
+  <path d="M10.2 10.2 L15.8 15.8 M15.8 10.2 L10.2 15.8" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
+EOF
+cp -f "${THEME_DIR}/close-active.svg" "${THEME_DIR}/close-inactive.svg"
+
+cat > "${THEME_DIR}/themerc" <<'EOF'
+window.active.title.bg.color: #121726
+window.inactive.title.bg.color: #0d111c
+window.active.label.text.color: #f1f5f9
+window.inactive.label.text.color: #64748b
+window.active.border.color: #242e42
+window.inactive.border.color: #151b28
+window.active.shadow.size: 48
+window.inactive.shadow.size: 26
+window.active.shadow.color: #00000072
+window.inactive.shadow.color: #00000045
+border.width: 1
+padding.height: 7
+window.button.width: 26
+window.button.height: 26
+window.button.spacing: 7
+window.button.hover.bg.color: #ffffff14
+window.button.hover.bg.corner-radius: 13
+menu.width.min: 185
+menu.width.max: 245
+menu.border.width: 1
+menu.border.color: #243b5e
+menu.items.bg.color: #0a101d
+menu.items.text.color: #e2e8f0
+menu.items.active.bg.color: #38bdf8
+menu.items.active.text.color: #090d16
+menu.items.padding.x: 14
+menu.items.padding.y: 8
+menu.separator.width: 1
+menu.separator.color: #1e293b
+osd.bg.color: #0a101d
+osd.border.color: #38bdf8
+osd.label.text.color: #f8fafc
+EOF
+cp -f "${THEME_DIR}/themerc" "${LABWC_DIR}/themerc-override"
+
+cat > "${LABWC_DIR}/menu.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu">
+    <item label="Terminal (Kitty)">
+      <action name="Execute" command="kitty" />
+    </item>
+    <item label="Archivos (Dolphin)">
+      <action name="Execute" command="dolphin" />
+    </item>
+    <item label="Zen Browser">
+      <action name="Execute" command="zen-browser" />
+    </item>
+    <separator />
+    <item label="Lanzador de Apps">
+      <action name="Execute" command="/usr/local/bin/aphelio-shell --launcher" />
+    </item>
+    <item label="Centro de Control">
+      <action name="Execute" command="/usr/local/bin/aphelio-shell --cc" />
+    </item>
+    <separator />
+    <item label="Bloquear">
+      <action name="Execute" command="/usr/local/bin/aphelio-shell --lock" />
+    </item>
+    <item label="Reiniciar">
+      <action name="Execute" command="systemctl reboot" />
+    </item>
+    <item label="Apagar">
+      <action name="Execute" command="systemctl poweroff" />
+    </item>
+  </menu>
+</openbox_menu>
+EOF
+
+cat > "${LABWC_DIR}/rc.xml" <<'EOF'
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <gap>6</gap>
+    <decoration>server</decoration>
+  </core>
+  <resistance>
+    <screenEdgeStrength>48</screenEdgeStrength>
+    <windowEdgeStrength>20</windowEdgeStrength>
+  </resistance>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="yes" />
+    <windowRule identifier="aphelio-doctor" serverDecoration="no" />
+    <windowRule title="*Aphelio Doctor*" serverDecoration="no" />
+    <windowRule identifier="org.quickshell" serverDecoration="no" />
+    <windowRule identifier="*quickshell*" serverDecoration="no" />
+    <windowRule title="*Ajustes*" serverDecoration="no" />
+    <windowRule title="*Administrador de Tareas*" serverDecoration="no" />
+  </windowRules>
+  <theme>
+    <name>Aphelio</name>
+    <cornerRadius>16</cornerRadius>
+    <font place="ActiveWindow">
+      <name>Inter Variable</name>
+      <size>10</size>
+      <weight>bold</weight>
+    </font>
+    <font place="InactiveWindow">
+      <name>Inter Variable</name>
+      <size>10</size>
+    </font>
+  </theme>
+  <desktops number="5">
+    <popupTime>0</popupTime>
+  </desktops>
+  <libinput>
+    <device>
+      <naturalScroll>no</naturalScroll>
+    </device>
+  </libinput>
+  <keyboard>
+    <default />
+    <keybind key="A-space">
+      <action name="Execute" command="/usr/local/bin/aphelio-shell --launcher" />
+    </keybind>
+    <keybind key="W-Return">
+      <action name="Execute" command="kitty" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="dolphin" />
+    </keybind>
+    <keybind key="W-b">
+      <action name="Execute" command="zen-browser" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-m">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleFullscreen" />
+    </keybind>
+    <keybind key="W-1">
+      <action name="GoToDesktop" to="1" />
+    </keybind>
+    <keybind key="W-2">
+      <action name="GoToDesktop" to="2" />
+    </keybind>
+    <keybind key="W-3">
+      <action name="GoToDesktop" to="3" />
+    </keybind>
+    <keybind key="W-4">
+      <action name="GoToDesktop" to="4" />
+    </keybind>
+    <keybind key="W-5">
+      <action name="GoToDesktop" to="5" />
+    </keybind>
+    <keybind key="W-S-1">
+      <action name="SendToDesktop" to="1" />
+    </keybind>
+    <keybind key="W-S-2">
+      <action name="SendToDesktop" to="2" />
+    </keybind>
+    <keybind key="W-S-3">
+      <action name="SendToDesktop" to="3" />
+    </keybind>
+    <keybind key="W-S-4">
+      <action name="SendToDesktop" to="4" />
+    </keybind>
+    <keybind key="W-S-5">
+      <action name="SendToDesktop" to="5" />
+    </keybind>
+    <keybind key="W-z">
+      <action name="Execute" command="/usr/local/bin/aphelio-shell --snap" />
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="Execute" command="/usr/local/bin/aphelio-shell --overview" />
+    </keybind>
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-Down">
+      <action name="SnapToEdge" direction="down" />
+    </keybind>
+    <keybind key="C-A-1"><action name="SnapToRegion" region="z1" /></keybind>
+    <keybind key="C-A-2"><action name="SnapToRegion" region="z2" /></keybind>
+    <keybind key="C-A-3"><action name="SnapToRegion" region="z3" /></keybind>
+    <keybind key="C-A-4"><action name="SnapToRegion" region="z4" /></keybind>
+    <keybind key="C-A-5"><action name="SnapToRegion" region="z5" /></keybind>
+    <keybind key="C-A-6"><action name="SnapToRegion" region="z6" /></keybind>
+    <keybind key="C-A-7"><action name="SnapToRegion" region="z7" /></keybind>
+    <keybind key="C-A-8"><action name="SnapToRegion" region="z8" /></keybind>
+    <keybind key="C-A-9"><action name="SnapToRegion" region="z9" /></keybind>
+    <keybind key="C-A-a"><action name="SnapToRegion" region="za" /></keybind>
+    <keybind key="C-A-b"><action name="SnapToRegion" region="zb" /></keybind>
+    <keybind key="C-A-c"><action name="SnapToRegion" region="zc" /></keybind>
+    <keybind key="C-A-d"><action name="SnapToRegion" region="zd" /></keybind>
+    <keybind key="C-A-e"><action name="SnapToRegion" region="ze" /></keybind>
+    <keybind key="C-A-f"><action name="SnapToRegion" region="zf" /></keybind>
+    <keybind key="C-A-g"><action name="SnapToRegion" region="zg" /></keybind>
+    <keybind key="C-A-h"><action name="SnapToRegion" region="zh" /></keybind>
+    <keybind key="C-A-i"><action name="SnapToRegion" region="zi" /></keybind>
+    <keybind key="C-A-j"><action name="SnapToRegion" region="zj" /></keybind>
+    <keybind key="C-A-k"><action name="SnapToRegion" region="zk" /></keybind>
+  </keyboard>
+  <regions>
+    <region name="z1" x="0%"  y="0%"  width="50%"  height="100%" />
+    <region name="z2" x="50%" y="0%"  width="50%"  height="100%" />
+    <region name="z3" x="0%"  y="0%"  width="65%"  height="100%" />
+    <region name="z4" x="65%" y="0%"  width="35%"  height="100%" />
+    <region name="z5" x="0%"  y="0%"  width="33%"  height="100%" />
+    <region name="z6" x="33%" y="0%"  width="34%"  height="100%" />
+    <region name="z7" x="67%" y="0%"  width="33%"  height="100%" />
+    <region name="z8" x="0%"  y="0%"  width="50%"  height="50%" />
+    <region name="z9" x="50%" y="0%"  width="50%"  height="50%" />
+    <region name="za" x="0%"  y="50%" width="50%"  height="50%" />
+    <region name="zb" x="50%" y="50%" width="50%"  height="50%" />
+    <region name="zc" x="10%" y="10%" width="80%"  height="80%" />
+    <region name="zd" x="0%"  y="0%"  width="35%"  height="100%" />
+    <region name="ze" x="35%" y="0%"  width="65%"  height="100%" />
+    <region name="zf" x="0%"  y="0%"  width="25%"  height="100%" />
+    <region name="zg" x="25%" y="0%"  width="50%"  height="100%" />
+    <region name="zh" x="75%" y="0%"  width="25%"  height="100%" />
+    <region name="zi" x="0%"  y="0%"  width="100%" height="50%" />
+    <region name="zj" x="0%"  y="50%" width="100%" height="50%" />
+    <region name="zk" x="20%" y="12%" width="60%"  height="76%" />
+  </regions>
+  <snapping>
+    <range>
+      <inner>25</inner>
+      <outer>25</outer>
+    </range>
+    <cornerRange>50</cornerRange>
+    <topMaximize>yes</topMaximize>
+    <overlay>
+      <enabled>yes</enabled>
+      <placement>above</placement>
+      <delay>
+        <inner>0</inner>
+        <outer>0</outer>
+      </delay>
+    </overlay>
+  </snapping>
+  <mouse>
+    <default />
+    <context name="Maximize">
+      <mousebind button="Left" action="Click"><action name="ToggleMaximize" /></mousebind>
+      <mousebind button="Right" action="Click"><action name="Execute" command="/usr/local/bin/aphelio-shell --snap" /></mousebind>
+      <mousebind button="Middle" action="Click"><action name="Execute" command="/usr/local/bin/aphelio-shell --snap" /></mousebind>
+    </context>
+    <context name="Root">
+      <mousebind button="Left" action="Press">
+        <action name="None" />
+      </mousebind>
+      <mousebind button="Middle" action="Press">
+        <action name="None" />
+      </mousebind>
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu" />
+      </mousebind>
+      <mousebind direction="Up" action="Scroll">
+        <action name="GoToDesktop" to="left" wrap="yes" />
+      </mousebind>
+      <mousebind direction="Down" action="Scroll">
+        <action name="GoToDesktop" to="right" wrap="yes" />
+      </mousebind>
+    </context>
+  </mouse>
+</labwc_config>
+EOF
+
+cat > "${LABWC_DIR}/autostart" <<EOF
+systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX || true
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX || true
+systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true
+(sleep 2; if systemd-detect-virt -q 2>/dev/null && ! wpctl get-volume @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1; then pactl load-module module-null-sink sink_name=aphelio_virtual sink_properties=device.description=Aphelio_Audio >/dev/null 2>&1 || true; pactl set-default-sink aphelio_virtual >/dev/null 2>&1 || true; fi) &
+if [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then
+    /usr/lib/polkit-kde-authentication-agent-1 &
+elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then
+    /usr/lib/hyprpolkitagent/hyprpolkitagent &
+fi
+swaybg -i "${WP_PATH}" -m fill &
+${SHELL_CMD} &
+/usr/local/bin/aphelio-snap-watch &
+if [ -d /run/archiso/bootmnt ]; then
+    /usr/local/bin/aphelio-installer &
+fi
+EOF
+chmod +x "${LABWC_DIR}/autostart"
+
+exec labwc -C "${LABWC_DIR}"
