@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.12
+pkgver=1.0.13
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -23,24 +23,24 @@ package() {
     fi
   done
   if [[ -f "$root/desktop-aphelio/aphelio-session" ]]; then
-    install -Dm755 "$root/desktop-aphelio/aphelio-session" "$pkgdir/usr/local/bin/aphelio-session"
+    install -Dm755 "$root/desktop-aphelio/aphelio-session" "$pkgdir/usr/share/aphelio/aphelio-session"
   fi
 
   # 3. Aphelio Doctor, Aphelio Store & Aphelio Control
   if [[ -d "$root/aphelio-doctor" ]]; then
     install -dm755 "$pkgdir/usr/share/aphelio-doctor"
     cp -a "$root/aphelio-doctor/." "$pkgdir/usr/share/aphelio-doctor/"
-    rm -rf "$pkgdir/usr/share/aphelio-doctor/__pycache__"
+    find "$pkgdir/usr/share/aphelio-doctor" -type d -name '__pycache__' -exec rm -rf {} +
   fi
   if [[ -d "$root/aphelio-store" ]]; then
     install -dm755 "$pkgdir/usr/share/aphelio-store"
     cp -a "$root/aphelio-store/." "$pkgdir/usr/share/aphelio-store/"
-    rm -rf "$pkgdir/usr/share/aphelio-store/__pycache__"
+    find "$pkgdir/usr/share/aphelio-store" -type d -name '__pycache__' -exec rm -rf {} +
   fi
   if [[ -d "$root/aphelio-control" ]]; then
     install -dm755 "$pkgdir/usr/share/aphelio-control"
     cp -a "$root/aphelio-control/." "$pkgdir/usr/share/aphelio-control/"
-    rm -rf "$pkgdir/usr/share/aphelio-control/__pycache__"
+    find "$pkgdir/usr/share/aphelio-control" -type d -name '__pycache__' -exec rm -rf {} +
   fi
 
   # 4. Reglas propias de ananicy-cpp y tema GRUB moderno

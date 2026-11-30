@@ -26,6 +26,9 @@ _sync_quickshell_users() {
 }
 
 _sync_labwc_rules() {
+  if [ -f /usr/share/aphelio/aphelio-session ]; then
+    install -Dm755 /usr/share/aphelio/aphelio-session /usr/local/bin/aphelio-session || true
+  fi
   local rule='    <windowRule identifier="aphelio-control-center" serverDecoration="no" />\n    <windowRule title="*Aphelio Control Center*" serverDecoration="no" />'
   for rc in /etc/skel/.config/labwc/rc.xml /home/*/.config/labwc/rc.xml; do
     if [ -f "$rc" ] && ! grep -q "aphelio-control-center" "$rc"; then
