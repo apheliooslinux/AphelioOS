@@ -1,0 +1,47 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ -d "/usr/share/aphelio-calc" ]]; then
+    APP_DIR="/usr/share/aphelio-calc"
+else
+    APP_DIR="${HOME}/.local/share/aphelio-calc"
+fi
+URL="http://127.0.0.1:8770"
+
+if ! curl -fsS "${URL}/" >/dev/null 2>&1; then
+    systemctl --user start aphelio-calc.service 2>/dev/null || nohup python3 "${APP_DIR}/server.py" >/dev/null 2>&1 &
+    for _ in $(seq 1 25); do
+        curl -fsS "${URL}/" >/dev/null 2>&1 && break
+        sleep 0.2
+    done
+fi
+
+if command -v brave >/dev/null 2>&1; then
+    exec brave --app="${URL}" --class="AphelioCalc" --name="AphelioCalc"
+elif command -v chromium >/dev/null 2>&1; then
+    exec chromium --app="${URL}" --class="AphelioCalc"
+elif python3 -c "import PySide6.QtWebEngineWidgets" 2>/dev/null; then
+    export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+    export QTWEBENGINE_DISABLE_SANDBOX=1
+    exec python3 - "${URL}" "${APP_DIR}/assets/aphelio-calc.svg" <<'PY'
+import os, sys
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QIcon
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWidgets import QApplication
+
+app = QApplication(sys.argv)
+app.setApplicationName("Aphelio Calc")
+app.setDesktopFileName("aphelio-calc")
+if os.path.exists(sys.argv[2]):
+    app.setWindowIcon(QIcon(sys.argv[2]))
+view = QWebEngineView()
+view.setWindowTitle("Aphelio Calc")
+view.resize(1360, 860)
+view.load(QUrl(sys.argv[1]))
+view.show()
+sys.exit(app.exec())
+PY
+else
+    exec xdg-open "${URL}"
+fi

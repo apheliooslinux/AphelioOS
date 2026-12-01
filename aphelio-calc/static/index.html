@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Aphelio Calc</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="calc-shell">
+    <!-- Modern Top App Bar -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-mark" title="Aphelio Calc">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>
+          </svg>
+        </div>
+        <span class="brand-title">Aphelio Calc</span>
+        <div class="qat-pill">
+          <button class="qat-btn" id="btnSaveWb" type="button" title="Guardar (Ctrl+S)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          </button>
+          <button class="qat-btn" id="btnUndo" type="button" title="Deshacer (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button class="qat-btn" id="btnRedo" type="button" title="Rehacer (Ctrl+Y)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          </button>
+          <button class="qat-btn" id="btnPrint" type="button" title="Imprimir / PDF (Ctrl+P)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="wb-pill">
+          <input id="workbookNameInput" class="wb-name-input" type="text" value="Ventas_Demo" aria-label="Nombre del libro">
+          <span class="save-badge" id="saveStatus">Guardado local</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="qat-text-btn" id="btnNewWb" type="button">Nuevo</button>
+        <button class="qat-text-btn" id="btnTemplates" type="button">Plantillas</button>
+        <button class="qat-text-btn" id="btnOpenWb" type="button">Abrir</button>
+        <label class="qat-text-btn" for="importFileInput">Importar</label>
+        <input id="importFileInput" type="file" accept=".xlsx,.csv" hidden>
+        <button class="qat-text-btn strong" id="btnExportXlsx" type="button">Exportar .xlsx</button>
+        <button class="qat-text-btn" id="btnExportCsv" type="button">CSV</button>
+        <button class="qat-text-btn" id="btnLayoutEditToggle" type="button" title="Modo Edición: arrastrar y reorganizar cintas y barras">Diseño</button>
+        <button class="qat-btn" id="btnTheme" type="button" title="Cambiar tema Claro/Oscuro">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Modern Floating Ribbon -->
+    <section class="ribbon">
+      <div class="ribbon-tabs" role="tablist">
+        <button class="r-tab r-tab-file" id="btnFileMenu" type="button">Archivo</button>
+        <button class="r-tab active" data-rtab="home" type="button">Inicio</button>
+        <button class="r-tab" data-rtab="insert" type="button">Insertar</button>
+        <button class="r-tab" data-rtab="formulas" type="button">Fórmulas</button>
+        <button class="r-tab" data-rtab="data" type="button">Datos</button>
+        <button class="r-tab" data-rtab="review" type="button">Revisar</button>
+        <button class="r-tab" data-rtab="view" type="button">Vista</button>
+        <button class="r-tab" data-rtab="python" type="button">Python Studio</button>
+        <button class="r-tab r-tab-ctx hidden" data-rtab="imgformat" id="tabImgFormat" type="button">Formato de Imagen</button>
+        <button class="r-tab r-tab-ctx hidden" data-rtab="chartdesign" id="tabChartDesign" type="button">Diseño de Gráfico</button>
+      </div>
+
+      <div class="ribbon-body">
+        <!-- TAB: INICIO (Strictly 2-row / 56px aligned) -->
+        <div class="r-panel active" id="rpanel-home">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnPaste" type="button" title="Pegar (Ctrl+V)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                <span>Pegar</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnCopy" type="button" title="Copiar (Ctrl+C)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Copiar</span>
+                </button>
+                <button class="rib-sm" id="btnCut" type="button" title="Cortar (Ctrl+X)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/></svg>
+                  <span>Cortar</span>
+                </button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnFmtPainter" type="button" title="Copiar formato">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 3H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/><path d="M12 11v10"/></svg>
+                  <span>Copiar fmt</span>
+                </button>
+                <button class="rib-sm" id="btnClearFmt" type="button" title="Borrar formato">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg>
+                  <span>Limpiar fmt</span>
+                </button>
+              </div>
+            </div>
+            <div class="r-group-label">Portapapeles</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls col">
+              <div class="rib-row">
+                <select id="selFontFamily" class="rib-select w-md" aria-label="Fuente">
+                  <option value="Inter, system-ui, sans-serif">Inter</option>
+                  <option value="Calibri, Carlito, sans-serif">Calibri</option>
+                  <option value="Arial, Helvetica, sans-serif">Arial</option>
+                  <option value="'Segoe UI', system-ui, sans-serif">Segoe UI</option>
+                  <option value="Roboto, sans-serif">Roboto</option>
+                  <option value="Verdana, Geneva, sans-serif">Verdana</option>
+                  <option value="Tahoma, sans-serif">Tahoma</option>
+                  <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
+                  <option value="Georgia, serif">Georgia</option>
+                  <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                  <option value="Garamond, serif">Garamond</option>
+                  <option value="Consolas, ui-monospace, monospace">Consolas</option>
+                  <option value="'JetBrains Mono', ui-monospace, monospace">JetBrains Mono</option>
+                  <option value="'Courier New', monospace">Courier New</option>
+                  <option value="Impact, fantasy">Impact</option>
+                </select>
+                <select id="selFontSize" class="rib-select w-xs" aria-label="Tamaño">
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                  <option value="13" selected>13</option>
+                  <option value="14">14</option>
+                  <option value="16">16</option>
+                  <option value="18">18</option>
+                  <option value="20">20</option>
+                  <option value="22">22</option>
+                  <option value="24">24</option>
+                  <option value="28">28</option>
+                  <option value="36">36</option>
+                  <option value="48">48</option>
+                </select>
+              </div>
+              <div class="rib-row">
+                <div class="seg-pill">
+                  <button class="rib-ico fmt-toggle" id="btnBold" type="button" title="Negrita (Ctrl+B)"><strong>N</strong></button>
+                  <button class="rib-ico fmt-toggle" id="btnItalic" type="button" title="Cursiva (Ctrl+I)"><em>K</em></button>
+                  <button class="rib-ico fmt-toggle" id="btnUnderline" type="button" title="Subrayado"><u>S</u></button>
+                  <button class="rib-ico fmt-toggle" id="btnStrike" type="button" title="Tachado"><s>T</s></button>
+                </div>
+                <label class="swatch-btn" title="Color de relleno">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="M2 13h15"/></svg>
+                  <input id="inpBgColor" type="color" value="#10b981">
+                </label>
+                <label class="swatch-btn" title="Color de texto">
+                  <span class="swatch-letter">A</span>
+                  <input id="inpFgColor" type="color" value="#edf1f7">
+                </label>
+              </div>
+            </div>
+            <div class="r-group-label">Fuente</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls col">
+              <div class="rib-row">
+                <div class="seg-pill">
+                  <button class="rib-ico" data-align="left" type="button" title="Izquierda">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+                  </button>
+                  <button class="rib-ico" data-align="center" type="button" title="Centro">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                  </button>
+                  <button class="rib-ico" data-align="right" type="button" title="Derecha">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+                  </button>
+                </div>
+                <button class="rib-sm gallery-btn" id="btnCellBorderGallery" type="button" title="Bordes visuales">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+                  <span>Bordes ▾</span>
+                </button>
+              </div>
+              <div class="rib-row">
+                <button class="rib-sm" id="btnWrapText" type="button" title="Ajustar texto">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/></svg>
+                  <span>Ajustar</span>
+                </button>
+                <button class="rib-sm" id="btnMergeCells" type="button" title="Combinar o separar celdas">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 12h8"/></svg>
+                  <span>Combinar</span>
+                </button>
+              </div>
+            </div>
+            <div class="r-group-label">Alineación</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls col">
+              <div class="rib-row">
+                <select id="selNumFormat" class="rib-select w-md" aria-label="Formato numérico">
+                  <option value="general">General</option>
+                  <option value="number">Número</option>
+                  <option value="thousands">Miles (1.234)</option>
+                  <option value="currency">Moneda ($)</option>
+                  <option value="percent">Porcentaje (%)</option>
+                  <option value="date">Fecha</option>
+                </select>
+              </div>
+              <div class="rib-row">
+                <div class="seg-pill">
+                  <button class="rib-ico" id="btnQuickCurrency" type="button" title="Moneda ($)">$</button>
+                  <button class="rib-ico" id="btnQuickPercent" type="button" title="Porcentaje (%)">%</button>
+                  <button class="rib-ico" id="btnQuickComma" type="button" title="Separador de miles">,</button>
+                  <button class="rib-ico" id="btnDecInc" type="button" title="Más decimales">.0+</button>
+                  <button class="rib-ico" id="btnDecDec" type="button" title="Menos decimales">.0-</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Número</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnCondFmtHome" type="button" title="Formato condicional">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="15" height="4" rx="1"/></svg>
+                <span>Condicional</span>
+              </button>
+              <button class="rib-lg accent" id="btnCellStylesGallery" type="button" title="Títulos, encabezados y estilos visuales de celda">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+                <span>Títulos y Estilos ▾</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm preset-chip" id="btnPresetHeader" type="button"><span class="dot dot-hdr"></span>Encabezado</button>
+                <button class="rib-sm preset-chip" id="btnPresetTotal" type="button"><span class="dot dot-tot"></span>Total</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm preset-chip" id="btnPresetGood" type="button"><span class="dot dot-good"></span>Bueno</button>
+                <button class="rib-sm preset-chip" id="btnPresetWarn" type="button"><span class="dot dot-warn"></span>Alerta</button>
+              </div>
+            </div>
+            <div class="r-group-label">Estilos y Títulos</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnAddRow" type="button">+ Fila</button>
+                <button class="rib-sm" id="btnDelRow" type="button">- Fila</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnAddCol" type="button">+ Col</button>
+                <button class="rib-sm" id="btnDelCol" type="button">- Col</button>
+              </div>
+              <button class="rib-lg accent" id="btnAutoSum" type="button" title="Autosuma (Σ)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 5H6l6 7-6 7h12"/></svg>
+                <span>Autosuma</span>
+              </button>
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnSortAscHome" type="button">Orden A→Z</button>
+                  <button class="rib-sm" id="btnUpperCase" type="button">MAYÚSC.</button>
+                  <button class="rib-sm" id="btnFillDown" type="button" title="Rellenar hacia abajo (Ctrl+D)">Rell. Abajo</button>
+                  <button class="rib-sm" id="btnClearCells" type="button">Vaciar</button>
+                </div>
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnFindReplace" type="button" title="Ctrl+F">Buscar / Reemp.</button>
+                  <button class="rib-sm" id="btnLowerCase" type="button">minúsc.</button>
+                  <button class="rib-sm" id="btnFillRight" type="button" title="Rellenar a la derecha (Ctrl+R)">Rell. Der.</button>
+                  <button class="rib-sm" id="btnClearAll" type="button">Borrar todo</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Celdas y Edición</div>
+          </div>
+        </div>
+
+        <!-- TAB: INSERTAR -->
+        <div class="r-panel" id="rpanel-insert">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnOpenPivot" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+                <span>Tabla Dinámica</span>
+              </button>
+              <button class="rib-lg" id="btnFormatTable" type="button" title="Aplicar estilo de tabla al rango">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/></svg>
+                <span>Formato Tabla</span>
+              </button>
+              <button class="rib-lg" id="btnAddSheetRibbon" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                <span>Nueva Hoja</span>
+              </button>
+            </div>
+            <div class="r-group-label">Tablas y Hojas</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" data-chart="bar" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>Barras</span>
+              </button>
+              <button class="rib-lg" data-chart="line" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 17 9 11 13 15 21 7"/></svg>
+                <span>Líneas</span>
+              </button>
+              <button class="rib-lg" data-chart="area" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V13l5-5 5 4 8-7v15H3z"/></svg>
+                <span>Área</span>
+              </button>
+              <button class="rib-lg" data-chart="pie" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                <span>Circular</span>
+              </button>
+              <button class="rib-lg" data-chart="scatter" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="15" r="1.5"/><circle cx="11" cy="10" r="1.5"/><circle cx="15" cy="13" r="1.5"/><circle cx="18" cy="7" r="1.5"/><path d="M3 3v18h18"/></svg>
+                <span>Dispersión</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" data-chart="hbar" type="button">Barras Horiz.</button>
+                <button class="rib-sm" data-chart="radar" type="button">Radar / Araña</button>
+              </div>
+            </div>
+            <div class="r-group-label">Gráficos al Libro</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <label class="rib-lg accent" for="imageFileInput" id="btnInsertImage" title="Insertar imagen flotante en la hoja">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Imagen</span>
+              </label>
+              <input id="imageFileInput" type="file" accept="image/*" hidden>
+              <button class="rib-lg" id="btnInsertSparkline" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18h18M5 18v-4M9 18v-8M13 18v-6M17 18v-11"/></svg>
+                <span>Sparkline</span>
+              </button>
+              <button class="rib-lg" id="btnValidationIns" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="8 11 12 15 16 11"/></svg>
+                <span>Desplegable</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsertToday" type="button">Fecha Hoy</button>
+                <button class="rib-sm" id="btnInsertNow" type="button">Fecha y Hora</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsertCheck" type="button">Insertar ✓</button>
+                <button class="rib-sm" id="btnInsertDash" type="button">Insertar —</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsertLink" type="button">Hipervínculo</button>
+                <button class="rib-sm" id="btnInsertSymbol" type="button">Símbolo Ω</button>
+              </div>
+            </div>
+            <div class="r-group-label">Medios, Controles y Fecha</div>
+          </div>
+        </div>
+
+        <!-- TAB: FORMULAS (Biblioteca organizada por categorías) -->
+        <div class="r-panel" id="rpanel-formulas">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnFxHelper" type="button" title="Insertar función (Asistente fx)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span>Insertar fx</span>
+              </button>
+              <button class="rib-lg" data-insert-fn="SUMA(" type="button" title="Autosuma">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 5H6l6 7-6 7h12"/></svg>
+                <span>Autosuma</span>
+              </button>
+            </div>
+            <div class="r-group-label">Rápidas</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg fn-cat-btn" data-fcat="math" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Matemáticas ▾</span>
+              </button>
+              <button class="rib-lg fn-cat-btn" data-fcat="logic" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Lógica ▾</span>
+              </button>
+              <button class="rib-lg fn-cat-btn" data-fcat="lookup" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
+                <span>Búsqueda ▾</span>
+              </button>
+              <button class="rib-lg fn-cat-btn" data-fcat="textdate" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Texto / Fecha ▾</span>
+              </button>
+              <button class="rib-lg fn-cat-btn" data-fcat="finance" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>Finanzas ▾</span>
+              </button>
+              <button class="rib-lg fn-cat-btn" data-fcat="pro" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Avanzadas ▾</span>
+              </button>
+            </div>
+            <div class="r-group-label">Biblioteca de Funciones</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnToggleFormulas" type="button" title="Ctrl+`">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>Ver Fórmulas</span>
+              </button>
+              <button class="rib-lg" id="btnRecalcAll" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Recalcular</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnAuditErrors" type="button">Buscar Errores</button>
+                <button class="rib-sm" id="btnEvalCell" type="button">Evaluar Celda</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnHighlightFormulas" type="button">Resaltar Fórmulas</button>
+                <button class="rib-sm" id="btnTraceRefs" type="button">Rastrear Celdas</button>
+              </div>
+            </div>
+            <div class="r-group-label">Auditoría de Fórmulas</div>
+          </div>
+        </div>
+
+        <!-- TAB: DATOS -->
+        <div class="r-panel" id="rpanel-data">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnSortAsc" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 18V4"/></svg>
+                <span>Orden A→Z</span>
+              </button>
+              <button class="rib-lg" id="btnSortDesc" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5h4M11 9h7M11 13h10M3 7l3-3 3 3M6 6v14"/></svg>
+                <span>Orden Z→A</span>
+              </button>
+              <button class="rib-lg" id="btnAutoFilter" type="button" title="Filtrar filas por valor de columna">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <span>Filtro</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnClearFilter" type="button">Limpiar filtro</button>
+                <button class="rib-sm" id="btnTrimSpaces" type="button">Limpiar espacios</button>
+              </div>
+            </div>
+            <div class="r-group-label">Ordenar y Filtrar</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnDedup" type="button">Quitar duplicados</button>
+                <button class="rib-sm" id="btnSplitCols" type="button">Texto en columnas</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnFillSeries" type="button">Serie numérica (1..N)</button>
+                <button class="rib-sm" id="btnQuickSubtotals" type="button">Insertar Subtotales</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnTranspose" type="button">Transponer (F↔C)</button>
+                <button class="rib-sm" id="btnQuickStats" type="button">Resumen Estadíst.</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnFlashFill" type="button">Relleno rápido</button>
+                <button class="rib-sm" id="btnProperCase" type="button">Tipo Título</button>
+              </div>
+            </div>
+            <div class="r-group-label">Herramientas de Datos</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnCondFmt" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="15" height="4" rx="1"/></svg>
+                <span>Reglas Color</span>
+              </button>
+              <button class="rib-lg" id="btnValidation" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Validación</span>
+              </button>
+            </div>
+            <div class="r-group-label">Validación y Reglas</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnImportUrl" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>Conectar API</span>
+              </button>
+              <button class="rib-lg" id="btnExportJson" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Exportar JSON</span>
+              </button>
+            </div>
+            <div class="r-group-label">Datos Externos</div>
+          </div>
+        </div>
+
+        <!-- TAB: REVISAR -->
+        <div class="r-panel" id="rpanel-review">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnProtectSheet" type="button" title="Bloquear edición en la hoja actual">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Proteger Hoja</span>
+              </button>
+              <button class="rib-lg" id="btnProtectWb" type="button" title="Bloquear estructura de hojas del libro">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Proteger Libro</span>
+              </button>
+            </div>
+            <div class="r-group-label">Protección</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnAddComment" type="button" title="Agregar nota a la celda activa">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Nueva Nota</span>
+              </button>
+              <button class="rib-lg" id="btnDelComment" type="button" title="Quitar nota de la celda activa">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+                <span>Quitar Nota</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnShowAllNotes" type="button">Ver todas notas</button>
+                <button class="rib-sm" id="btnClearAllNotes" type="button">Limpiar notas</button>
+              </div>
+            </div>
+            <div class="r-group-label">Comentarios</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnWbStats" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+                <span>Estadísticas</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnRevCheckErrors" type="button">Comprobar errores</button>
+                <button class="rib-sm" id="btnRevCheckSpaces" type="button">Limpiar espacios</button>
+              </div>
+            </div>
+            <div class="r-group-label">Revisión y Auditoría</div>
+          </div>
+        </div>
+
+        <!-- TAB: VISTA -->
+        <div class="r-panel" id="rpanel-view">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnFreezeRow" type="button" title="Inmovilizar fila superior (desplazamiento Y)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                <span>Inmovilizar F1 (Y)</span>
+              </button>
+              <button class="rib-lg" id="btnFreezeCol" type="button" title="Inmovilizar columna A (desplazamiento X)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                <span>Inmovilizar C.A (X)</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnFreezeBoth" type="button" title="Inmovilizar fila 1 y columna A">F1 + Col A</button>
+                <button class="rib-sm" id="btnFreezeAtSel" type="button" title="Inmovilizar hasta la celda seleccionada">En celda actual</button>
+              </div>
+              <button class="rib-lg" id="btnUnfreeze" type="button" title="Quitar inmovilización">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="4" y1="4" x2="20" y2="20"/></svg>
+                <span>Desinmovilizar</span>
+              </button>
+            </div>
+            <div class="r-group-label">Inmovilizar Paneles (X / Y)</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg active" id="btnToggleGrid" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                <span>Cuadrícula</span>
+              </button>
+              <button class="rib-lg active" id="btnToggleFormulaBar" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="M7 16h10"/></svg>
+                <span>Barra fx</span>
+              </button>
+              <button class="rib-lg active" id="btnToggleHeaders" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18M8 3v18"/></svg>
+                <span>Encabezados</span>
+              </button>
+              <button class="rib-lg" id="btnToggleStatus" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="16" x2="21" y2="16"/></svg>
+                <span>Barra Estado</span>
+              </button>
+            </div>
+            <div class="r-group-label">Mostrar</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="seg-pill">
+                <button class="rib-ico" id="btnZoomOut" type="button" title="Alejar">−</button>
+                <select id="selZoom" class="rib-select w-xs" aria-label="Zoom">
+                  <option value="0.85">85%</option>
+                  <option value="1" selected>100%</option>
+                  <option value="1.15">115%</option>
+                  <option value="1.3">130%</option>
+                </select>
+                <button class="rib-ico" id="btnZoomIn" type="button" title="Acercar">+</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnZoom100" type="button">Zoom 100%</button>
+                <button class="rib-sm" id="btnFocusMode" type="button">Modo Foco</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnThemeView" type="button">Claro / Oscuro</button>
+                <button class="rib-sm" id="btnFullscreen" type="button">Pantalla completa</button>
+              </div>
+            </div>
+            <div class="r-group-label">Zoom y Ventana</div>
+          </div>
+        </div>
+
+        <!-- TAB: PYTHON -->
+        <div class="r-panel" id="rpanel-python">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnOpenPython" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <span>Editor Python</span>
+              </button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="pyQuickSummary" type="button">Script: Sumar filas</button>
+                <button class="rib-sm" id="pyQuickClean" type="button">Script: Limpiar texto</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="pyQuickReport" type="button">Script: Crear Resumen</button>
+              </div>
+              <span class="ribbon-hint">Automatiza libros con Python real (<code>cell</code>, <code>set_cell</code>, <code>range_values</code>, <code>add_sheet</code>).</span>
+            </div>
+            <div class="r-group-label">Automatización</div>
+          </div>
+        </div>
+
+        <!-- TAB CONTEXTUAL: FORMATO DE IMAGEN (Galerías Visuales Pro) -->
+        <div class="r-panel" id="rpanel-imgformat">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnImgRemoveBg" type="button" title="Quitar fondo por transparencia real">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <span>Quitar fondo</span>
+              </button>
+              <button class="rib-lg" id="btnImgAdjust" type="button" title="Brillo, Contraste, Saturación, Matiz, Desenfoque">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                <span>Correcciones</span>
+              </button>
+              <button class="rib-lg" id="btnImgFilterGallery" type="button" title="Galería visual de color y filtros">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="14.5" r="2.5"/><circle cx="7.5" cy="12.5" r="2.5"/><path d="M12 22a10 10 0 1 0-10-10c0 2.5 2 3.5 3.5 3.5 1 0 1.5.5 1.5 1.5s.5 5 5 5z"/></svg>
+                <span>Color / Filtros ▾</span>
+              </button>
+              <div class="rib-stack">
+                <select id="selImgOpacity" class="rib-select w-sm" aria-label="Transparencia">
+                  <option value="1">Opac. 100%</option>
+                  <option value="0.85">Opac. 85%</option>
+                  <option value="0.65">Opac. 65%</option>
+                  <option value="0.45">Opac. 45%</option>
+                  <option value="0.25">Opac. 25%</option>
+                </select>
+                <button class="rib-sm" id="btnImgBlend" type="button" title="Volver transparente el fondo blanco">Transp. blanco</button>
+              </div>
+            </div>
+            <div class="r-group-label">Ajustar y Transparencia</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnImgFrameGallery" type="button" title="Galería visual de marcos y estilos">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+                <span>Marcos ▾</span>
+              </button>
+              <button class="rib-lg" id="btnImgBorderGallery" type="button" title="Galería visual de líneas y grosores de borde">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="6" x2="21" y2="6" stroke-width="1.5"/><line x1="3" y1="12" x2="21" y2="12" stroke-width="3"/><line x1="3" y1="18" x2="21" y2="18" stroke-dasharray="3 3" stroke-width="2"/></svg>
+                <span>Bordes ▾</span>
+              </button>
+              <button class="rib-lg" id="btnImgEffectGallery" type="button" title="Galería visual de sombras, brillo 3D y reflejo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="14" height="14" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg>
+                <span>Efectos ▾</span>
+              </button>
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <label class="swatch-btn" title="Color de borde">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                    <input id="inpImgBorderColor" type="color" value="#ffffff">
+                  </label>
+                  <label class="swatch-btn" title="Fondo detrás de la imagen">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="M2 13h15"/></svg>
+                    <input id="inpImgBgColor" type="color" value="#1e293b">
+                  </label>
+                </div>
+                <button class="rib-sm" id="btnImgBgClear" type="button" title="Quitar color de fondo">Sin fondo</button>
+              </div>
+            </div>
+            <div class="r-group-label">Estilos, Marcos y Bordes</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnImgCrop" type="button" title="Recortar imagen y proporción">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
+                <span>Recortar</span>
+              </button>
+              <button class="rib-lg" id="btnImgShapeGallery" type="button" title="Recortar a forma geométrica visual">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="14" r="5"/><polygon points="15 3 21 15 9 15"/></svg>
+                <span>Formas ▾</span>
+              </button>
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnImgRotL" type="button" title="Rotar -90°">↺</button>
+                  <button class="rib-sm" id="btnImgRotR" type="button" title="Rotar +90°">↻</button>
+                  <button class="rib-sm" id="btnImgFlipH" type="button" title="Voltear H">⇄</button>
+                  <button class="rib-sm" id="btnImgFlipV" type="button" title="Voltear V">⇅</button>
+                </div>
+                <div class="rib-row">
+                  <span class="dim-lbl">An</span><input id="inpImgW" class="dim-input mono" type="number" min="40" max="2000" value="280">
+                  <button class="lock-ratio-btn active" id="btnImgLockRatio" type="button" title="Bloquear proporción de aspecto" aria-pressed="true">🔒</button>
+                  <span class="dim-lbl">Al</span><input id="inpImgH" class="dim-input mono" type="number" min="40" max="2000" value="200">
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Recortar, Forma y Tamaño</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <select id="selImgWrap" class="rib-select w-md" aria-label="Ajustar texto">
+                  <option value="front">Ajuste: Delante del texto</option>
+                  <option value="behind">Ajuste: Detrás del texto</option>
+                  <option value="topbottom">Arriba y abajo</option>
+                  <option value="tight">Estrecho</option>
+                  <option value="square">Cuadrado</option>
+                  <option value="transparent">Transparente</option>
+                </select>
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnImgAlignLeft" type="button">Izq</button>
+                  <button class="rib-sm" id="btnImgAlignCenter" type="button">Centro</button>
+                  <button class="rib-sm" id="btnImgAlignRight" type="button">Der</button>
+                  <button class="rib-sm" id="btnImgAlignMid" type="button">Medio</button>
+                </div>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnImgFront" type="button">Traer delante</button>
+                <button class="rib-sm" id="btnImgBack" type="button">Enviar atrás</button>
+              </div>
+            </div>
+            <div class="r-group-label">Ajuste y Posición</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <label class="rib-sm" for="imgReplaceInput" id="btnImgReplace">Cambiar img.</label>
+                <input id="imgReplaceInput" type="file" accept="image/*" hidden>
+                <button class="rib-sm" id="btnImgAlt" type="button">Pie / Alt</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnImgLock" type="button">Bloquear</button>
+                <button class="rib-sm" id="btnImgDownload" type="button">Descargar PNG</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnImgDup" type="button">Duplicar</button>
+                <button class="rib-sm" id="btnImgReset" type="button">Restablecer</button>
+              </div>
+              <button class="rib-lg" id="btnImgDel" type="button" title="Eliminar imagen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                <span>Eliminar</span>
+              </button>
+            </div>
+            <div class="r-group-label">Acciones</div>
+          </div>
+        </div>
+
+        <!-- TAB CONTEXTUAL: DISEÑO DE GRÁFICO -->
+        <div class="r-panel" id="rpanel-chartdesign">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <select id="selChartType" class="rib-select w-md" aria-label="Tipo de gráfico">
+                  <option value="bar">Barras agrupadas</option>
+                  <option value="hbar">Barras horizontales</option>
+                  <option value="stacked">Barras apiladas</option>
+                  <option value="line">Líneas</option>
+                  <option value="area">Área</option>
+                  <option value="pie">Anillo (Donut)</option>
+                  <option value="fullpie">Circular (Pastel)</option>
+                  <option value="radar">Radar / Araña</option>
+                  <option value="scatter">Dispersión XY</option>
+                </select>
+                <input id="inpChartTitle" class="dim-input" style="width:165px;text-align:left;" type="text" placeholder="Título del gráfico">
+              </div>
+              <div class="rib-stack">
+                <input id="inpChartXAxis" class="dim-input" style="width:118px;text-align:left;" type="text" placeholder="Eje X (Categorías)">
+                <input id="inpChartYAxis" class="dim-input" style="width:118px;text-align:left;" type="text" placeholder="Eje Y (Valores)">
+              </div>
+            </div>
+            <div class="r-group-label">Tipo, Título y Ejes</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnChartPaletteGallery" type="button" title="Cambiar paleta de colores (con vista previa al pasar)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg>
+                <span>Paleta ▾</span>
+              </button>
+              <div class="rib-stack">
+                <select id="selChartStyle" class="rib-select w-sm" aria-label="Estilo de tarjeta">
+                  <option value="solid">Tarjeta Sólida</option>
+                  <option value="glass">Cristal / Glass</option>
+                  <option value="accent">Borde Acento</option>
+                  <option value="neon">Neón Oscuro</option>
+                  <option value="minimal">Minimalista</option>
+                </select>
+                <div class="rib-row">
+                  <select id="selChartBorder" class="rib-select" style="width:82px;" aria-label="Borde de tarjeta">
+                    <option value="0">Sin borde</option>
+                    <option value="1">Borde fino</option>
+                    <option value="2">Borde medio</option>
+                    <option value="3">Borde grueso</option>
+                  </select>
+                  <label class="swatch-btn" title="Color de fondo del gráfico">
+                    <span class="swatch-letter" style="font-size:9px">Fnd</span>
+                    <input id="inpChartBg" type="color" value="#1e293b">
+                  </label>
+                  <button class="rib-sm" id="btnChartBgReset" type="button" title="Restablecer fondo">↺</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Estilos, Paleta y Fondo</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <label class="bs-check" style="font-size:11px;margin:0;"><input id="chkChartLegend" type="checkbox" checked> Leyenda</label>
+                <label class="bs-check" style="font-size:11px;margin:0;"><input id="chkChartDataLabels" type="checkbox"> Etiquetas de datos</label>
+              </div>
+              <div class="rib-stack">
+                <label class="bs-check" style="font-size:11px;margin:0;"><input id="chkChartGrid" type="checkbox" checked> Líneas cuadrícula</label>
+                <label class="bs-check" style="font-size:11px;margin:0;"><input id="chkChartSmooth" type="checkbox"> Suavizado / Redond.</label>
+              </div>
+            </div>
+            <div class="r-group-label">Elementos del Gráfico</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <span class="dim-lbl">Rango</span>
+                  <input id="inpChartRange" class="dim-input mono" style="width:92px;text-align:left;" type="text" placeholder="A1:D5">
+                  <button class="rib-sm" id="btnChartSwapAxes" type="button" title="Cambiar filas por columnas">⇄ F/C</button>
+                </div>
+                <div class="rib-row">
+                  <span class="dim-lbl">An</span><input id="inpChartW" class="dim-input mono" type="number" min="180" max="1400" value="380">
+                  <button class="lock-ratio-btn active" id="btnChartLockRatio" type="button" title="Bloquear proporción" aria-pressed="true">🔒</button>
+                  <span class="dim-lbl">Al</span><input id="inpChartH" class="dim-input mono" type="number" min="140" max="1000" value="240">
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Datos y Tamaño</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnChartFront" type="button">Traer delante</button>
+                <button class="rib-sm" id="btnChartBack" type="button">Enviar atrás</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnChartPng" type="button">Descargar PNG</button>
+                <button class="rib-sm" id="btnChartDup" type="button">Duplicar</button>
+              </div>
+              <button class="rib-lg" id="btnChartDel" type="button" title="Eliminar gráfico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                <span>Eliminar</span>
+              </button>
+            </div>
+            <div class="r-group-label">Organizar y Acciones</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categorized Formula Library & Visual Galleries Popovers -->
+    <div id="fnCatMenu" class="fn-cat-menu hidden" role="menu"></div>
+    <div id="visualPopover" class="visual-popover hidden" role="menu"></div>
+
+    <!-- Modern Formula Bar -->
+    <div class="formula-bar" id="formulaBar">
+      <input id="nameBox" class="name-box mono" type="text" value="A1" aria-label="Celda activa">
+      <div class="fx-divider"></div>
+      <button class="fx-badge" id="btnFxQuick" type="button" title="Insertar función">fx</button>
+      <div class="formula-wrap">
+        <input id="formulaInput" class="formula-input mono" type="text" placeholder="Escribe un valor o fórmula (=SUMA(B2:D2)) · Doble clic en celda para editar">
+        <div id="fnAutocomplete" class="fn-autocomplete hidden"></div>
+        <div id="fnHintTip" class="fn-hint-tip hidden"></div>
+      </div>
+    </div>
+
+    <!-- Horizontal Non-Blocking Image Studio Bar (Replaces blocking modals!) -->
+    <div id="imgStudioBar" class="img-studio-bar hidden">
+      <div class="isb-tabs">
+        <button class="isb-tab active" data-isb="adjust" type="button">Correcciones</button>
+        <button class="isb-tab" data-isb="crop" type="button">Recortar</button>
+        <button class="isb-tab" data-isb="removebg" type="button">Quitar Fondo</button>
+      </div>
+      <div class="isb-pane active" id="isbpane-adjust">
+        <label class="isb-slider"><span>Brillo <b id="lblImgBright">100%</b></span><input id="rngImgBright" type="range" min="40" max="180" value="100"></label>
+        <label class="isb-slider"><span>Contraste <b id="lblImgContrast">100%</b></span><input id="rngImgContrast" type="range" min="40" max="200" value="100"></label>
+        <label class="isb-slider"><span>Saturación <b id="lblImgSat">100%</b></span><input id="rngImgSat" type="range" min="0" max="220" value="100"></label>
+        <label class="isb-slider"><span>Matiz <b id="lblImgHue">0°</b></span><input id="rngImgHue" type="range" min="-180" max="180" value="0"></label>
+        <label class="isb-slider"><span>Desenfoque <b id="lblImgBlur">0px</b></span><input id="rngImgBlur" type="range" min="0" max="12" value="0"></label>
+        <button class="qat-text-btn" id="btnAdjustReset" type="button">Restablecer</button>
+      </div>
+      <div class="isb-pane" id="isbpane-crop">
+        <div class="seg-pill">
+          <button class="rib-sm" data-aspect="free" type="button">Libre</button>
+          <button class="rib-sm" data-aspect="1:1" type="button">1:1</button>
+          <button class="rib-sm" data-aspect="16:9" type="button">16:9</button>
+          <button class="rib-sm" data-aspect="4:3" type="button">4:3</button>
+        </div>
+        <label class="isb-slider"><span>Sup <b id="lblCropT">0%</b></span><input id="rngCropT" type="range" min="0" max="45" value="0"></label>
+        <label class="isb-slider"><span>Der <b id="lblCropR">0%</b></span><input id="rngCropR" type="range" min="0" max="45" value="0"></label>
+        <label class="isb-slider"><span>Inf <b id="lblCropB">0%</b></span><input id="rngCropB" type="range" min="0" max="45" value="0"></label>
+        <label class="isb-slider"><span>Izq <b id="lblCropL">0%</b></span><input id="rngCropL" type="range" min="0" max="45" value="0"></label>
+        <button class="qat-text-btn" id="btnCropReset" type="button">Sin recorte</button>
+      </div>
+      <div class="isb-pane" id="isbpane-removebg">
+        <button class="qat-text-btn strong" id="btnEyedropImg" type="button" title="Haz clic directo sobre cualquier color de la imagen">Cuentagotas (clic en imagen)</button>
+        <button class="qat-text-btn" id="btnRemoveBgAuto" type="button" title="Detecta el color de las esquinas automáticamente">Auto (esquinas)</button>
+        <label class="swatch-btn" title="Color manual a eliminar">
+          <span class="swatch-letter" style="font-size:9px">Col</span>
+          <input id="inpRemoveBgColor" type="color" value="#ffffff">
+        </label>
+        <label class="isb-slider"><span>Tolerancia <b id="lblRemoveTol">38</b></span><input id="rngRemoveTol" type="range" min="5" max="140" value="38"></label>
+        <label class="bs-check" style="font-size:11.5px;margin:0;"><input id="chkRemoveFeather" type="checkbox" checked> Suavizar bordes</label>
+        <label class="bs-check" style="font-size:11.5px;margin:0;"><input id="chkRemoveInvert" type="checkbox"> Invertir</label>
+        <button class="qat-text-btn strong" id="btnRemoveBgApply" type="button">Aplicar</button>
+        <button class="qat-text-btn" id="btnRemoveBgRestore" type="button">Restaurar</button>
+      </div>
+      <button class="isb-close" id="btnCloseImgStudio" type="button" title="Cerrar barra de edición">×</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <div class="col-header-strip" id="colHeaderStrip">
+        <div class="col-header-track" id="colHeaderTrack"></div>
+      </div>
+      <div class="grid-viewport" id="gridViewport">
+        <table class="sheet-table" id="sheetTable">
+          <colgroup id="sheetColGroup"></colgroup>
+          <tbody id="sheetBody"></tbody>
+        </table>
+        <div class="charts-layer" id="chartsLayer"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Tabs & Status Bar -->
+    <footer class="statusbar">
+      <div class="sheet-tabs-wrap">
+        <div class="sheet-tabs" id="sheetTabs"></div>
+        <button class="add-sheet-btn" id="btnAddSheet" type="button" title="Nueva hoja">+</button>
+        <button class="sheet-action-btn" id="btnRenameSheet" type="button" title="Renombrar hoja actual">Renombrar</button>
+        <button class="sheet-action-btn" id="btnDupSheet" type="button" title="Duplicar hoja actual">Duplicar</button>
+        <button class="sheet-action-btn" id="btnDelSheet" type="button" title="Eliminar hoja actual">Eliminar</button>
+        <span class="lock-pill hidden" id="lockStatus">Protegida</span>
+      </div>
+      <div class="agg-stats tabular" id="aggStats">Listo</div>
+    </footer>
+  </div>
+
+  <!-- Right-Click Context Menu -->
+  <div id="cellContextMenu" class="ctx-menu hidden" role="menu">
+    <button type="button" data-ctx="edit">Editar celda</button>
+    <button type="button" data-ctx="copy">Copiar (Ctrl+C)</button>
+    <button type="button" data-ctx="paste">Pegar (Ctrl+V)</button>
+    <button type="button" data-ctx="clear">Borrar contenido</button>
+    <hr>
+    <button type="button" data-ctx="ins-row">Insertar fila</button>
+    <button type="button" data-ctx="del-row">Eliminar fila</button>
+    <button type="button" data-ctx="sort-asc">Ordenar A→Z</button>
+    <button type="button" data-ctx="sort-desc">Ordenar Z→A</button>
+  </div>
+
+  <!-- ======================== DIALOGS ======================== -->
+  <dialog id="fileDialog" closedby="any" class="calc-dialog backstage-dlg">
+    <div class="bs-shell">
+      <aside class="bs-sidebar">
+        <div class="bs-brand">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/></svg>
+          <span>Aphelio Office</span>
+        </div>
+        <button class="bs-nav active" data-bs="home" type="button">Inicio</button>
+        <button class="bs-nav" data-bs="new" type="button">Nuevo y Plantillas</button>
+        <button class="bs-nav" data-bs="open" type="button">Abrir y Recientes</button>
+        <button class="bs-nav" data-bs="export" type="button">Guardar y Exportar</button>
+        <button class="bs-nav" data-bs="print" type="button">Imprimir</button>
+        <button class="bs-nav" data-bs="info" type="button">Información</button>
+        <button class="bs-nav" data-bs="options" type="button">Personalizar Office</button>
+        <div class="bs-spacer"></div>
+        <button class="bs-nav" data-close="fileDialog" type="button">← Volver al libro</button>
+      </aside>
+
+      <div class="bs-main">
+        <div class="bs-pane active" id="bspane-home">
+          <div class="bs-title">Inicio — Aphelio Calc</div>
+          <div class="bs-grid-cards">
+            <button class="bs-card" id="btnFileNew" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              <strong>Libro en blanco</strong>
+              <span>Nueva hoja vacía</span>
+            </button>
+            <button class="bs-card" id="btnFileTemplates" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <strong>Galería de Plantillas</strong>
+              <span>Presupuesto, Inventario, Factura, Gantt</span>
+            </button>
+            <button class="bs-card" id="btnFileOpen" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <strong>Abrir libro</strong>
+              <span>Libros guardados localmente</span>
+            </button>
+            <button class="bs-card" id="btnFileImport" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <strong>Importar (.xlsx / .csv)</strong>
+              <span>Desde tu computadora</span>
+            </button>
+            <button class="bs-card" id="btnFileApi" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <strong>Conectar API / URL</strong>
+              <span>Datos JSON o CSV en vivo</span>
+            </button>
+            <button class="bs-card" id="btnFileGoOptions" type="button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <strong>Personalizar Office</strong>
+              <span>Temas, colores y preferencias</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-new">
+          <div class="bs-title">Nuevo libro y Plantillas Excel Pro (24)</div>
+          <div class="tpl-toolbar">
+            <input id="inpTplSearch" class="tpl-search" type="search" placeholder="Buscar plantilla (factura, gastos, gantt...)">
+            <div class="tpl-cat-pills" id="tplCatPills">
+              <button class="tpl-cat-pill active" data-tcat="Todas" type="button">Todas</button>
+              <button class="tpl-cat-pill" data-tcat="Negocios" type="button">Negocios</button>
+              <button class="tpl-cat-pill" data-tcat="Finanzas" type="button">Finanzas</button>
+              <button class="tpl-cat-pill" data-tcat="Calendarios" type="button">Calendarios</button>
+              <button class="tpl-cat-pill" data-tcat="Listas" type="button">Listas</button>
+              <button class="tpl-cat-pill" data-tcat="Proyectos" type="button">Proyectos</button>
+              <button class="tpl-cat-pill" data-tcat="Personal" type="button">Personal</button>
+            </div>
+          </div>
+          <div class="tpl-studio-grid" style="height: calc(100% - 84px); min-height: 380px;">
+            <div class="tpl-list-col" id="tplListGrid"></div>
+            <div class="tpl-preview-col">
+              <div>
+                <strong id="tplPrevTitle" style="font-size:15px;">Libro en blanco</strong>
+                <p id="tplPrevDesc" style="margin:4px 0 0;font-size:12px;color:var(--fg-muted);">Hoja de cálculo limpia con 80 filas y 26 columnas listas para empezar.</p>
+              </div>
+              <div class="tpl-preview-box" id="tplPrevBox"></div>
+              <button class="print-hero-btn" id="btnUseTemplate" type="button">Crear desde esta plantilla</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-open">
+          <div class="bs-title">Abrir y Libros Guardados</div>
+          <div id="bsOpenList" class="bs-list"></div>
+          <div class="bs-list" style="margin-top: 12px;">
+            <button class="bs-row-btn" id="btnFileImport2" type="button"><div><strong>Examinar archivo local (.xlsx / .csv)</strong><span>Cargar desde disco</span></div></button>
+            <button class="bs-row-btn" id="btnFileApi2" type="button"><div><strong>Importar desde URL / API REST</strong><span>Conectar fuente externa</span></div></button>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-export">
+          <div class="bs-title">Guardar y Exportar</div>
+          <div class="bs-list">
+            <button class="bs-row-btn primary" id="btnFileSave" type="button"><div><strong>Guardar libro</strong><span>Guarda cambios al instante</span></div><kbd>Ctrl+S</kbd></button>
+            <button class="bs-row-btn" id="btnFileSaveAs" type="button"><div><strong>Guardar como...</strong><span>Renombrar y guardar una copia</span></div><kbd>F12</kbd></button>
+            <button class="bs-row-btn" id="btnFileExportXlsx" type="button"><div><strong>Exportar como Excel (.xlsx)</strong><span>Compatible con Microsoft Office</span></div><span>.xlsx</span></button>
+            <button class="bs-row-btn" id="btnFileExportCsv" type="button"><div><strong>Exportar como CSV (.csv)</strong><span>Valores separados por comas</span></div><span>.csv</span></button>
+            <button class="bs-row-btn" id="btnFileExportJson" type="button"><div><strong>Respaldo completo (.json)</strong><span>Incluye fórmulas, gráficos e imágenes</span></div><span>.json</span></button>
+            <button class="bs-row-btn" id="btnFileExportHtml" type="button"><div><strong>Exportar Reporte Web (.html)</strong><span>Tabla lista para abrir en navegador</span></div><span>.html</span></button>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-print">
+          <div class="bs-title">Estudio de Impresión y Vista Previa</div>
+          <div class="print-studio-grid">
+            <div class="print-controls-col">
+              <div class="print-hero-row">
+                <button class="print-hero-btn" id="btnFilePrint" type="button">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  <span>Imprimir / Guardar PDF</span>
+                </button>
+                <label class="print-copies-box">Copias
+                  <input id="inpPrintCopies" type="number" min="1" max="99" value="1">
+                </label>
+              </div>
+
+              <div class="print-presets-row">
+                <button class="print-preset-chip" data-ppreset="exec" type="button">Informe Ejecutivo</button>
+                <button class="print-preset-chip" data-ppreset="wide" type="button">Horizontal Ancho</button>
+                <button class="print-preset-chip" data-ppreset="draft" type="button">Borrador Rápido</button>
+                <button class="print-preset-chip" data-ppreset="clean" type="button">Tabla Limpia</button>
+              </div>
+
+              <div class="print-card">
+                <div class="print-card-title">Impresora y Destino</div>
+                <div class="print-printer-row">
+                  <select id="selPrintDest" class="select" aria-label="Impresora disponible">
+                    <option value="pdf">📄 Guardar como PDF</option>
+                  </select>
+                  <button class="qat-text-btn" id="btnRefreshPrinters" type="button" title="Actualizar impresoras del sistema">↻</button>
+                </div>
+                <div class="print-printer-status"><span class="print-printer-dot"></span><span id="lblPrinterStatus">Listo para exportar o imprimir</span></div>
+                <div class="bs-opt-grid">
+                  <label class="bs-field">Área a imprimir
+                    <select id="selPrintArea" class="select">
+                      <option value="sheet">Hoja activa</option>
+                      <option value="selection">Solo selección</option>
+                    </select>
+                  </label>
+                  <label class="bs-field">Intercalación
+                    <select id="selPrintCollate" class="select">
+                      <option value="collated">Intercaladas (1,2,3)</option>
+                      <option value="uncollated">Sin intercalar (1,1,1)</option>
+                    </select>
+                  </label>
+                  <label class="bs-field">Orientación
+                    <select id="selPrintOrient" class="select">
+                      <option value="portrait">Vertical</option>
+                      <option value="landscape">Horizontal</option>
+                    </select>
+                  </label>
+                  <label class="bs-field">Papel
+                    <select id="selPrintPaper" class="select">
+                      <option value="A4">A4 (210×297)</option>
+                      <option value="letter">Carta (216×279)</option>
+                      <option value="legal">Oficio (216×356)</option>
+                      <option value="A3">A3 (297×420)</option>
+                    </select>
+                  </label>
+                  <label class="bs-field">Márgenes
+                    <select id="selPrintMargins" class="select">
+                      <option value="15mm">Normal (15mm)</option>
+                      <option value="6mm">Estrecho (6mm)</option>
+                      <option value="25mm">Ancho (25mm)</option>
+                      <option value="0mm">Sin márgenes</option>
+                    </select>
+                  </label>
+                  <label class="bs-field">Escala
+                    <select id="selPrintScale" class="select">
+                      <option value="fit">Ajustar columnas (Auto)</option>
+                      <option value="1">100% Real</option>
+                      <option value="0.85">85% Compacto</option>
+                      <option value="0.7">70% Ajustado</option>
+                      <option value="0.55">55% Panorámico</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="print-card">
+                <div class="print-card-title">Diseño, Marca de Agua y Color</div>
+                <div class="bs-opt-grid">
+                  <label class="bs-field">Calidad / Color
+                    <select id="selPrintQuality" class="select">
+                      <option value="color">Color completo</option>
+                      <option value="bw">Blanco y Negro</option>
+                      <option value="draft">Ahorro de tinta</option>
+                    </select>
+                  </label>
+                  <label class="bs-field">Marca de agua
+                    <input id="inpPrintWatermark" class="input" type="text" placeholder="Ej: CONFIDENCIAL">
+                  </label>
+                  <label class="bs-field">Encabezado
+                    <input id="inpPrintHeaderText" class="input" type="text" placeholder="Auto (Libro - Hoja)">
+                  </label>
+                  <label class="bs-field">Pie de página
+                    <input id="inpPrintFooterText" class="input" type="text" placeholder="Auto (Fecha y Pág.)">
+                  </label>
+                </div>
+                <div class="bs-checks" style="margin-top:4px;gap:10px;">
+                  <label class="bs-check"><input id="chkPrintGrid" type="checkbox" checked> Cuadrícula</label>
+                  <label class="bs-check"><input id="chkPrintHeaders" type="checkbox"> A,B,C / 1,2,3</label>
+                  <label class="bs-check"><input id="chkPrintPageHf" type="checkbox" checked> Encab./Pie</label>
+                  <label class="bs-check"><input id="chkPrintCharts" type="checkbox" checked> Gráficos/Img</label>
+                  <label class="bs-check"><input id="chkPrintRepeatHdr" type="checkbox" checked> Repetir fila 1</label>
+                  <label class="bs-check"><input id="chkPrintCenterH" type="checkbox"> Centrar H</label>
+                  <label class="bs-check"><input id="chkPrintCenterV" type="checkbox"> Centrar V</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="print-preview-col">
+              <div class="print-stage-bar">
+                <span id="printPreviewSummary">A4 · Vertical · Márgenes 15mm · Auto</span>
+                <label class="isb-slider" style="margin:0;"><span>Zoom <b id="lblPrintZoom">100%</b></span><input id="rngPrintZoom" type="range" min="70" max="135" value="100"></label>
+              </div>
+              <div class="print-stage" id="printStage">
+                <div class="print-paper" id="printPaperSheet">
+                  <div class="print-watermark" id="printWatermarkEl"></div>
+                  <div class="print-margin-guide">
+                    <div class="print-paper-hdr" id="printPaperHdr"></div>
+                    <div class="print-paper-body" id="printPaperBody"></div>
+                    <div class="print-paper-ftr" id="printPaperFtr"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="print-stage-footer">
+                <span id="lblPrintDims">210 × 297 mm · Guías de margen visibles</span>
+                <span>Página 1 de 1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-info">
+          <div class="bs-title">Información, Propiedades y Seguridad</div>
+          <div class="file-info-card" id="fileInfoBox"></div>
+          <div class="bs-opt-grid" style="margin-top: 12px;">
+            <label class="bs-field">Autor del libro<input id="inpMetaAuthor" class="input" type="text" placeholder="Tu nombre"></label>
+            <label class="bs-field">Empresa / Área<input id="inpMetaCompany" class="input" type="text" placeholder="Ej. Tecnología / Finanzas"></label>
+          </div>
+          <div class="bs-list" style="margin-top: 12px;">
+            <button class="bs-row-btn" id="btnFileProtectSheet" type="button"><div><strong>Proteger / Desproteger Hoja</strong><span>Evita ediciones accidentales en la hoja actual</span></div></button>
+            <button class="bs-row-btn" id="btnFileProtectWb" type="button"><div><strong>Proteger / Desproteger Libro</strong><span>Bloquea añadir, renombrar o eliminar hojas</span></div></button>
+            <button class="bs-row-btn" id="btnFileClearNotes" type="button"><div><strong>Inspeccionar: Limpiar todas las notas</strong><span>Elimina comentarios de todas las celdas de la hoja</span></div></button>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-options">
+          <div class="bs-title">Personalización de Office</div>
+          <div class="bs-sec-lbl">Tema de Aphelio Office</div>
+          <div class="theme-swatches" id="officeThemeGrid">
+            <button class="theme-chip active" data-otheme="dark" type="button">Oscuro Clásico</button>
+            <button class="theme-chip" data-otheme="oled" type="button">Negro Puro</button>
+            <button class="theme-chip" data-otheme="slate" type="button">Gris Pizarra</button>
+            <button class="theme-chip" data-otheme="midnight" type="button">Azul Noche</button>
+            <button class="theme-chip" data-otheme="forest" type="button">Bosque Oscuro</button>
+            <button class="theme-chip" data-otheme="light" type="button">Claro Clásico</button>
+          </div>
+
+          <div class="bs-sec-lbl" style="margin-top: 14px;">Color de énfasis (Acento)</div>
+          <div class="accent-swatches" id="officeAccentGrid">
+            <button class="acc-dot active" data-oaccent="#217346|#33a366" style="background:#217346" title="Verde Excel" type="button"></button>
+            <button class="acc-dot" data-oaccent="#2563eb|#60a5fa" style="background:#2563eb" title="Azul Office" type="button"></button>
+            <button class="acc-dot" data-oaccent="#7c3aed|#a78bfa" style="background:#7c3aed" title="Violeta Studio" type="button"></button>
+            <button class="acc-dot" data-oaccent="#0d9488|#2dd4bf" style="background:#0d9488" title="Teal Moderno" type="button"></button>
+            <button class="acc-dot" data-oaccent="#d97706|#fbbf24" style="background:#d97706" title="Ámbar Dorado" type="button"></button>
+            <button class="acc-dot" data-oaccent="#dc2626|#f87171" style="background:#dc2626" title="Carmesí" type="button"></button>
+            <button class="acc-dot" data-oaccent="#db2777|#f472b6" style="background:#db2777" title="Rosa Studio" type="button"></button>
+            <button class="acc-dot" data-oaccent="#4b5563|#9ca3af" style="background:#4b5563" title="Grafito Neutro" type="button"></button>
+          </div>
+
+          <div class="bs-sec-lbl" style="margin-top: 14px;">Modo Edición y Ubicación de Barras</div>
+          <div class="bs-opt-grid">
+            <label class="bs-field">Posición de la Cinta
+              <select id="optRibbonPos" class="select">
+                <option value="top" selected>Arriba (Clásico)</option>
+                <option value="bottom">Abajo (Inferior)</option>
+              </select>
+            </label>
+            <label class="bs-field">Posición Barra de Fórmulas
+              <select id="optFxPos" class="select">
+                <option value="below" selected>Debajo de la Cinta</option>
+                <option value="above">Encima de la Cinta</option>
+                <option value="bottom">En parte inferior</option>
+              </select>
+            </label>
+            <label class="bs-field">Posición Pestañas de Hojas
+              <select id="optStatusPos" class="select">
+                <option value="bottom" selected>Abajo</option>
+                <option value="top">Arriba de la cuadrícula</option>
+              </select>
+            </label>
+            <label class="bs-field">Esquinas de Controles
+              <select id="optRadius" class="select">
+                <option value="3">Rectas (3px)</option>
+                <option value="7" selected>Estándar (7px)</option>
+                <option value="12">Redondeadas (12px)</option>
+              </select>
+            </label>
+          </div>
+          <div class="bs-checks">
+            <label class="bs-check"><input id="optLayoutEditMode" type="checkbox"> <strong>Activar Modo Edición (Arrastrar y reordenar pestañas y grupos de la cinta)</strong></label>
+            <button class="qat-text-btn" id="btnResetLayout" type="button">Restablecer diseño</button>
+          </div>
+
+          <div class="bs-sec-lbl" style="margin-top: 14px;">Preferencias de Trabajo</div>
+          <div class="bs-opt-grid">
+            <label class="bs-field">Nombre de usuario<input id="optUserName" class="input" type="text" value="Usuario Aphelio"></label>
+            <label class="bs-field">Símbolo de moneda
+              <select id="optCurrency" class="select">
+                <option value="$">$ (Peso / Dólar)</option>
+                <option value="€">€ (Euro)</option>
+                <option value="USD $">USD $</option>
+                <option value="COP $">COP $</option>
+                <option value="£">£ (Libra)</option>
+              </select>
+            </label>
+            <label class="bs-field">Densidad de filas
+              <select id="optDensity" class="select">
+                <option value="24">Compacta (24px)</option>
+                <option value="26" selected>Normal (26px)</option>
+                <option value="32">Cómoda (32px)</option>
+              </select>
+            </label>
+            <label class="bs-field">Fuente predeterminada
+              <select id="optDefFont" class="select">
+                <option value="Inter, Segoe UI, system-ui, sans-serif">Inter / Segoe UI</option>
+                <option value="Calibri, Carlito, sans-serif">Calibri</option>
+                <option value="JetBrains Mono, ui-monospace, monospace">JetBrains Mono</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="bs-checks">
+            <label class="bs-check"><input id="optAutoSave" type="checkbox" checked> Autoguardado inteligente</label>
+            <label class="bs-check"><input id="optShowFx" type="checkbox" checked> Mostrar barra de fórmulas</label>
+            <label class="bs-check"><input id="optShowStatus" type="checkbox" checked> Mostrar barra de estado inferior</label>
+            <button class="qat-text-btn" id="btnFileFullscreen" type="button">Pantalla completa</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="saveAsDialog" closedby="any" class="calc-dialog saveas-dialog">
+    <div class="dlg-head"><h3>Guardar como — Explorador de Archivos</h3><button data-close="saveAsDialog" type="button">×</button></div>
+    <div class="dlg-body">
+      <div class="saveas-toolbar">
+        <button class="qat-text-btn" id="btnSaveAsUp" type="button" title="Subir a la carpeta superior">↑ Subir</button>
+        <input id="inpSaveAsDir" class="input" type="text" placeholder="/home/usuario/Documentos" aria-label="Ruta de carpeta">
+        <button class="qat-text-btn" id="btnSaveAsMkdirToggle" type="button">+ Nueva carpeta</button>
+      </div>
+      <div class="saveas-mkdir-row hidden" id="saveAsMkdirRow">
+        <input id="inpSaveAsNewFolder" class="input" type="text" placeholder="Nombre de la nueva carpeta...">
+        <button class="qat-text-btn strong" id="btnSaveAsMkdirCreate" type="button">Crear</button>
+        <button class="qat-text-btn" id="btnSaveAsMkdirCancel" type="button">Cancelar</button>
+      </div>
+      <div class="saveas-split">
+        <div class="saveas-places" id="saveAsPlaces"></div>
+        <div class="saveas-entries" id="saveAsEntries"></div>
+      </div>
+      <div class="saveas-bottom">
+        <label class="bs-field">Nombre del archivo
+          <input id="inpSaveAsName" class="input" type="text" placeholder="Ej: Ventas_2026">
+        </label>
+        <label class="bs-field">Extensión / Tipo de archivo
+          <select id="selSaveAsFmt" class="select">
+            <option value="xlsx">Libro de Excel (.xlsx)</option>
+            <option value="csv">Valores separados por comas (.csv)</option>
+            <option value="json">Respaldo Aphelio Calc (.json)</option>
+            <option value="html">Reporte Web (.html)</option>
+          </select>
+        </label>
+      </div>
+      <div class="dlg-actions">
+        <button class="qat-text-btn" data-close="saveAsDialog" type="button">Cancelar</button>
+        <button class="qat-text-btn strong" id="btnSaveAsConfirm" type="button">Guardar aquí</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="openWbDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Libros guardados</h3><button data-close="openWbDialog" type="button">×</button></div>
+    <div class="dlg-body" id="wbListContainer"></div>
+  </dialog>
+
+  <dialog id="templateDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Plantillas Profesionales</h3><button data-close="templateDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <button class="wb-item tpl-pick" data-tpl="budget" type="button"><span>Presupuesto Mensual (Ingresos vs Gastos)</span><span class="save-badge">Fórmulas + Gráfico</span></button>
+      <button class="wb-item tpl-pick" data-tpl="inventory" type="button"><span>Control de Inventario y Stock Mínimo</span><span class="save-badge">Alertas SI()</span></button>
+      <button class="wb-item tpl-pick" data-tpl="invoice" type="button"><span>Cotización / Factura Comercial</span><span class="save-badge">IVA + Totales</span></button>
+    </div>
+  </dialog>
+
+  <dialog id="findDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Buscar y Reemplazar</h3><button data-close="findDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <label>Buscar texto o valor<input id="findInput" class="input" type="text" placeholder="Ej. Laptops"></label>
+      <label>Reemplazar con<input id="replaceInput" class="input" type="text" placeholder="Opcional"></label>
+      <div class="btn-row">
+        <button class="qat-text-btn" id="btnFindNext" type="button">Buscar siguiente</button>
+        <button class="qat-text-btn strong" id="btnReplaceAll" type="button">Reemplazar todo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="pythonDialog" closedby="any" class="calc-dialog lg">
+    <div class="dlg-head"><h3>Python Studio</h3><button data-close="pythonDialog" type="button">×</button></div>
+    <div class="dlg-body">
+      <div class="py-toolbar">
+        <select id="pyTemplateSel" class="rib-select">
+          <option value="">-- Cargar plantilla --</option>
+          <option value="summary">Generar resumen por fila</option>
+          <option value="clean">Limpiar espacios y mayúsculas</option>
+          <option value="report">Crear hoja de reporte</option>
+        </select>
+        <button class="qat-text-btn strong" id="btnRunPython" type="button">Ejecutar Python</button>
+      </div>
+      <textarea id="pyCodeEditor" class="py-editor mono" spellcheck="false">rango = range_values("B2:D5")
+log("Filas leídas:", len(rango))
+for i, fila in enumerate(rango, start=2):
+    nums = [x for x in fila if isinstance(x, (int, float))]
+    set_cell(f"E{i}", round(sum(nums), 2), bold=True)
+log("Columna E actualizada con totales.")</textarea>
+      <pre id="pyConsole" class="py-console mono">Consola Python lista...</pre>
+    </div>
+  </dialog>
+
+  <dialog id="pivotDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Crear Tabla Dinámica</h3><button data-close="pivotDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <label>Rango origen<input id="pivRange" class="input mono" type="text" value="A1:E6"></label>
+      <label>Agrupar por (Filas)<input id="pivRowCol" class="input" type="text" placeholder="Ej. Producto o A"></label>
+      <label>Columna de valores<input id="pivValCol" class="input" type="text" placeholder="Ej. Total Trimestre o E"></label>
+      <label>Operación
+        <select id="pivAgg" class="select">
+          <option value="sum">Suma</option>
+          <option value="avg">Promedio</option>
+          <option value="count">Conteo</option>
+          <option value="max">Máximo</option>
+          <option value="min">Mínimo</option>
+        </select>
+      </label>
+      <button class="qat-text-btn strong" id="btnBuildPivot" type="button">Generar Tabla Dinámica</button>
+    </div>
+  </dialog>
+
+  <dialog id="condDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Formato Condicional Inteligente</h3><button data-close="condDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <div class="cond-presets">
+        <button class="qat-text-btn" id="btnCondPresetPos" type="button">🟢 Positivos (&gt; 0)</button>
+        <button class="qat-text-btn" id="btnCondPresetNeg" type="button">🔴 Negativos (&lt; 0)</button>
+        <button class="qat-text-btn" id="btnCondPresetHigh" type="button">🟡 Altos (&gt;= 10000)</button>
+        <button class="qat-text-btn" id="btnCondPresetOk" type="button">🔵 Texto "Cumplida"</button>
+      </div>
+      <div class="bs-opt-grid">
+        <label class="bs-field">Rango<input id="cfRange" class="input mono" type="text"></label>
+        <label class="bs-field">Condición
+          <select id="cfOp" class="select">
+            <option value="gt">Mayor que (&gt;)</option>
+            <option value="gte">Mayor o igual (&gt;=)</option>
+            <option value="lt">Menor que (&lt;)</option>
+            <option value="lte">Menor o igual (&lt;=)</option>
+            <option value="eq">Igual a (=)</option>
+            <option value="neq">Diferente de (≠)</option>
+            <option value="between">Entre (ej: 100-500)</option>
+            <option value="contains">Texto contiene</option>
+          </select>
+        </label>
+        <label class="bs-field">Valor<input id="cfVal" class="input" type="text" placeholder="Ej. 10000 o 100-500"></label>
+        <label class="bs-field">Color de resaltado<input id="cfColor" type="color" value="#14532d" style="width:100%;height:34px;"></label>
+      </div>
+      <div class="cond-rule-list" id="condRuleList"></div>
+      <div class="btn-row">
+        <button class="qat-text-btn" id="btnClearCond" type="button">Limpiar todas</button>
+        <button class="qat-text-btn strong" id="btnAddCond" type="button">+ Agregar regla</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="urlDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Importar desde API / URL (JSON o CSV)</h3><button data-close="urlDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <label>URL HTTP/HTTPS<input id="urlInput" class="input mono" type="url" placeholder="https://..."></label>
+      <button class="qat-text-btn strong" id="btnFetchUrl" type="button">Importar a hoja nueva</button>
+    </div>
+  </dialog>
+
+  <dialog id="valDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Lista Desplegable</h3><button data-close="valDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <label>Opciones separadas por coma<input id="valOptionsInput" class="input" type="text" placeholder="Pendiente, En Proceso, Completado"></label>
+      <button class="qat-text-btn strong" id="btnApplyVal" type="button">Aplicar a selección</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/engine.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aphelio Word
+GenericName=Procesador de Textos Pro
+Comment=Procesador de textos moderno compatible con DOCX, plantillas, impresión y edición visual
+Exec=aphelio-word
+Icon=aphelio-word
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=Word;Document;DOCX;Text;Editor;Office;
+StartupWMClass=AphelioWord

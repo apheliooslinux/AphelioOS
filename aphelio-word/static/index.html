@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aphelio Word — Procesador de Textos Pro</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='4' width='56' height='56' rx='14' fill='%232563eb'/><text x='32' y='44' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='34' fill='white'>W</text></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="word-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand"><span class="brand-badge">W</span><span>Aphelio Word</span></div>
+        <div class="qat-group">
+          <button class="qat-btn" id="btnSaveDoc" type="button" title="Guardar (Ctrl+S)">💾</button>
+          <button class="qat-btn" id="btnUndo" type="button" title="Deshacer (Ctrl+Z)">↶</button>
+          <button class="qat-btn" id="btnRedo" type="button" title="Rehacer (Ctrl+Y)">↷</button>
+          <button class="qat-btn" id="btnQuickPrint" type="button" title="Imprimir (Ctrl+P)">🖨</button>
+        </div>
+      </div>
+
+      <div class="doc-pill">
+        <input id="docNameInput" class="doc-name-input" type="text" value="Documento_Sin_Titulo" aria-label="Nombre del documento">
+        <span class="save-badge" id="saveStatus">● Guardado</span>
+      </div>
+
+      <div class="header-right">
+        <button class="qat-text-btn" id="btnNewDoc" type="button">Nuevo</button>
+        <button class="qat-text-btn" id="btnTemplates" type="button">Plantillas</button>
+        <button class="qat-text-btn" id="btnOpenDoc" type="button">Abrir</button>
+        <label class="qat-text-btn" for="importDocxInput">Importar</label>
+        <input id="importDocxInput" type="file" accept=".docx,.html,.txt,.md" hidden>
+        <button class="qat-text-btn strong" id="btnExportDocx" type="button">Exportar .docx</button>
+      </div>
+    </header>
+
+    <section class="ribbon">
+      <div class="ribbon-tabs" role="tablist">
+        <button class="r-tab r-tab-file" id="btnFileMenu" type="button">Archivo</button>
+        <button class="r-tab active" data-rtab="home" type="button">Inicio</button>
+        <button class="r-tab" data-rtab="insert" type="button">Insertar</button>
+        <button class="r-tab" data-rtab="design" type="button">Diseño y Página</button>
+        <button class="r-tab" data-rtab="review" type="button">Revisar</button>
+        <button class="r-tab" data-rtab="view" type="button">Vista</button>
+        <button class="r-tab r-tab-ctx hidden" data-rtab="imgformat" id="tabImgFormat" type="button">Formato de Imagen</button>
+      </div>
+
+      <div class="ribbon-body">
+        <!-- INICIO -->
+        <div class="r-panel active" id="rpanel-home">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnPaste" type="button"><span>📋</span><span>Pegar</span></button>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnCopy" type="button">Copiar</button>
+                <button class="rib-sm" id="btnCut" type="button">Cortar</button>
+              </div>
+            </div>
+            <div class="r-group-label">Portapapeles</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <select id="selFontFamily" class="rib-select" style="width:130px;" aria-label="Fuente">
+                    <option value="Inter, sans-serif">Inter</option>
+                    <option value="Calibri, Carlito, sans-serif">Calibri</option>
+                    <option value="Georgia, serif">Georgia</option>
+                    <option value="Times New Roman, serif">Times New Roman</option>
+                    <option value="Garamond, Georgia, serif">Garamond</option>
+                    <option value="Arial, sans-serif">Arial</option>
+                    <option value="Trebuchet MS, sans-serif">Trebuchet MS</option>
+                    <option value="Verdana, sans-serif">Verdana</option>
+                    <option value="JetBrains Mono, monospace">JetBrains Mono</option>
+                  </select>
+                  <select id="selFontSize" class="rib-select" style="width:54px;" aria-label="Tamaño">
+                    <option value="1">8</option>
+                    <option value="2">10</option>
+                    <option value="3" selected>12</option>
+                    <option value="4">14</option>
+                    <option value="5">18</option>
+                    <option value="6">24</option>
+                    <option value="7">36</option>
+                  </select>
+                  <button class="rib-sm" id="btnCaseCycle" type="button" title="Alternar MAYÚSCULAS / minúsculas">Aa</button>
+                </div>
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnBold" type="button"><b>N</b></button>
+                  <button class="rib-sm" id="btnItalic" type="button"><i>K</i></button>
+                  <button class="rib-sm" id="btnUnderline" type="button"><u>S</u></button>
+                  <button class="rib-sm" id="btnStrike" type="button"><s>abc</s></button>
+                  <button class="rib-sm" id="btnSub" type="button">x₂</button>
+                  <button class="rib-sm" id="btnSup" type="button">x²</button>
+                  <label class="swatch-btn" title="Color de texto"><span>A</span><input id="inpForeColor" type="color" value="#111827"></label>
+                  <label class="swatch-btn" title="Resaltado"><span>🖍</span><input id="inpHiliteColor" type="color" value="#fef08a"></label>
+                  <button class="rib-sm" id="btnClearFmt" type="button" title="Borrar formato">🧹</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Fuente</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnAlignLeft" type="button">Izq</button>
+                  <button class="rib-sm" id="btnAlignCenter" type="button">Centro</button>
+                  <button class="rib-sm" id="btnAlignRight" type="button">Der</button>
+                  <button class="rib-sm" id="btnAlignJustify" type="button">Justif.</button>
+                </div>
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnUl" type="button">• Viñetas</button>
+                  <button class="rib-sm" id="btnOl" type="button">1. Lista</button>
+                  <button class="rib-sm" id="btnIndent" type="button">→|</button>
+                  <button class="rib-sm" id="btnOutdent" type="button">|←</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Párrafo</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <button class="rib-sm" data-block="h1" type="button"><b>Título 1</b></button>
+                  <button class="rib-sm" data-block="h2" type="button"><b>Título 2</b></button>
+                  <button class="rib-sm" data-block="h3" type="button">Título 3</button>
+                </div>
+                <div class="rib-row">
+                  <button class="rib-sm" data-block="p" type="button">Normal</button>
+                  <button class="rib-sm" data-block="blockquote" type="button">Cita</button>
+                  <button class="rib-sm" data-block="pre" type="button">Código</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Estilos y Títulos</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnFindReplace" type="button"><span>🔍</span><span>Buscar</span></button>
+              <button class="rib-lg" id="btnSelectAll" type="button"><span>⬚</span><span>Selec. Todo</span></button>
+            </div>
+            <div class="r-group-label">Edición</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnQuickBanner" type="button">🏷 Banner</button>
+                <button class="rib-sm" id="btnQuickCallout" type="button">💡 Aviso</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnQuickKpi" type="button">📊 Tarjetas KPI</button>
+                <button class="rib-sm" id="btnQuickTable" type="button">⊞ Tabla 3×3</button>
+              </div>
+            </div>
+            <div class="r-group-label">Bloques Rápidos</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnQuickVoice" type="button"><span>🔊</span><span>Leer Voz</span></button>
+              <button class="rib-lg" id="btnQuickNotes" type="button"><span>📝</span><span>Notas</span></button>
+              <button class="rib-lg accent" id="btnQuickExportWord" type="button"><span>📥</span><span>DOCX</span></button>
+            </div>
+            <div class="r-group-label">Asistente y Exportar</div>
+          </div>
+        </div>
+
+        <!-- INSERTAR -->
+        <div class="r-panel" id="rpanel-insert">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnInsCover" type="button"><span>📘</span><span>Portada</span></button>
+              <button class="rib-lg" id="btnInsPageBreak" type="button"><span>📄</span><span>Salto Pág.</span></button>
+              <button class="rib-lg" id="btnInsTable" type="button"><span>⊞</span><span>Tabla ▾</span></button>
+              <button class="rib-lg" id="btnInsToc" type="button"><span>📑</span><span>Índice Auto</span></button>
+              <label class="rib-lg accent" for="imgInsertInput"><span>🖼</span><span>Imagen</span></label>
+              <input id="imgInsertInput" type="file" accept="image/*" hidden>
+            </div>
+            <div class="r-group-label">Páginas, Tablas e Imagen</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnInsHero" type="button"><span>🏷</span><span>Banner</span></button>
+              <button class="rib-lg" id="btnInsKpi" type="button"><span>📊</span><span>Tarjetas KPI</span></button>
+              <button class="rib-lg" id="btnInsCallout" type="button"><span>💡</span><span>Cuadro Aviso</span></button>
+              <button class="rib-lg" id="btnInsLink" type="button"><span>🔗</span><span>Vínculo</span></button>
+            </div>
+            <div class="r-group-label">Bloques Visuales</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnToggleDocHf" type="button">Encabezado / Pie</button>
+                <button class="rib-sm" id="btnInsHr" type="button">Línea horizontal</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsDate" type="button">Fecha actual</button>
+                <button class="rib-sm" id="btnInsSymbol" type="button">Símbolo © / ™</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsSign" type="button">Bloque Firma</button>
+                <button class="rib-sm" id="btnInsCols2" type="button">Bloque 2 Cols</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsChecklist" type="button">Casilla ☐</button>
+                <button class="rib-sm" id="btnInsMath" type="button">Ecuación ∑</button>
+              </div>
+            </div>
+            <div class="r-group-label">Encabezado, Pie y Texto</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsApaCite" type="button">Cita APA</button>
+                <button class="rib-sm" id="btnInsFootnote" type="button">Nota al pie</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnInsCodeBlock" type="button">Bloque Código</button>
+                <button class="rib-sm" id="btnInsCompTable" type="button">Tabla Compar.</button>
+              </div>
+            </div>
+            <div class="r-group-label">Académico y Citas</div>
+          </div>
+        </div>
+
+        <!-- DISEÑO Y PÁGINA -->
+        <div class="r-panel" id="rpanel-design">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <select id="selDocThemeColor" class="rib-select" style="width:140px;" aria-label="Tema de color del documento">
+                  <option value="#2563eb|#1e3a8a">Tema: Azul Ejecutivo</option>
+                  <option value="#15803d|#14532d">Tema: Verde Esmeralda</option>
+                  <option value="#7c3aed|#5b21b6">Tema: Violeta Creativo</option>
+                  <option value="#0f766e|#115e59">Tema: Turquesa Pro</option>
+                  <option value="#b45309|#78350f">Tema: Ámbar Clásico</option>
+                  <option value="#334155|#0f172a">Tema: Pizarra Minimal</option>
+                </select>
+                <select id="selPagePaper" class="rib-select" style="width:140px;">
+                  <option value="A4">Papel: A4 (210×297)</option>
+                  <option value="letter">Papel: Carta (216×279)</option>
+                  <option value="legal">Papel: Oficio (216×356)</option>
+                </select>
+              </div>
+              <div class="rib-stack">
+                <select id="selPageOrient" class="rib-select" style="width:125px;">
+                  <option value="portrait">Orient.: Vertical</option>
+                  <option value="landscape">Orient.: Horizontal</option>
+                </select>
+                <select id="selPageMargins" class="rib-select" style="width:125px;">
+                  <option value="72px">Márgenes: Normal</option>
+                  <option value="34px">Márgenes: Estrecho</option>
+                  <option value="105px">Márgenes: Ancho</option>
+                </select>
+              </div>
+              <div class="rib-stack">
+                <select id="selPageCols" class="rib-select" style="width:115px;">
+                  <option value="1">1 Columna</option>
+                  <option value="2">2 Columnas</option>
+                  <option value="3">3 Columnas</option>
+                </select>
+                <select id="selLineHeight" class="rib-select" style="width:115px;">
+                  <option value="1.35">Interlineado: 1.15</option>
+                  <option value="1.6" selected>Interlineado: 1.5</option>
+                  <option value="2.0">Interlineado: Doble</option>
+                </select>
+              </div>
+            </div>
+            <div class="r-group-label">Tema, Papel y Columnas</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <label class="swatch-btn"><span>Papel</span><input id="inpPageBg" type="color" value="#ffffff"></label>
+                  <button class="rib-sm" id="btnPageBorderToggle" type="button">Borde página</button>
+                  <button class="rib-sm" id="btnResetDesign" type="button">Restablecer</button>
+                </div>
+                <div class="rib-row">
+                  <input id="inpDocWatermark" class="rib-select" style="width:125px;" type="text" placeholder="Marca de agua...">
+                  <button class="rib-sm" id="btnWmPreset" type="button">CONFIDENCIAL</button>
+                  <button class="rib-sm" id="btnWmDraft" type="button">BORRADOR</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Fondo y Marca de Agua</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" data-doctypo="Inter, sans-serif" type="button">Estilo Moderno</button>
+                <button class="rib-sm" data-doctypo="Georgia, serif" type="button">Estilo Editorial</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" data-doctypo="Calibri, Carlito, sans-serif" type="button">Estilo Oficina</button>
+                <button class="rib-sm" data-doctypo="JetBrains Mono, monospace" type="button">Estilo Técnico</button>
+              </div>
+            </div>
+            <div class="r-group-label">Tipografía Global</div>
+          </div>
+        </div>
+
+        <!-- REVISAR -->
+        <div class="r-panel" id="rpanel-review">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnWordCountDlg" type="button"><span>📊</span><span>Estadísticas</span></button>
+              <button class="rib-lg" id="btnReadAloud" type="button"><span>🔊</span><span>Leer en Voz</span></button>
+              <button class="rib-lg" id="btnReadOnlyToggle" type="button"><span>🔒</span><span>Solo Lectura</span></button>
+            </div>
+            <div class="r-group-label">Revisión y Lectura</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnUpperCase" type="button">MAYÚSCULAS</button>
+                <button class="rib-sm" id="btnLowerCase" type="button">minúsculas</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnCleanSpaces" type="button">Limpiar espacios</button>
+                <button class="rib-sm" id="btnInsComment" type="button">Resaltar nota</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnToggleNotesPane" type="button">Panel de Notas</button>
+                <button class="rib-sm" id="btnClearHighlights" type="button">Quitar resaltado</button>
+              </div>
+            </div>
+            <div class="r-group-label">Corrección y Notas</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnProperCase" type="button">Tipo Título</button>
+                <button class="rib-sm" id="btnNumberHeadings" type="button">Numerar Títulos</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnStripLinks" type="button">Quitar enlaces</button>
+                <button class="rib-sm" id="btnRevPrint" type="button">Imprimir / PDF</button>
+              </div>
+            </div>
+            <div class="r-group-label">Formato Avanzado</div>
+          </div>
+        </div>
+
+        <!-- VISTA -->
+        <div class="r-panel" id="rpanel-view">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg active" id="btnToggleOutline" type="button"><span>📑</span><span>Esquema</span></button>
+              <button class="rib-lg active" id="btnToggleRuler" type="button"><span>📏</span><span>Regla</span></button>
+              <button class="rib-lg" id="btnToggleMarginGuides" type="button"><span>⌗</span><span>Guías Margen</span></button>
+              <button class="rib-lg" id="btnNightPaper" type="button"><span>🌙</span><span>Papel Oscuro</span></button>
+              <button class="rib-lg" id="btnFocusMode" type="button"><span>🎯</span><span>Modo Foco</span></button>
+            </div>
+            <div class="r-group-label">Paneles y Lectura</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-sm" id="btnZoomOut" type="button">−</button>
+              <select id="selZoom" class="rib-select" style="width:74px;">
+                <option value="0.8">80%</option>
+                <option value="1" selected>100%</option>
+                <option value="1.2">120%</option>
+                <option value="1.4">140%</option>
+              </select>
+              <button class="rib-sm" id="btnZoomIn" type="button">+</button>
+              <button class="rib-sm" id="btnZoom100" type="button">100%</button>
+              <button class="rib-sm" id="btnToggleStatus" type="button">Barra Estado</button>
+              <button class="rib-sm" id="btnThemeToggle" type="button">Claro / Oscuro</button>
+              <button class="rib-sm" id="btnFullscreen" type="button">Pantalla completa</button>
+            </div>
+            <div class="r-group-label">Zoom y Apariencia</div>
+          </div>
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnGoTop" type="button">↑ Ir al inicio</button>
+                <button class="rib-sm" id="btnGoBottom" type="button">↓ Ir al final</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnViewNotes" type="button">📝 Panel Notas</button>
+                <button class="rib-sm" id="btnViewHf" type="button">Encabezado / Pie</button>
+              </div>
+            </div>
+            <div class="r-group-label">Navegación y Ventana</div>
+          </div>
+        </div>
+
+        <!-- FORMATO DE IMAGEN (Idéntico a Aphelio Calc) -->
+        <div class="r-panel" id="rpanel-imgformat">
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnImgRemoveBg" type="button" title="Quitar fondo con cuentagotas directo o automático"><span>🪄</span><span>Quitar fondo</span></button>
+              <button class="rib-lg" id="btnImgAdjust" type="button" title="Brillo, contraste, saturación, matiz y desenfoque"><span>☀</span><span>Correcciones</span></button>
+              <button class="rib-lg" id="btnImgFilterGallery" type="button" title="Galería visual de color y filtros"><span>🎨</span><span>Filtros ▾</span></button>
+              <div class="rib-stack">
+                <select id="selImgOpacity" class="rib-select" style="width:94px;" aria-label="Opacidad">
+                  <option value="1">Opac. 100%</option>
+                  <option value="0.85">Opac. 85%</option>
+                  <option value="0.7">Opac. 70%</option>
+                  <option value="0.5">Opac. 50%</option>
+                  <option value="0.3">Opac. 30%</option>
+                </select>
+                <button class="rib-sm" id="btnImgBlend" type="button">Transp. blanco</button>
+              </div>
+            </div>
+            <div class="r-group-label">Ajustar y Transparencia</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg" id="btnImgFrameGallery" type="button"><span>🖼</span><span>Marcos ▾</span></button>
+              <button class="rib-lg" id="btnImgBorderGallery" type="button"><span>▭</span><span>Bordes ▾</span></button>
+              <button class="rib-lg" id="btnImgEffectGallery" type="button"><span>✨</span><span>Efectos ▾</span></button>
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <label class="swatch-btn" title="Color de borde"><span>B</span><input id="inpImgBorderColor" type="color" value="#ffffff"></label>
+                  <label class="swatch-btn" title="Color de fondo"><span>F</span><input id="inpImgBgColor" type="color" value="#1e293b"></label>
+                </div>
+                <button class="rib-sm" id="btnImgBgClear" type="button">Sin fondo</button>
+              </div>
+            </div>
+            <div class="r-group-label">Estilos, Marcos y Bordes</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <button class="rib-lg accent" id="btnImgCrop" type="button"><span>✂</span><span>Recortar</span></button>
+              <button class="rib-lg" id="btnImgShapeGallery" type="button"><span>⬠</span><span>Formas ▾</span></button>
+              <div class="rib-stack">
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnImgRotL" type="button">↺</button>
+                  <button class="rib-sm" id="btnImgRotR" type="button">↻</button>
+                  <button class="rib-sm" id="btnImgFlipH" type="button">⇄</button>
+                  <button class="rib-sm" id="btnImgFlipV" type="button">⇅</button>
+                </div>
+                <div class="rib-row">
+                  <span class="dim-lbl">An</span><input id="inpImgW" class="dim-input" type="number" min="40" max="900" value="320">
+                  <button class="lock-ratio-btn active" id="btnImgLockRatio" type="button" title="Bloquear proporción">🔒</button>
+                  <span class="dim-lbl">Al</span><input id="inpImgH" class="dim-input" type="number" min="40" max="900" value="220">
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Recortar, Forma y Tamaño</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <select id="selImgWrap" class="rib-select" style="width:140px;">
+                  <option value="block">Ajuste: En línea / Bloque</option>
+                  <option value="float-left">Flotar a la izquierda</option>
+                  <option value="float-right">Flotar a la derecha</option>
+                </select>
+                <div class="rib-row">
+                  <button class="rib-sm" id="btnImgLeft" type="button">Izq</button>
+                  <button class="rib-sm" id="btnImgCenter" type="button">Centro</button>
+                  <button class="rib-sm" id="btnImgRight" type="button">Der</button>
+                </div>
+              </div>
+            </div>
+            <div class="r-group-label">Ajuste y Posición</div>
+          </div>
+
+          <div class="r-group">
+            <div class="r-group-controls">
+              <div class="rib-stack">
+                <label class="rib-sm" for="imgReplaceInput">Cambiar img.</label>
+                <input id="imgReplaceInput" type="file" accept="image/*" hidden>
+                <button class="rib-sm" id="btnImgAlt" type="button">Pie / Alt</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnImgDownload" type="button">Descargar PNG</button>
+                <button class="rib-sm" id="btnImgDup" type="button">Duplicar</button>
+              </div>
+              <div class="rib-stack">
+                <button class="rib-sm" id="btnImgReset" type="button">Restablecer</button>
+                <button class="rib-sm" id="btnImgDel" type="button">Eliminar</button>
+              </div>
+            </div>
+            <div class="r-group-label">Acciones</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="visualPopover" class="visual-popover hidden" role="menu"></div>
+
+    <!-- Horizontal Non-Blocking Image Studio Bar -->
+    <div id="imgStudioBar" class="img-studio-bar hidden">
+      <div class="isb-tabs">
+        <button class="isb-tab active" data-isb="adjust" type="button">Correcciones</button>
+        <button class="isb-tab" data-isb="crop" type="button">Recortar</button>
+        <button class="isb-tab" data-isb="removebg" type="button">Quitar Fondo</button>
+      </div>
+      <div class="isb-pane active" id="isbpane-adjust">
+        <label class="isb-slider"><span>Brillo <b id="lblImgBright">100%</b></span><input id="rngImgBright" type="range" min="40" max="180" value="100"></label>
+        <label class="isb-slider"><span>Contraste <b id="lblImgContrast">100%</b></span><input id="rngImgContrast" type="range" min="40" max="200" value="100"></label>
+        <label class="isb-slider"><span>Saturación <b id="lblImgSat">100%</b></span><input id="rngImgSat" type="range" min="0" max="220" value="100"></label>
+        <label class="isb-slider"><span>Matiz <b id="lblImgHue">0°</b></span><input id="rngImgHue" type="range" min="-180" max="180" value="0"></label>
+        <label class="isb-slider"><span>Desenfoque <b id="lblImgBlur">0px</b></span><input id="rngImgBlur" type="range" min="0" max="12" value="0"></label>
+        <button class="qat-text-btn" id="btnAdjustReset" type="button">Restablecer</button>
+      </div>
+      <div class="isb-pane" id="isbpane-crop">
+        <label class="isb-slider"><span>Sup <b id="lblCropT">0%</b></span><input id="rngCropT" type="range" min="0" max="45" value="0"></label>
+        <label class="isb-slider"><span>Der <b id="lblCropR">0%</b></span><input id="rngCropR" type="range" min="0" max="45" value="0"></label>
+        <label class="isb-slider"><span>Inf <b id="lblCropB">0%</b></span><input id="rngCropB" type="range" min="0" max="45" value="0"></label>
+        <label class="isb-slider"><span>Izq <b id="lblCropL">0%</b></span><input id="rngCropL" type="range" min="0" max="45" value="0"></label>
+        <button class="qat-text-btn" id="btnCropReset" type="button">Sin recorte</button>
+      </div>
+      <div class="isb-pane" id="isbpane-removebg">
+        <button class="qat-text-btn strong" id="btnEyedropImg" type="button">Cuentagotas (clic en imagen)</button>
+        <button class="qat-text-btn" id="btnRemoveBgAuto" type="button">Auto (esquinas)</button>
+        <label class="swatch-btn"><span>Col</span><input id="inpRemoveBgColor" type="color" value="#ffffff"></label>
+        <label class="isb-slider"><span>Tolerancia <b id="lblRemoveTol">38</b></span><input id="rngRemoveTol" type="range" min="5" max="140" value="38"></label>
+        <label class="bs-check" style="font-size:11.5px;margin:0;"><input id="chkRemoveFeather" type="checkbox" checked> Suavizar</label>
+        <label class="bs-check" style="font-size:11.5px;margin:0;"><input id="chkRemoveInvert" type="checkbox"> Invertir</label>
+        <button class="qat-text-btn strong" id="btnRemoveBgApply" type="button">Aplicar</button>
+        <button class="qat-text-btn" id="btnRemoveBgRestore" type="button">Restaurar</button>
+      </div>
+      <button class="isb-close" id="btnCloseImgStudio" type="button">×</button>
+    </div>
+
+    <div class="workspace">
+      <aside class="outline-pane" id="outlinePane">
+        <div class="outline-title">Esquema de Títulos</div>
+        <div id="outlineList" style="display:flex;flex-direction:column;gap:2px;"></div>
+      </aside>
+      <div class="editor-stage-wrap">
+        <div class="ruler-bar" id="rulerBar">
+          <span>0 cm</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18 cm</span>
+        </div>
+        <div class="page-viewport" id="pageViewport">
+          <div class="word-page" id="wordPage">
+            <div class="word-watermark" id="wordWatermark"></div>
+            <div id="wordImgOverlay" class="word-img-overlay hidden"></div>
+            <div class="word-page-hdr hidden" id="wordPageHdr" contenteditable="true"><span>Encabezado del documento</span><span>Aphelio Word</span></div>
+            <div class="word-editor" id="wordEditor" contenteditable="true" spellcheck="true">
+              <h1>Informe Ejecutivo — Aphelio Word</h1>
+              <p>Bienvenido a <b>Aphelio Word</b>, tu procesador de textos de escritorio moderno compatible con archivos <b>.docx</b>, plantillas profesionales, esquema automático de títulos e impresión avanzada.</p>
+              <h2>1. Resumen del Proyecto</h2>
+              <p>Escribe libremente aquí, inserta tablas, imágenes o elige una plantilla profesional desde <b>Archivo → Nuevo y Plantillas</b>.</p>
+              <blockquote>Consejo: Usa Ctrl+S para guardar, F12 para abrir el Explorador de Archivos y Ctrl+P para el Estudio de Impresión.</blockquote>
+            </div>
+            <div class="word-page-ftr hidden" id="wordPageFtr" contenteditable="true"><span>Confidencial</span><span>Página 1</span></div>
+          </div>
+        </div>
+      </div>
+      <aside class="word-notes-pane hidden" id="notesPane">
+        <div class="outline-title">Notas del Documento</div>
+        <textarea class="word-notes-area" id="notesTextarea" placeholder="Escribe borradores, recordatorios o apuntes rápidos aquí..."></textarea>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <div class="sb-left">
+        <span id="sbWords">0 palabras</span>
+        <span id="sbChars">0 caracteres</span>
+        <span id="sbReadTime">~1 min lectura</span>
+      </div>
+      <div class="sb-right">
+        <span id="sbZoomLbl">Zoom 100%</span>
+        <span>Español · Aphelio Word</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Backstage Archivo -->
+  <dialog id="fileDialog" closedby="any" class="calc-dialog backstage-dlg">
+    <div class="bs-shell">
+      <aside class="bs-sidebar">
+        <div class="bs-brand">W Aphelio Office</div>
+        <button class="bs-nav-btn active" data-bspane="home" type="button">Inicio</button>
+        <button class="bs-nav-btn" data-bspane="new" type="button">Nuevo y Plantillas</button>
+        <button class="bs-nav-btn" data-bspane="open" type="button">Abrir y Recientes</button>
+        <button class="bs-nav-btn" data-bspane="export" type="button">Guardar y Exportar</button>
+        <button class="bs-nav-btn" data-bspane="print" type="button">Imprimir</button>
+        <button class="bs-nav-btn" data-bspane="options" type="button">Personalizar Office</button>
+        <button class="bs-nav-btn bs-back-btn" data-close="fileDialog" type="button">← Volver al documento</button>
+      </aside>
+      <div class="bs-content">
+        <div class="bs-pane active" id="bspane-home">
+          <div class="bs-title">Inicio — Aphelio Word</div>
+          <div class="bs-grid-cards" style="margin-bottom:14px;">
+            <button class="bs-card" id="btnFileNew" type="button"><strong>Documento en blanco</strong><span>Comenzar hoja limpia</span></button>
+            <button class="bs-card" id="btnFileTemplates" type="button"><strong>Plantillas Pro (12)</strong><span>CV, Carta, Informe, Contrato...</span></button>
+            <button class="bs-card" id="btnFileOpen" type="button"><strong>Abrir documento</strong><span>Locales o .docx</span></button>
+          </div>
+          <div class="file-info-card" id="fileInfoBox"></div>
+        </div>
+
+        <div class="bs-pane" id="bspane-new">
+          <div class="bs-title">Plantillas Profesionales de Word (24)</div>
+          <div class="tpl-toolbar">
+            <input id="inpTplSearch" class="tpl-search" type="search" placeholder="Buscar plantilla (CV, tesis, APA, contrato...)">
+            <div class="tpl-cat-pills" id="tplCatPills">
+              <button class="tpl-cat-pill active" data-tcat="Todas" type="button">Todas</button>
+              <button class="tpl-cat-pill" data-tcat="Hojas de Vida" type="button">Hojas de Vida</button>
+              <button class="tpl-cat-pill" data-tcat="U. y Colegio" type="button">U. y Colegio</button>
+              <button class="tpl-cat-pill" data-tcat="Trabajo" type="button">Trabajo</button>
+              <button class="tpl-cat-pill" data-tcat="Marketing" type="button">Marketing</button>
+            </div>
+          </div>
+          <div class="tpl-studio-grid">
+            <div class="tpl-list-col" id="tplListGrid"></div>
+            <div class="tpl-preview-col">
+              <div>
+                <strong id="tplPrevTitle" style="font-size:15px;">Documento en blanco</strong>
+                <p id="tplPrevDesc" style="margin:4px 0 0;font-size:12px;color:var(--fg-muted);"></p>
+              </div>
+              <div class="tpl-preview-box" id="tplPrevBox"></div>
+              <button class="print-hero-btn" id="btnUseTemplate" type="button">Crear desde esta plantilla</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-open">
+          <div class="bs-title">Abrir y Documentos Guardados</div>
+          <div id="bsOpenList" class="bs-list"></div>
+          <div class="bs-list" style="margin-top:12px;">
+            <button class="bs-row-btn" id="btnFileImportDocx" type="button"><div><strong>Examinar archivo local (.docx / .html / .txt / .md)</strong><span>Cargar desde tu equipo</span></div></button>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-export">
+          <div class="bs-title">Guardar y Exportar</div>
+          <div class="bs-list">
+            <button class="bs-row-btn primary" id="btnFileSave" type="button"><div><strong>Guardar documento</strong><span>Guarda cambios al instante</span></div><kbd>Ctrl+S</kbd></button>
+            <button class="bs-row-btn" id="btnFileSaveAs" type="button"><div><strong>Guardar como (Explorador de Archivos)...</strong><span>Elegir carpeta, nombre y extensión</span></div><kbd>F12</kbd></button>
+            <button class="bs-row-btn" id="btnFileExportDocx" type="button"><div><strong>Exportar como Word (.docx)</strong><span>Compatible con Microsoft Word y LibreOffice</span></div><span>.docx</span></button>
+            <button class="bs-row-btn" id="btnFileExportHtml" type="button"><div><strong>Exportar como HTML (.html)</strong><span>Documento web autocontenido</span></div><span>.html</span></button>
+            <button class="bs-row-btn" id="btnFileExportTxt" type="button"><div><strong>Exportar texto plano (.txt)</strong><span>Solo texto sin formato</span></div><span>.txt</span></button>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-print">
+          <div class="bs-title">Estudio de Impresión y Vista Previa</div>
+          <div class="print-studio-grid">
+            <div class="print-controls-col">
+              <div class="print-hero-row">
+                <button class="print-hero-btn" id="btnFilePrint" type="button">🖨 Imprimir / PDF</button>
+                <label class="print-copies-box">Copias<input id="inpPrintCopies" type="number" min="1" max="99" value="1"></label>
+              </div>
+              <div class="print-card">
+                <div class="print-card-title">Impresora y Página</div>
+                <div class="print-printer-row">
+                  <select id="selPrintDest" class="select"><option value="pdf">📄 Guardar como PDF</option></select>
+                  <button class="qat-text-btn" id="btnRefreshPrinters" type="button">↻</button>
+                </div>
+                <div class="print-printer-status"><span class="print-printer-dot"></span><span id="lblPrinterStatus">Listo</span></div>
+                <div class="bs-opt-grid">
+                  <label class="bs-field">Orientación
+                    <select id="selPrintOrient" class="select"><option value="portrait">Vertical</option><option value="landscape">Horizontal</option></select>
+                  </label>
+                  <label class="bs-field">Papel
+                    <select id="selPrintPaper" class="select"><option value="A4">A4</option><option value="letter">Carta</option><option value="legal">Oficio</option></select>
+                  </label>
+                  <label class="bs-field">Márgenes
+                    <select id="selPrintMargins" class="select"><option value="18mm">Normal</option><option value="8mm">Estrecho</option><option value="28mm">Ancho</option></select>
+                  </label>
+                  <label class="bs-field">Color
+                    <select id="selPrintQuality" class="select"><option value="color">Color</option><option value="bw">Blanco y Negro</option></select>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="print-preview-col">
+              <div class="print-stage-bar"><span id="printPreviewSummary">A4 · Vertical</span><strong>Vista previa en vivo</strong></div>
+              <div class="print-stage"><div class="print-paper" id="printPaperSheet"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bs-pane" id="bspane-options">
+          <div class="bs-title">Personalización Completa de Aphelio Office</div>
+          <div class="bs-sec-lbl">Tema de la aplicación</div>
+          <div class="theme-swatches">
+            <button class="theme-chip active" data-otheme="dark" type="button">Oscuro Clásico</button>
+            <button class="theme-chip" data-otheme="oled" type="button">Negro Puro</button>
+            <button class="theme-chip" data-otheme="slate" type="button">Gris Pizarra</button>
+            <button class="theme-chip" data-otheme="midnight" type="button">Azul Noche</button>
+            <button class="theme-chip" data-otheme="forest" type="button">Bosque Oscuro</button>
+            <button class="theme-chip" data-otheme="light" type="button">Claro Clásico</button>
+          </div>
+          <div class="bs-sec-lbl" style="margin-top:12px;">Color de énfasis (Acento)</div>
+          <div class="accent-swatches">
+            <button class="acc-dot active" data-oaccent="#2563eb|#60a5fa" style="background:#2563eb" title="Azul Word" type="button"></button>
+            <button class="acc-dot" data-oaccent="#217346|#33a366" style="background:#217346" title="Verde Excel" type="button"></button>
+            <button class="acc-dot" data-oaccent="#7c3aed|#a78bfa" style="background:#7c3aed" title="Violeta Studio" type="button"></button>
+            <button class="acc-dot" data-oaccent="#dc2626|#f87171" style="background:#dc2626" title="Rojo Carmesí" type="button"></button>
+            <button class="acc-dot" data-oaccent="#0891b2|#22d3ee" style="background:#0891b2" title="Cian Océano" type="button"></button>
+            <button class="acc-dot" data-oaccent="#d97706|#fbbf24" style="background:#d97706" title="Ámbar Dorado" type="button"></button>
+            <button class="acc-dot" data-oaccent="#db2777|#f472b6" style="background:#db2777" title="Rosa Ejecutivo" type="button"></button>
+            <button class="acc-dot" data-oaccent="#475569|#94a3b8" style="background:#475569" title="Pizarra" type="button"></button>
+          </div>
+          <div class="bs-sec-lbl" style="margin-top:12px;">Diseño e Interfaz</div>
+          <div class="bs-opt-grid">
+            <label class="bs-field">Posición de la Cinta
+              <select id="optRibbonPos" class="select">
+                <option value="top">Arriba (Clásico)</option>
+                <option value="bottom">Abajo (Modo Escritura)</option>
+              </select>
+            </label>
+            <label class="bs-field">Redondeo de bordes
+              <select id="optRadius" class="select">
+                <option value="4">Cuadrado (4px)</option>
+                <option value="7" selected>Moderno (7px)</option>
+                <option value="12">Suave (12px)</option>
+              </select>
+            </label>
+            <label class="bs-field">Fuente predeterminada
+              <select id="optDefFont" class="select">
+                <option value="Inter, sans-serif">Inter / Segoe UI</option>
+                <option value="Calibri, Carlito, sans-serif">Calibri</option>
+                <option value="Georgia, serif">Georgia (Editorial)</option>
+                <option value="Times New Roman, serif">Times New Roman</option>
+              </select>
+            </label>
+            <label class="bs-field">Tamaño de texto base
+              <select id="optDefSize" class="select">
+                <option value="13px">Compacto (13px)</option>
+                <option value="15px" selected>Normal (15px)</option>
+                <option value="17px">Grande (17px)</option>
+              </select>
+            </label>
+          </div>
+          <div class="bs-checks">
+            <label class="bs-check"><input id="optShowOutline" type="checkbox" checked> Mostrar Esquema</label>
+            <label class="bs-check"><input id="optShowRuler" type="checkbox" checked> Mostrar Regla</label>
+            <label class="bs-check"><input id="optShowStatus" type="checkbox" checked> Mostrar Barra de Estado</label>
+            <button class="qat-text-btn" id="btnResetPrefs" type="button">Restablecer Office</button>
+          </div>
+        </div>
+      </div>
+      <aside class="word-notes-pane hidden" id="notesPane">
+        <div class="outline-title">Notas del Documento</div>
+        <textarea class="word-notes-area" id="notesTextarea" placeholder="Escribe borradores, recordatorios o apuntes rápidos aquí..."></textarea>
+      </aside>
+    </div>
+  </dialog>
+
+  <dialog id="saveAsDialog" closedby="any" class="calc-dialog saveas-dialog">
+    <div class="dlg-head"><h3>Guardar como — Explorador de Archivos</h3><button data-close="saveAsDialog" type="button">×</button></div>
+    <div class="dlg-body">
+      <div class="saveas-toolbar">
+        <button class="qat-text-btn" id="btnSaveAsUp" type="button">↑ Subir</button>
+        <input id="inpSaveAsDir" class="input" type="text" placeholder="/home/usuario/Documentos">
+        <button class="qat-text-btn" id="btnSaveAsMkdirToggle" type="button">+ Nueva carpeta</button>
+      </div>
+      <div class="saveas-mkdir-row hidden" id="saveAsMkdirRow">
+        <input id="inpSaveAsNewFolder" class="input" type="text" placeholder="Nombre de la nueva carpeta...">
+        <button class="qat-text-btn strong" id="btnSaveAsMkdirCreate" type="button">Crear</button>
+        <button class="qat-text-btn" id="btnSaveAsMkdirCancel" type="button">Cancelar</button>
+      </div>
+      <div class="saveas-split">
+        <div class="saveas-places" id="saveAsPlaces"></div>
+        <div class="saveas-entries" id="saveAsEntries"></div>
+      </div>
+      <div class="saveas-bottom">
+        <label class="bs-field">Nombre del archivo<input id="inpSaveAsName" class="input" type="text"></label>
+        <label class="bs-field">Extensión / Tipo
+          <select id="selSaveAsFmt" class="select">
+            <option value="docx">Documento Word (.docx)</option>
+            <option value="html">Documento Web (.html)</option>
+            <option value="md">Markdown (.md)</option>
+            <option value="txt">Texto plano (.txt)</option>
+          </select>
+        </label>
+      </div>
+      <div class="dlg-actions">
+        <button class="qat-text-btn" data-close="saveAsDialog" type="button">Cancelar</button>
+        <button class="qat-text-btn strong" id="btnSaveAsConfirm" type="button">Guardar aquí</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="openDocDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Documentos guardados</h3><button data-close="openDocDialog" type="button">×</button></div>
+    <div class="dlg-body" id="docListContainer"></div>
+  </dialog>
+
+  <dialog id="findDialog" closedby="any" class="calc-dialog">
+    <div class="dlg-head"><h3>Buscar y Reemplazar</h3><button data-close="findDialog" type="button">×</button></div>
+    <div class="dlg-body form-stack">
+      <label class="bs-field">Buscar<input id="findInput" class="input" type="text"></label>
+      <label class="bs-field">Reemplazar con<input id="replaceInput" class="input" type="text"></label>
+      <div class="dlg-actions">
+        <button class="qat-text-btn strong" id="btnReplaceAll" type="button">Reemplazar todo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

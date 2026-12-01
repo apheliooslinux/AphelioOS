@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.20
+pkgver=1.0.21
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -17,7 +17,7 @@ package() {
   cp -a "$root/quickshell/aphelio/." "$pkgdir/etc/xdg/quickshell/aphelio/"
 
   # 2. Herramientas CLI / Launchers en /usr/local/bin
-  for bin in aphelio-control-center aphelio-shell aphelio-gamemode aphelio-hw-detect aphelio-themer aphelio-snap-watch aphelio-apply-branding aphelio-spectrum aphelio-eq aphelio-lyrics aphelio-winshot; do
+  for bin in aphelio-control-center aphelio-shell aphelio-gamemode aphelio-hw-detect aphelio-themer aphelio-snap-watch aphelio-apply-branding aphelio-spectrum aphelio-eq aphelio-lyrics aphelio-winshot aphelio-calc aphelio-word; do
     if [[ -f "$root/aphelio-ctl/$bin" ]]; then
       install -Dm755 "$root/aphelio-ctl/$bin" "$pkgdir/usr/local/bin/$bin"
     fi
@@ -42,6 +42,15 @@ package() {
     cp -a "$root/aphelio-control/." "$pkgdir/usr/share/aphelio-control/"
     find "$pkgdir/usr/share/aphelio-control" -type d -name '__pycache__' -exec rm -rf {} +
   fi
+  for office_app in aphelio-calc aphelio-word; do
+    if [[ -d "$root/$office_app" ]]; then
+      install -dm755 "$pkgdir/usr/share/$office_app"
+      cp -a "$root/$office_app/." "$pkgdir/usr/share/$office_app/"
+      find "$pkgdir/usr/share/$office_app" -type d -name '__pycache__' -exec rm -rf {} +
+      [[ -f "$root/$office_app/$office_app.desktop" ]] && install -Dm644 "$root/$office_app/$office_app.desktop" "$pkgdir/usr/share/applications/$office_app.desktop"
+      [[ -f "$root/$office_app/assets/$office_app.svg" ]] && install -Dm644 "$root/$office_app/assets/$office_app.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/$office_app.svg"
+    fi
+  done
 
   # 4. Reglas propias de ananicy-cpp y tema GRUB moderno
   install -Dm644 "$root/aphelio-ctl/ananicy/00-aphelio-types.types" "$pkgdir/etc/ananicy.d/00-aphelio-types.types"

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aphelio Calc
+GenericName=Hoja de Cálculo Pro
+Comment=Hoja de cálculo con fórmulas bilingües, gráficos, tablas dinámicas, XLSX y Python Studio
+Exec=aphelio-calc
+Icon=aphelio-calc
+Terminal=false
+Categories=Office;Spreadsheet;
+Keywords=Excel;Calc;Spreadsheet;XLSX;Python;Formulas;
+StartupWMClass=AphelioCalc

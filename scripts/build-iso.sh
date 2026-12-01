@@ -100,6 +100,18 @@ if [[ -d "$ROOT_DIR/aphelio-doctor" ]]; then
     chmod 755 "$AIROOT/usr/local/bin/aphelio-doctor"
 fi
 
+# 1C. Suite Ofimática Aphelio (Aphelio Calc & Aphelio Word)
+for office_app in aphelio-calc aphelio-word; do
+    if [[ -d "$ROOT_DIR/$office_app" ]]; then
+        mkdir -p "$AIROOT/usr/share/$office_app"
+        cp -af "$ROOT_DIR/$office_app/." "$AIROOT/usr/share/$office_app/"
+        find "$AIROOT/usr/share/$office_app" -type d -name '__pycache__' -exec rm -rf {} +
+        install -Dm755 "$ROOT_DIR/aphelio-ctl/$office_app"                    "$AIROOT/usr/local/bin/$office_app"
+        install -Dm644 "$ROOT_DIR/$office_app/$office_app.desktop"          "$AIROOT/usr/share/applications/$office_app.desktop"
+        install -Dm644 "$ROOT_DIR/$office_app/assets/$office_app.svg"       "$AIROOT/usr/share/icons/hicolor/scalable/apps/$office_app.svg"
+    fi
+done
+
 if [[ -d "$ROOT_DIR/assets/icons" ]]; then
     install -Dm644 "$ROOT_DIR/assets/icons/aphelio-os.svg"             "$AIROOT/usr/share/icons/hicolor/scalable/apps/aphelio-os.svg"
     install -Dm644 "$ROOT_DIR/assets/icons/aphelio-doctor.svg"         "$AIROOT/usr/share/icons/hicolor/scalable/apps/aphelio-doctor.svg"
