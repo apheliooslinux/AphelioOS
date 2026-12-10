@@ -43,26 +43,90 @@ def _find_logo() -> Path | None:
     return None
 
 
+def _live_boot_disks() -> set[str]:
+    """Detecta los discos físicos que alojan el medio Live (USB/Ventoy/archiso) para nunca borrarlos."""
+    excluded: set[str] = set()
+    try:
+        out = subprocess.check_output(
+            ["lsblk", "-J", "-o", "NAME,PKNAME,MOUNTPOINT,TYPE"],
+            text=True,
+            timeout=3,
+        )
+        nodes: dict[str, dict] = {}
+
+        def _walk(items: list[dict], parent: str = "") -> None:
+            for it in items:
+                name = str(it.get("name", ""))
+                pk = str(it.get("pkname") or parent or "")
+                mp = str(it.get("mountpoint") or "")
+                nodes[name] = {"pk": pk, "mp": mp, "type": str(it.get("type") or "")}
+                if isinstance(it.get("children"), list):
+                    _walk(it["children"], name)
+
+        _walk(json.loads(out).get("blockdevices", []))
+
+        def _root_disk(n: str) -> str:
+            seen: set[str] = set()
+            cur = n
+            while cur in nodes and cur not in seen:
+                seen.add(cur)
+                pk = nodes[cur]["pk"]
+                if not pk:
+                    return cur
+                cur = pk
+            return cur
+
+        for n, info in nodes.items():
+            mp = info["mp"]
+            if mp.startswith("/run/archiso") or "ventoy" in n.lower():
+                excluded.add(_root_disk(n))
+
+        # Respaldo con findmnt por si /run/archiso/bootmnt usa loop o mapper
+        for mnt in ("/run/archiso/bootmnt", "/run/archiso/copytoram"):
+            res = subprocess.run(["findmnt", "-n", "-o", "SOURCE", mnt], capture_output=True, text=True, timeout=2)
+            src = res.stdout.strip()
+            if src.startswith("/dev/"):
+                base = os.path.basename(src).split("[")[0]
+                if base.startswith("loop"):
+                    back = Path(f"/sys/block/{base}/loop/backing_file")
+                    if back.is_file():
+                        btxt = back.read_text(encoding="utf-8", errors="ignore").strip()
+                        if btxt.startswith("/dev/"):
+                            base = os.path.basename(btxt)
+                excluded.add(_root_disk(base))
+    except Exception:
+        pass
+    return {d for d in excluded if d}
+
+
 def list_block_disks() -> list[dict[str, str]]:
-    """Lista discos físicos reales con lsblk."""
+    """Lista discos físicos reales con lsblk, excluyendo la USB Live/Ventoy."""
+    boot_disks = _live_boot_disks()
     try:
         out = subprocess.check_output(
             ["lsblk", "-J", "-d", "-b", "-o", "NAME,SIZE,MODEL,TRAN,TYPE"],
             text=True,
             timeout=3,
         )
-        devs = []
+        internal: list[dict[str, str]] = []
+        external: list[dict[str, str]] = []
         for d in json.loads(out).get("blockdevices", []):
             if d.get("type") != "disk":
                 continue
             name = str(d.get("name", ""))
-            if name.startswith(("loop", "sr", "zram")):
+            if name.startswith(("loop", "sr", "zram")) or name in boot_disks:
                 continue
             gb = round(int(d.get("size") or 0) / (1024 ** 3), 1)
+            if gb < 4.0:
+                continue
             model = str(d.get("model") or "Disco").strip()
             tran = str(d.get("tran") or "").upper()
-            devs.append({"dev": f"/dev/{name}", "label": f"/dev/{name} — {gb} GB ({model} {tran})".strip()})
-        return devs
+            item = {"dev": f"/dev/{name}", "label": f"/dev/{name} — {gb} GB ({model} {tran})".strip()}
+            if tran == "USB":
+                external.append(item)
+            else:
+                internal.append(item)
+        return internal + external
     except Exception:
         return []
 
@@ -200,11 +264,28 @@ class InstallWorker(QThread):
         script = f"""
 set -euo pipefail
 echo "[1/6] Limpiando y particionando {shlex.quote(disk)}..."
+while IFS= read -r sw; do
+  [ -n "$sw" ] && swapoff "$sw" 2>/dev/null || true
+done < <(swapon --noheadings --show=NAME 2>/dev/null | grep -F {shlex.quote(disk)} || true)
+for child in $(lsblk -nr -o PATH {shlex.quote(disk)} 2>/dev/null | tac); do
+  umount -lf "$child" 2>/dev/null || true
+done
+for dm in $(lsblk -nr -o NAME,TYPE {shlex.quote(disk)} 2>/dev/null | awk '$2 ~ /^(crypt|lvm|dm|raid)/ {{print $1}}'); do
+  dmsetup remove --force "$dm" 2>/dev/null || true
+done
+udevadm settle || true
 wipefs -af {shlex.quote(disk)}
 parted -s {shlex.quote(disk)} mklabel gpt
 parted -s {shlex.quote(disk)} mkpart ESP fat32 1MiB 513MiB
 parted -s {shlex.quote(disk)} set 1 esp on
 parted -s {shlex.quote(disk)} mkpart root btrfs 513MiB 100%
+partprobe {shlex.quote(disk)} || true
+udevadm settle || true
+for _ in 1 2 3 4 5 6; do
+  [ -b {shlex.quote(p1)} ] && [ -b {shlex.quote(p2)} ] && break
+  sleep 0.5
+  partprobe {shlex.quote(disk)} || true
+done
 
 mkfs.fat -F32 -n APHELIO_EFI {shlex.quote(p1)}
 mkfs.btrfs -f -L APHELIO_ROOT {shlex.quote(p2)}

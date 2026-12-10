@@ -393,7 +393,14 @@ elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then
     /usr/lib/hyprpolkitagent/hyprpolkitagent &
 fi
 swaybg -i "${WP_PATH}" -m fill &
-${SHELL_CMD} &
+(
+  while true; do
+    ${SHELL_CMD}
+    rc=\$?
+    [ "\$rc" -eq 0 ] && break
+    sleep 1
+  done
+) &
 /usr/local/bin/aphelio-snap-watch &
 if [ -d /run/archiso/bootmnt ]; then
     /usr/local/bin/aphelio-installer &
