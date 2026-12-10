@@ -100,33 +100,31 @@ def _live_boot_disks() -> set[str]:
 
 
 def list_block_disks() -> list[dict[str, str]]:
-    """Lista discos físicos reales con lsblk, excluyendo la USB Live/Ventoy."""
+    """Lista únicamente discos internos reales (NVMe/SATA/eMMC), bloqueando toda USB y el medio Live."""
     boot_disks = _live_boot_disks()
     try:
         out = subprocess.check_output(
-            ["lsblk", "-J", "-d", "-b", "-o", "NAME,SIZE,MODEL,TRAN,TYPE"],
+            ["lsblk", "-J", "-d", "-b", "-o", "NAME,SIZE,MODEL,TRAN,TYPE,RM"],
             text=True,
             timeout=3,
         )
         internal: list[dict[str, str]] = []
-        external: list[dict[str, str]] = []
         for d in json.loads(out).get("blockdevices", []):
             if d.get("type") != "disk":
                 continue
             name = str(d.get("name", ""))
             if name.startswith(("loop", "sr", "zram")) or name in boot_disks:
                 continue
+            tran = str(d.get("tran") or "").strip().upper()
+            rm = d.get("rm")
+            if tran == "USB" or rm in (True, 1, "1", "true"):
+                continue
             gb = round(int(d.get("size") or 0) / (1024 ** 3), 1)
-            if gb < 4.0:
+            if gb < 8.0:
                 continue
             model = str(d.get("model") or "Disco").strip()
-            tran = str(d.get("tran") or "").upper()
-            item = {"dev": f"/dev/{name}", "label": f"/dev/{name} — {gb} GB ({model} {tran})".strip()}
-            if tran == "USB":
-                external.append(item)
-            else:
-                internal.append(item)
-        return internal + external
+            internal.append({"dev": f"/dev/{name}", "label": f"/dev/{name} — {gb} GB ({model} {tran})".strip()})
+        return internal
     except Exception:
         return []
 
@@ -235,6 +233,12 @@ class InstallWorker(QThread):
 
     def run(self) -> None:
         disk = self.cfg["disk"]
+        disk_name = os.path.basename(disk)
+        allowed_devs = {d["dev"] for d in list_block_disks()}
+        if not disk or disk not in allowed_devs or disk_name in _live_boot_disks():
+            self.log.emit("Error de seguridad: el dispositivo seleccionado es una USB o medio Live y no se puede formatear.")
+            self.done.emit(False)
+            return
         user = self.cfg["username"]
         pwd = self.cfg["password"]
         host = self.cfg["hostname"]
