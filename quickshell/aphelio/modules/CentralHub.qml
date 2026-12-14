@@ -1888,7 +1888,7 @@ PanelWindow {
                             Canvas {
                                 id: perfChart
                                 anchors.fill: parent
-                                anchors.rightMargin: 38
+                                anchors.rightMargin: 64
                                 onVisibleChanged: if (visible) requestPaint()
                                 onPaint: {
                                     const ctx = getContext("2d");
@@ -1906,21 +1906,36 @@ PanelWindow {
                                         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke();
                                     }
 
+                                    // Auto-escala Y para que valores bajos (ej. 1-15%) no queden planos abajo
+                                    let peak = 20;
+                                    const allArrs = [perfTab.cpuHist, perfTab.ramHist, perfTab.gpuHist];
+                                    for (let a = 0; a < allArrs.length; a++) {
+                                        const s = allArrs[a] || [];
+                                        for (let i = 0; i < s.length; i++) {
+                                            if (s[i] > peak) peak = s[i];
+                                        }
+                                    }
+                                    const maxY = Math.min(100, peak * 1.35);
+
                                     function drawSeries(arr, colHex, fillRgba) {
                                         if (!arr || arr.length < 2) return;
                                         const n = arr.length;
                                         const stepX = width / (n - 1);
+                                        let lastX = 0, lastY = height - 8;
                                         ctx.beginPath();
                                         for (let i = 0; i < n; i++) {
                                             const px = i * stepX;
-                                            const py = height - 6 - ((Math.max(0, Math.min(100, arr[i])) / 100.0) * (height - 14));
+                                            const norm = Math.max(0.02, Math.min(1.0, arr[i] / maxY));
+                                            const py = height - 8 - (norm * (height - 18));
                                             if (i === 0) ctx.moveTo(px, py);
                                             else {
                                                 const prevX = (i - 1) * stepX;
-                                                const prevY = height - 6 - ((Math.max(0, Math.min(100, arr[i - 1])) / 100.0) * (height - 14));
+                                                const prevNorm = Math.max(0.02, Math.min(1.0, arr[i - 1] / maxY));
+                                                const prevY = height - 8 - (prevNorm * (height - 18));
                                                 const cx = (prevX + px) / 2;
                                                 ctx.bezierCurveTo(cx, prevY, cx, py, px, py);
                                             }
+                                            if (i === n - 1) { lastX = px; lastY = py; }
                                         }
                                         ctx.lineWidth = 2.2;
                                         ctx.strokeStyle = colHex;
@@ -1931,11 +1946,17 @@ PanelWindow {
                                         ctx.closePath();
                                         ctx.fillStyle = fillRgba;
                                         ctx.fill();
+
+                                        // Punto brillante actual al final de la curva
+                                        ctx.beginPath();
+                                        ctx.fillStyle = colHex;
+                                        ctx.arc(Math.max(4, lastX - 3), lastY, 3.2, 0, Math.PI * 2);
+                                        ctx.fill();
                                     }
 
-                                    drawSeries(perfTab.ramHist, "#a855f7", "rgba(168, 85, 247, 0.10)");
-                                    drawSeries(perfTab.gpuHist, "#34d399", "rgba(52, 211, 153, 0.10)");
-                                    drawSeries(perfTab.cpuHist, "#38bdf8", "rgba(56, 189, 248, 0.14)");
+                                    drawSeries(perfTab.ramHist, "#a855f7", "rgba(168, 85, 247, 0.11)");
+                                    drawSeries(perfTab.gpuHist, "#34d399", "rgba(52, 211, 153, 0.11)");
+                                    drawSeries(perfTab.cpuHist, "#38bdf8", "rgba(56, 189, 248, 0.15)");
                                 }
                             }
 
@@ -1943,9 +1964,9 @@ PanelWindow {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 8
-                                Text { text: "CPU"; color: "#38bdf8"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
-                                Text { text: "RAM"; color: "#a855f7"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
-                                Text { text: "GPU"; color: "#34d399"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                                Text { text: "CPU " + Theme.cpuPct + "%"; color: "#38bdf8"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                                Text { text: "RAM " + Theme.ramPct + "%"; color: "#a855f7"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                                Text { text: "GPU " + Theme.gpuPct + "%"; color: "#34d399"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
                             }
                         }
                     }
@@ -2170,256 +2191,272 @@ PanelWindow {
                 }
             }
 
-            // TAB 4: WALLPAPERS (Últimos 5 usados + Carpeta + Carrusel con flechas)
+            // TAB 4: WALLPAPERS (Barra unificada + Galería de Tarjetas + Guía inferior)
             Item {
                 visible: hubWin.currentTab === "wallpapers"
                 width: parent.width
                 height: parent.height - 68
 
-                // Barra superior: Carpeta + Elegir Carpeta + Botón Carrusel
-                Row {
+                // Barra de herramientas unificada
+                Rectangle {
                     id: wallToolbar
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 36
-                    spacing: 8
+                    height: 44
+                    radius: 18
+                    color: Qt.rgba(0, 0, 0, 0.28)
+                    border.width: 1
+                    border.color: Theme.borderSubtle
 
-                    Row {
-                        id: lblCarpeta
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰉋"
-                            color: Theme.accent
-                            font.family: Theme.fontMono
-                            font.pixelSize: 14
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Carpeta:"
-                            color: Theme.textSecondary
-                            font.family: Theme.fontSans
-                            font.pixelSize: 12
-                            font.bold: true
-                        }
-                    }
-
-                    Rectangle {
-                        id: folderPill
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 196
-                        height: 34
-                        radius: 17
-                        color: fpHov.hovered ? Qt.rgba(1, 1, 1, 0.09) : Theme.cardBg
-                        border.width: 1
-                        border.color: (hubWin.folderDropdownOpen || fpHov.hovered) ? Theme.accent : Theme.borderSubtle
+                    Item {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
 
                         Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
                             spacing: 6
 
-                            Text {
+                            Rectangle {
+                                id: folderPill
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 20
-                                text: hubWin.shortFolderLabel(Theme.wallpaperFolder)
-                                color: Theme.textPrimary
-                                font.family: Theme.fontMono
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
+                                width: 174
+                                height: 30
+                                radius: 15
+                                color: fpHov.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.05)
+                                border.width: 1
+                                border.color: (hubWin.folderDropdownOpen || fpHov.hovered) ? Theme.accent : Theme.borderSubtle
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 8
+                                    spacing: 6
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰉋"
+                                        color: Theme.accent
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 13
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 36
+                                        text: hubWin.shortFolderLabel(Theme.wallpaperFolder)
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰅀"
+                                        color: Theme.textMuted
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 11
+                                        rotation: hubWin.folderDropdownOpen ? 180 : 0
+                                        Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                    }
+                                }
+
+                                HoverHandler { id: fpHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hubWin.schemeModalOpen = false;
+                                        hubWin.folderDropdownOpen = !hubWin.folderDropdownOpen;
+                                    }
+                                }
                             }
 
-                            Text {
+                            Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "󰅀"
-                                color: Theme.textMuted
-                                font.family: Theme.fontMono
-                                font.pixelSize: 12
-                                rotation: hubWin.folderDropdownOpen ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                width: pickTxt.implicitWidth + 22
+                                height: 30
+                                radius: 15
+                                color: pickHov.hovered ? "#ffffff" : "#f7f2e6"
+                                scale: pickHov.hovered ? 1.02 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                                Text {
+                                    id: pickTxt
+                                    anchors.centerIn: parent
+                                    text: "Elegir Carpeta"
+                                    color: "#090d16"
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                }
+                                HoverHandler { id: pickHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hubWin.folderDropdownOpen = false;
+                                        hubWin.schemeModalOpen = false;
+                                        Theme.openFolderPicker();
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: cntTxt.implicitWidth + 16
+                                height: 26
+                                radius: 13
+                                color: Qt.rgba(1, 1, 1, 0.05)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.08)
+
+                                Text {
+                                    id: cntTxt
+                                    anchors.centerIn: parent
+                                    text: ((Theme.folderWallpapers && Theme.folderWallpapers.length > 0) ? Theme.folderWallpapers.length : Theme.recentWallpapers.length) + " fondos"
+                                    color: Theme.textSecondary
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 10
+                                }
                             }
                         }
-
-                        HoverHandler { id: fpHov }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                hubWin.schemeModalOpen = false;
-                                hubWin.folderDropdownOpen = !hubWin.folderDropdownOpen;
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - lblCarpeta.width - folderPill.width - schemePill.width - 36 - 32 - 42
-                        height: 34
-                        radius: 17
-                        color: pickHov.hovered ? Theme.accentLight : Theme.accent
-                        scale: pickHov.hovered ? 1.02 : 1.0
-                        Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰉋  Elegir Carpeta"
-                            color: "#090d16"
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            font.bold: true
-                        }
-                        HoverHandler { id: pickHov }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                hubWin.folderDropdownOpen = false;
-                                hubWin.schemeModalOpen = false;
-                                Theme.openFolderPicker();
-                            }
-                        }
-                    }
-
-                    // Abrir carpeta actual directamente en Dolphin
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 34
-                        height: 34
-                        radius: 17
-                        color: openDolHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.cardBg
-                        border.width: 1
-                        border.color: openDolHov.hovered ? Theme.accent : Theme.borderSubtle
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰝰"
-                            color: Theme.textPrimary
-                            font.family: Theme.fontMono
-                            font.pixelSize: 15
-                        }
-                        HoverHandler { id: openDolHov }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Theme.hubOpen = false;
-                                const raw = String(Theme.wallpaperFolder || "/usr/share/aphelio/assets/wallpapers").replace(/'/g, "'\\''");
-                                Quickshell.execDetached(["bash", "-c", "F='" + raw + "'; case \"$F\" in \"~\"|\"~\"/*) F=\"${HOME}${F#\\~}\" ;; esac; [ -d \"$F\" ] || F=\"$HOME\"; exec dolphin \"$F\""]);
-                            }
-                        }
-                    }
-
-                    // Selector de Esquema / Tono de Colores (M3 / Vibrante)
-                    Rectangle {
-                        id: schemePill
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 146
-                        height: 34
-                        radius: 17
-                        color: schHov.hovered ? Qt.rgba(1, 1, 1, 0.09) : Theme.cardBg
-                        border.width: 1
-                        border.color: (hubWin.schemeModalOpen || schHov.hovered) ? Theme.accent : Theme.borderSubtle
-                        Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                         Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
                             spacing: 6
 
-                            Text {
+                            Rectangle {
+                                id: schemePill
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "󰏘"
-                                color: Theme.accent
-                                font.family: Theme.fontMono
-                                font.pixelSize: 14
+                                width: 138
+                                height: 30
+                                radius: 15
+                                color: schHov.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.05)
+                                border.width: 1
+                                border.color: (hubWin.schemeModalOpen || schHov.hovered) ? Theme.accent : Theme.borderSubtle
+                                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 8
+                                    spacing: 6
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰏘"
+                                        color: Theme.accent
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 13
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 36
+                                        text: hubWin.colorSchemeLabel(Theme.colorScheme)
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰅀"
+                                        color: Theme.textMuted
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 11
+                                        rotation: hubWin.schemeModalOpen ? 180 : 0
+                                        Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                    }
+                                }
+
+                                HoverHandler { id: schHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hubWin.folderDropdownOpen = false;
+                                        hubWin.schemeSearch = "";
+                                        hubWin.schemeModalOpen = !hubWin.schemeModalOpen;
+                                    }
+                                }
                             }
-                            Text {
+
+                            // Abrir carpeta en Dolphin
+                            Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 38
-                                text: hubWin.colorSchemeLabel(Theme.colorScheme)
-                                color: Theme.textPrimary
-                                font.family: Theme.fontSans
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
+                                width: 30
+                                height: 30
+                                radius: 15
+                                color: openDolHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                                border.width: 1
+                                border.color: openDolHov.hovered ? Theme.accent : Theme.borderSubtle
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰝰"
+                                    color: Theme.textPrimary
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 14
+                                }
+                                HoverHandler { id: openDolHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        Theme.hubOpen = false;
+                                        const raw = String(Theme.wallpaperFolder || "/usr/share/aphelio/assets/wallpapers").replace(/'/g, "'\\''");
+                                        Quickshell.execDetached(["bash", "-c", "F='" + raw + "'; case \"$F\" in \"~\"|\"~\"/*) F=\"${HOME}${F#\\~}\" ;; esac; [ -d \"$F\" ] || F=\"$HOME\"; exec dolphin \"$F\""]);
+                                    }
+                                }
                             }
-                            Text {
+
+                            // Abrir carrusel inmersivo
+                            Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "󰅀"
-                                color: Theme.textMuted
-                                font.family: Theme.fontMono
-                                font.pixelSize: 12
-                                rotation: hubWin.schemeModalOpen ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            }
-                        }
+                                width: 30
+                                height: 30
+                                radius: 15
+                                color: carHov.hovered ? Theme.accentSoft : Qt.rgba(1, 1, 1, 0.05)
+                                border.width: 1
+                                border.color: carHov.hovered ? Theme.accent : Theme.borderSubtle
+                                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-                        HoverHandler { id: schHov }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                hubWin.folderDropdownOpen = false;
-                                hubWin.schemeSearch = "";
-                                hubWin.schemeModalOpen = !hubWin.schemeModalOpen;
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 36
-                        height: 36
-                        radius: 18
-                        color: carHov.hovered ? Theme.accentSoft : Theme.cardBg
-                        border.width: 1
-                        border.color: carHov.hovered ? Theme.accent : Theme.borderSubtle
-                        Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "↔"
-                            color: carHov.hovered ? Theme.accentLight : Theme.textPrimary
-                            font.family: Theme.fontSans
-                            font.pixelSize: 15
-                            font.bold: true
-                        }
-                        HoverHandler { id: carHov }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                hubWin.folderDropdownOpen = false;
-                                Theme.hubOpen = false;
-                                Theme.carouselOpen = true;
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "↔"
+                                    color: carHov.hovered ? Theme.accentLight : Theme.textPrimary
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                }
+                                HoverHandler { id: carHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hubWin.folderDropdownOpen = false;
+                                        Theme.hubOpen = false;
+                                        Theme.carouselOpen = true;
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                Text {
-                    id: wallSub
-                    anchors.top: wallToolbar.bottom
-                    anchors.topMargin: 10
-                    anchors.left: parent.left
-                    text: "Fondos en la carpeta (" + ((Theme.folderWallpapers && Theme.folderWallpapers.length > 0) ? Theme.folderWallpapers.length : Theme.recentWallpapers.length) + " disponibles · actualización automática):"
-                    color: Theme.textMuted
-                    font.family: Theme.fontSans
-                    font.pixelSize: 11
-                }
-
-                // Fila horizontal con todos los fondos de la carpeta (scroll si hay más de 5)
+                // Galería horizontal de tarjetas con scroll suave
                 Flickable {
                     id: wallFlick
-                    anchors.top: wallSub.bottom
-                    anchors.topMargin: 10
+                    anchors.top: wallToolbar.bottom
+                    anchors.topMargin: 12
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.bottom: parent.bottom
+                    anchors.bottom: wallHintPill.top
+                    anchors.bottomMargin: 10
                     contentWidth: recentRow.implicitWidth
                     contentHeight: height
                     flickableDirection: Flickable.HorizontalFlick
@@ -2440,94 +2477,94 @@ PanelWindow {
                                 readonly property bool isAct: Theme.currentWallpaper === modelData
                                 readonly property bool isVid: Theme.isVideoFile(modelData)
 
-                                width: Math.max(110, (wallFlick.width - 40) / 5)
+                                width: Math.max(122, (wallFlick.width - 40) / 5)
                                 height: recentRow.height
-                            radius: 18
-                            color: "#0b1220"
-                            border.width: isAct ? 2 : 1
-                            border.color: (isAct || rcHov.hovered) ? Theme.accent : Theme.borderSubtle
-                            scale: rcHov.hovered ? 1.03 : 1.0
+                                radius: 18
+                                color: "#0b1220"
+                                border.width: isAct ? 2 : 1
+                                border.color: isAct ? Theme.accent : (rcHov.hovered ? Theme.accentLight : Theme.borderSubtle)
+                                scale: rcHov.hovered ? 1.02 : 1.0
 
-                            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                            Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                            // Fondo gradiente para videos sin frame
-                            Rectangle {
-                                visible: isVid
-                                anchors.fill: parent
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Theme.accent }
-                                    GradientStop { position: 1.0; color: "#0b172e" }
+                                // Fondo gradiente para videos sin frame
+                                Rectangle {
+                                    visible: isVid
+                                    anchors.fill: parent
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: Theme.accent }
+                                        GradientStop { position: 1.0; color: "#0b172e" }
+                                    }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰕧"
+                                        color: Qt.rgba(1, 1, 1, 0.85)
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 32
+                                    }
                                 }
+
+                                // Miniatura real de imagen
+                                Image {
+                                    visible: !isVid
+                                    anchors.fill: parent
+                                    source: isVid ? "" : ("file://" + modelData)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                }
+
+                                // Degradado inferior para legibilidad del nombre
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: 58
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "transparent" }
+                                        GradientStop { position: 1.0; color: Qt.rgba(6 / 255, 10 / 255, 18 / 255, 0.94) }
+                                    }
+                                }
+
+                                // Badge LIVE (video) o ✓ Activo
+                                Rectangle {
+                                    visible: isVid || isAct
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.margins: 8
+                                    width: badgeTxt.implicitWidth + 14
+                                    height: 22
+                                    radius: 11
+                                    color: Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.82)
+                                    border.width: 1
+                                    border.color: isAct ? Theme.accent : Theme.borderSubtle
+
+                                    Text {
+                                        id: badgeTxt
+                                        anchors.centerIn: parent
+                                        text: isVid ? "▶ LIVE" : "✓ Activo"
+                                        color: isAct ? Theme.accentLight : Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                    }
+                                }
+
                                 Text {
-                                    anchors.centerIn: parent
-                                    text: "󰕧"
-                                    color: Qt.rgba(1, 1, 1, 0.85)
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 32
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.margins: 10
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: Theme.cleanWallName(modelData)
+                                    color: Theme.textPrimary
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 11
+                                    font.weight: isAct ? Font.Bold : Font.Medium
+                                    elide: Text.ElideRight
                                 }
-                            }
 
-                            // Miniatura real de imagen
-                            Image {
-                                visible: !isVid
-                                anchors.fill: parent
-                                source: isVid ? "" : ("file://" + modelData)
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                            }
-
-                            // Degradado inferior para legibilidad del nombre
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 52
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 1.0; color: Qt.rgba(6 / 255, 10 / 255, 18 / 255, 0.92) }
-                                }
-                            }
-
-                            // Badge LIVE (video) o ✓ (activo)
-                            Rectangle {
-                                visible: isVid || isAct
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 8
-                                width: badgeTxt.implicitWidth + 12
-                                height: 20
-                                radius: 10
-                                color: isVid ? Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.84) : Theme.accent
-                                border.width: isVid ? 1 : 0
-                                border.color: isAct ? Theme.accent : Theme.borderSubtle
-
-                                Text {
-                                    id: badgeTxt
-                                    anchors.centerIn: parent
-                                    text: isVid ? "▶ LIVE" : "✓"
-                                    color: isVid ? Theme.textPrimary : "#090d16"
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 9
-                                    font.bold: true
-                                }
-                            }
-
-                            Text {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.margins: 8
-                                horizontalAlignment: Text.AlignHCenter
-                                text: Theme.cleanWallName(modelData)
-                                color: Theme.textPrimary
-                                font.family: Theme.fontSans
-                                font.pixelSize: 10
-                                font.weight: isAct ? Font.Bold : Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            HoverHandler { id: rcHov }
+                                HoverHandler { id: rcHov }
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
@@ -2535,6 +2572,28 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                }
+
+                // Guía inferior sutil
+                Rectangle {
+                    id: wallHintPill
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: wallHintTxt.implicitWidth + 24
+                    height: 24
+                    radius: 12
+                    color: Qt.rgba(1, 1, 1, 0.04)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.07)
+
+                    Text {
+                        id: wallHintTxt
+                        anchors.centerIn: parent
+                        text: "← → explorar  ·  Clic para aplicar fondo y paleta M3"
+                        color: Theme.textMuted
+                        font.family: Theme.fontSans
+                        font.pixelSize: 10
                     }
                 }
 
