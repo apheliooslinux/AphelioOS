@@ -223,7 +223,7 @@ PanelWindow {
         anchors.bottomMargin: Theme.barHeight + 10
         anchors.rightMargin: 12
         width: isWinSolid ? 304 : 780
-        height: isWinSolid ? 338 : 468
+        height: isWinSolid ? 338 : 496
         radius: isWinSolid ? 16 : 28
         color: isWinSolid ? Qt.rgba(Math.min(1, Theme.surfaceBase.r + 0.03), Math.min(1, Theme.surfaceBase.g + 0.03), Math.min(1, Theme.surfaceBase.b + 0.04), 0.98) : "transparent"
         border.width: 1
@@ -575,7 +575,7 @@ PanelWindow {
                 // 1. TARJETA HERO PANORÁMICA: Reloj & Clima (Izquierda) + 3 Anillos Telemetría (Derecha)
                 Rectangle {
                     width: parent.width
-                    height: 184
+                    height: 172
                     radius: 24
                     color: Theme.cardBg
                     border.width: 1
@@ -740,7 +740,7 @@ PanelWindow {
                 // 2. TIRA INFERIOR DE 3 TARJETAS SIMÉTRICAS
                 Row {
                     width: parent.width
-                    height: parent.height - 196
+                    height: parent.height - 184
                     spacing: 12
 
                     // TARJETA 1: Calendario Compacto
@@ -754,8 +754,8 @@ PanelWindow {
 
                         Column {
                             anchors.fill: parent
-                            anchors.margins: 14
-                            spacing: 8
+                            anchors.margins: 12
+                            spacing: 6
 
                             Item {
                                 width: parent.width
@@ -770,7 +770,7 @@ PanelWindow {
                                     height: 20; width: hoyTxt.implicitWidth + 14; radius: 10
                                     color: Qt.rgba(56/255, 189/255, 248/255, 0.14)
                                     border.width: 1; border.color: Qt.rgba(56/255, 189/255, 248/255, 0.35)
-                                    Text { id: hoyTxt; anchors.centerIn: parent; text: "Hoy " + hubWin.currentDay; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: 9.5; font.bold: true }
+                                    Text { id: hoyTxt; anchors.centerIn: parent; text: "Hoy " + hubWin.currentDay; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: 10; font.bold: true }
                                 }
                             }
 
@@ -795,7 +795,7 @@ PanelWindow {
                                     delegate: Rectangle {
                                         required property int modelData
                                         readonly property bool isToday: modelData === hubWin.currentDay
-                                        width: 27; height: 24; radius: 12
+                                        width: 27; height: 22; radius: 11
                                         color: isToday ? Theme.accentSoft : (dayHov.hovered && modelData > 0 ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
                                         border.width: isToday ? 1.5 : 0
                                         border.color: isToday ? Theme.accent : "transparent"
@@ -1007,7 +1007,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "Wayland · " + (Theme.pendingUpdates > 0 ? Theme.pendingUpdates + " act." : "Al día")
                                         color: Theme.textSecondary
-                                        font.family: Theme.fontSans; font.pixelSize: 10.5; font.bold: true
+                                        font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true
                                     }
                                 }
                             }
