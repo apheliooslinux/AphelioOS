@@ -246,6 +246,8 @@ PanelWindow {
                     }
 
                     // Selector rápido de modo de visualizador
+                    Rectangle { width: 1; height: 18; color: Theme.borderSubtle; anchors.verticalCenter: parent.verticalCenter }
+
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
@@ -285,12 +287,14 @@ PanelWindow {
                         }
                     }
 
+                    Rectangle { width: 1; height: 18; color: Theme.borderSubtle; anchors.verticalCenter: parent.verticalCenter }
+
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: openFldTxt.implicitWidth + 24
                         height: 30
                         radius: 15
-                        color: opHov.hovered ? Theme.accentLight : Theme.accent
+                        color: opHov.hovered ? "#ffffff" : "#f7f2e6"
                         Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                         Text {
@@ -488,34 +492,33 @@ PanelWindow {
                             readonly property int absRel: Math.abs(rel)
                             readonly property bool isCur: rel === 0
                             readonly property bool isActiveWp: Theme.currentWallpaper === modelData.path
-                            readonly property bool isVis: absRel <= 3
+                            readonly property bool isVis: absRel <= 2
 
                             visible: isVis
-                            width: 380
-                            height: 242
+                            width: 420
+                            height: 264
                             anchors.verticalCenter: parent.verticalCenter
-                            anchors.verticalCenterOffset: -12
-                            x: (coverflowStage.width - width) / 2 + rel * 204
-                            scale: isCur ? 1.0 : (absRel === 1 ? 0.85 : (absRel === 2 ? 0.70 : 0.56))
-                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.88 : (absRel === 2 ? 0.64 : 0.36))
-                            z: 20 - absRel * 4
+                            anchors.verticalCenterOffset: -14
+                            x: (coverflowStage.width - width) / 2 + rel * 238
+                            scale: isCur ? 1.0 : (absRel === 1 ? 0.86 : 0.72)
+                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.88 : 0.58)
+                            z: 20 - absRel * 5
 
                             Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                             Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                             Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
-                            // Reflejo sutil debajo de la tarjeta central
+                            // Reflejo sutil debajo de cada tarjeta
                             Rectangle {
-                                visible: isCur
                                 anchors.top: cardFrame.bottom
                                 anchors.topMargin: 6
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: cardFrame.width * 0.94
-                                height: 34
+                                width: cardFrame.width * 0.96
+                                height: 38
                                 radius: 14
-                                opacity: 0.22
+                                opacity: isCur ? 0.24 : 0.12
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: Theme.accent }
+                                    GradientStop { position: 0.0; color: isCur ? Theme.accent : "#ffffff" }
                                     GradientStop { position: 1.0; color: "transparent" }
                                 }
                             }
