@@ -268,27 +268,48 @@ class InstallWorker(QThread):
         script = f"""
 set -euo pipefail
 echo "[1/6] Limpiando y particionando {shlex.quote(disk)}..."
+# 1. Desactivar cualquier swap en disco (incluyendo swapfiles en Btrfs) sin tocar zram
 while IFS= read -r sw; do
-  [ -n "$sw" ] && swapoff "$sw" 2>/dev/null || true
-done < <(swapon --noheadings --show=NAME 2>/dev/null | grep -F {shlex.quote(disk)} || true)
+  case "$sw" in
+    /dev/zram*|"") ;;
+    *) swapoff "$sw" 2>/dev/null || true ;;
+  esac
+done < <(swapon --noheadings --show=NAME 2>/dev/null || true)
+
+# 2. Desmontar /mnt recursivamente y cualquier partición montada del disco destino
+umount -R /mnt 2>/dev/null || true
 for child in $(lsblk -nr -o PATH {shlex.quote(disk)} 2>/dev/null | tac); do
-  umount -lf "$child" 2>/dev/null || true
+  for mp in $(findmnt -rn -o TARGET --source "$child" 2>/dev/null | tac); do
+    umount "$mp" 2>/dev/null || umount -lf "$mp" 2>/dev/null || true
+  done
+  umount "$child" 2>/dev/null || umount -lf "$child" 2>/dev/null || true
 done
 for dm in $(lsblk -nr -o NAME,TYPE {shlex.quote(disk)} 2>/dev/null | awk '$2 ~ /^(crypt|lvm|dm|raid)/ {{print $1}}'); do
   dmsetup remove --force "$dm" 2>/dev/null || true
 done
 udevadm settle || true
+
+# 3. Limpiar firmas previas y sacar particiones viejas del kernel antes de reparticionar
+for child in $(lsblk -nr -o PATH,TYPE {shlex.quote(disk)} 2>/dev/null | awk '$2=="part"{{print $1}}' | tac); do
+  wipefs -af "$child" 2>/dev/null || true
+done
+partx -d {shlex.quote(disk)} 2>/dev/null || true
 wipefs -af {shlex.quote(disk)}
-parted -s {shlex.quote(disk)} mklabel gpt
-parted -s {shlex.quote(disk)} mkpart ESP fat32 1MiB 513MiB
-parted -s {shlex.quote(disk)} set 1 esp on
-parted -s {shlex.quote(disk)} mkpart root btrfs 513MiB 100%
-partprobe {shlex.quote(disk)} || true
+udevadm settle || true
+
+# 4. Crear tabla GPT y ambas particiones en UNA sola llamada atómica (evita carreras con udevd)
+parted -s {shlex.quote(disk)} \
+  mklabel gpt \
+  mkpart ESP fat32 1MiB 513MiB \
+  set 1 esp on \
+  mkpart root btrfs 513MiB 100%
+
+partprobe {shlex.quote(disk)} 2>/dev/null || partx -u {shlex.quote(disk)} 2>/dev/null || true
 udevadm settle || true
 for _ in 1 2 3 4 5 6; do
   [ -b {shlex.quote(p1)} ] && [ -b {shlex.quote(p2)} ] && break
   sleep 0.5
-  partprobe {shlex.quote(disk)} || true
+  partprobe {shlex.quote(disk)} 2>/dev/null || partx -u {shlex.quote(disk)} 2>/dev/null || true
 done
 
 mkfs.fat -F32 -n APHELIO_EFI {shlex.quote(p1)}
