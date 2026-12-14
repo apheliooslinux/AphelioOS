@@ -8,19 +8,23 @@ import ".."
 PanelWindow {
     id: carouselWin
 
+    readonly property bool isCompactMode: Theme.wallpaperViewerStyle === "compact"
+
     visible: (rootContainer.opacity > 0.01 || Theme.carouselOpen) && !Theme.folderPickerActive
 
     anchors {
-        top: true
+        top: !isCompactMode
         bottom: true
         left: true
         right: true
     }
 
+    implicitHeight: isCompactMode ? 290 : 0
+
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: Theme.folderPickerActive ? WlrLayer.Bottom : WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: (Theme.carouselOpen && !Theme.folderPickerActive) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (Theme.carouselOpen && !Theme.folderPickerActive) ? (isCompactMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
     WlrLayershell.namespace: "aphelio-wallpaper-carousel"
 
     property int currentIndex: 0
@@ -135,11 +139,14 @@ PanelWindow {
             }
         }
 
-        // Columna principal centrada
+        // Columna principal: centrada en 3D/Hex, anclada abajo en modo Pequeño
         Column {
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: carouselWin.isCompactMode ? undefined : parent.verticalCenter
+            anchors.bottom: carouselWin.isCompactMode ? parent.bottom : undefined
+            anchors.bottomMargin: carouselWin.isCompactMode ? (Theme.barPosition === "bottom" ? Theme.barHeight + 12 : 16) : 0
             width: Math.min(parent.width - 48, 1260)
-            spacing: 16
+            spacing: carouselWin.isCompactMode ? 10 : 14
 
             // 1. Barra superior de carpeta
             Rectangle {
@@ -406,11 +413,11 @@ PanelWindow {
                 }
             }
 
-            // 3A. Carrusel inclinado horizontal (<  tarjetas inclinadas  >)
+            // 3A. Coverflow 3D moderno (sin inclinación brusca)
             Item {
                 visible: Theme.wallpaperViewerStyle === "carousel"
                 width: parent.width
-                height: 300
+                height: 320
 
                 Rectangle {
                     id: leftArrowBtn
@@ -447,16 +454,16 @@ PanelWindow {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 300
+                    height: 320
                     orientation: ListView.Horizontal
-                    spacing: 10
+                    spacing: 12
                     clip: true
                     model: carouselWin.items
                     currentIndex: carouselWin.currentIndex
                     highlightMoveDuration: 240
                     highlightFollowsCurrentItem: true
-                    preferredHighlightBegin: Math.max(0, (width - 186) / 2)
-                    preferredHighlightEnd: Math.min(width, (width + 186) / 2)
+                    preferredHighlightBegin: Math.max(0, (width - 236) / 2)
+                    preferredHighlightEnd: Math.min(width, (width + 236) / 2)
                     highlightRangeMode: ListView.ApplyRange
 
                     delegate: Item {
@@ -464,33 +471,23 @@ PanelWindow {
                         required property int index
                         readonly property bool isCur: carouselWin.currentIndex === index
                         readonly property bool isActiveWp: Theme.currentWallpaper === modelData.path
-                        width: 204
-                        height: 300
+                        width: isCur ? 236 : 196
+                        height: 320
                         z: isCur ? 10 : 1
+                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                         Item {
-                            x: 10
-                            y: 12
-                            width: 184
-                            height: 276
-                            scale: isCur ? 1.12 : (cardMouseHov.hovered ? 0.98 : 0.90)
-                            opacity: isCur ? 1.0 : (cardMouseHov.hovered ? 0.92 : 0.72)
+                            anchors.centerIn: parent
+                            width: parent.width - 8
+                            height: isCur ? 292 : 244
+                            opacity: isCur ? 1.0 : (cardMouseHov.hovered ? 0.92 : 0.68)
 
-                            transform: Matrix4x4 {
-                                matrix: Qt.matrix4x4(
-                                    1, -0.16, 0, 22,
-                                    0,  1,    0, 0,
-                                    0,  0,    1, 0,
-                                    0,  0,    0, 1
-                                )
-                            }
-
-                            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                             ClippingRectangle {
                                 anchors.fill: parent
-                                radius: 18
+                                radius: 20
                                 color: "#0b1220"
                                 border.width: isCur ? 2 : 1
                                 border.color: isCur ? Theme.accent : (cardMouseHov.hovered ? Theme.accentLight : Theme.borderSubtle)
@@ -514,7 +511,7 @@ PanelWindow {
                                 Image {
                                     visible: !modelData.isVideo
                                     anchors.fill: parent
-                                    sourceSize: Qt.size(360, 520)
+                                    sourceSize: Qt.size(420, 560)
                                     source: modelData.isVideo ? "" : ("file://" + modelData.path)
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
@@ -524,7 +521,7 @@ PanelWindow {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
-                                    height: 54
+                                    height: 58
                                     gradient: Gradient {
                                         GradientStop { position: 0.0; color: "transparent" }
                                         GradientStop { position: 1.0; color: Qt.rgba(5 / 255, 8 / 255, 16 / 255, 0.94) }
@@ -535,19 +532,21 @@ PanelWindow {
                                     visible: modelData.isVideo || isActiveWp
                                     anchors.top: parent.top
                                     anchors.right: parent.right
-                                    anchors.margins: 8
-                                    width: cBadgeTxt.implicitWidth + 12
-                                    height: 20
-                                    radius: 10
-                                    color: modelData.isVideo ? Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.84) : Theme.accent
+                                    anchors.margins: 10
+                                    width: cBadgeTxt.implicitWidth + 14
+                                    height: 22
+                                    radius: 11
+                                    color: Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.84)
+                                    border.width: 1
+                                    border.color: isActiveWp ? Theme.accent : Theme.borderSubtle
 
                                     Text {
                                         id: cBadgeTxt
                                         anchors.centerIn: parent
-                                        text: modelData.isVideo ? "▶ LIVE" : "✓"
-                                        color: modelData.isVideo ? Theme.textPrimary : "#090d16"
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        text: modelData.isVideo ? "▶ LIVE" : "✓ Activo"
+                                        color: isActiveWp ? Theme.accentLight : Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 10
                                         font.bold: true
                                     }
                                 }
@@ -556,12 +555,12 @@ PanelWindow {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
-                                    anchors.margins: 10
+                                    anchors.margins: 12
                                     horizontalAlignment: Text.AlignHCenter
                                     text: modelData.name
                                     color: Theme.textPrimary
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     font.weight: isCur ? Font.Bold : Font.Medium
                                     elide: Text.ElideRight
                                 }
@@ -610,138 +609,206 @@ PanelWindow {
                 }
             }
 
-            // 3B. Mosaico en Hexágonos (Honeycomb estilo CachyOS Cosmic)
-            Flickable {
+            // 3B. Mosaico en Hexágonos con desplazamiento horizontal tipo carrusel
+            Item {
                 visible: Theme.wallpaperViewerStyle === "hexagon"
                 width: parent.width
-                height: 380
-                contentWidth: width
-                contentHeight: hexGridContainer.implicitHeight + 20
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
+                height: 364
 
-                Item {
-                    id: hexGridContainer
-                    width: parent.width
-                    readonly property int cols: 6
-                    readonly property real hexW: 156
-                    readonly property real hexH: 138
-                    readonly property real stepX: 164
-                    readonly property real stepY: 108
-                    implicitHeight: Math.ceil(carouselWin.items.length / cols) * stepY + 60
+                Rectangle {
+                    id: hexLeftBtn
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    z: 10
+                    width: 38; height: 38; radius: 19
+                    visible: hexFlick.contentWidth > hexFlick.width
+                    color: hexLHov.hovered ? Theme.accentSoft : Theme.panelBottom
+                    border.width: 1; border.color: hexLHov.hovered ? Theme.accent : Theme.borderSubtle
+                    Text { anchors.centerIn: parent; text: "‹"; color: Theme.textPrimary; font.pixelSize: 20; font.bold: true }
+                    HoverHandler { id: hexLHov }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: hexFlick.contentX = Math.max(0, hexFlick.contentX - 240)
+                    }
+                }
 
-                    // Máscara hexagonal compartida para GPU/Image (carga instantánea)
-                    Canvas {
-                        id: hexMask
-                        width: hexGridContainer.hexW
-                        height: hexGridContainer.hexH
-                        visible: false
-                        layer.enabled: true
-                        onPaint: {
-                            const ctx = getContext("2d");
-                            ctx.clearRect(0, 0, width, height);
-                            const cx = width / 2, cy = height / 2, rx = width / 2 - 4, ry = height / 2 - 4;
-                            ctx.beginPath();
-                            for (let i = 0; i < 6; i++) {
-                                const ang = (Math.PI / 3) * i - Math.PI / 6;
-                                const px = cx + rx * Math.cos(ang);
-                                const py = cy + ry * Math.sin(ang);
-                                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                            }
-                            ctx.closePath();
-                            ctx.fillStyle = "#ffffff";
-                            ctx.fill();
+                Flickable {
+                    id: hexFlick
+                    anchors.left: hexLeftBtn.visible ? hexLeftBtn.right : parent.left
+                    anchors.right: hexRightBtn.visible ? hexRightBtn.left : parent.right
+                    anchors.leftMargin: hexLeftBtn.visible ? 10 : 0
+                    anchors.rightMargin: hexRightBtn.visible ? 10 : 0
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    contentWidth: Math.max(width, hexGridContainer.implicitWidth)
+                    contentHeight: height
+                    flickableDirection: Flickable.HorizontalFlick
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Behavior on contentX { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+                    Connections {
+                        target: carouselWin
+                        function onCurrentIndexChanged() {
+                            if (Theme.wallpaperViewerStyle !== "hexagon") return;
+                            const col = Math.floor(carouselWin.currentIndex / 3);
+                            const targetX = hexGridContainer.startX + col * hexGridContainer.stepX - hexFlick.width / 2 + hexGridContainer.hexW / 2;
+                            hexFlick.contentX = Math.max(0, Math.min(Math.max(0, hexFlick.contentWidth - hexFlick.width), targetX));
                         }
                     }
 
-                    Repeater {
-                        model: carouselWin.items
-                        delegate: Item {
-                            required property var modelData
-                            required property int index
-                            readonly property int col: index % hexGridContainer.cols
-                            readonly property int row: Math.floor(index / hexGridContainer.cols)
-                            readonly property bool isCur: carouselWin.currentIndex === index
-                            readonly property bool isAct: Theme.currentWallpaper === modelData.path
-                            readonly property real totalRowW: hexGridContainer.cols * hexGridContainer.stepX + (hexGridContainer.stepX / 2)
-                            readonly property real startX: Math.max(0, (hexGridContainer.width - totalRowW) / 2)
+                    Item {
+                        id: hexGridContainer
+                        height: parent.height
+                        readonly property int rowsCount: 3
+                        readonly property int colsCount: Math.max(1, Math.ceil(carouselWin.items.length / rowsCount))
+                        readonly property real hexW: 146
+                        readonly property real hexH: 128
+                        readonly property real stepX: 154
+                        readonly property real stepY: 100
+                        readonly property real totalW: colsCount * stepX + (stepX * 0.5)
+                        readonly property real startX: Math.max(16, (hexFlick.width - totalW) / 2)
+                        implicitWidth: totalW + 32
+                        width: Math.max(hexFlick.width, implicitWidth)
 
-                            x: startX + col * hexGridContainer.stepX + (row % 2 === 1 ? hexGridContainer.stepX * 0.5 : 0)
-                            y: row * hexGridContainer.stepY
+                        Canvas {
+                            id: hexMask
                             width: hexGridContainer.hexW
                             height: hexGridContainer.hexH
-                            scale: hexHov.hovered ? 1.09 : (isCur || isAct ? 1.04 : 1.0)
-                            z: hexHov.hovered ? 20 : (isCur ? 10 : 1)
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-                            Image {
-                                id: hexThumb
-                                anchors.fill: parent
-                                source: modelData.isVideo ? "" : ("file://" + modelData.path)
-                                sourceSize: Qt.size(220, 190)
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                visible: false
-                                onStatusChanged: borderHex.requestPaint()
-                            }
-
-                            MultiEffect {
-                                anchors.fill: parent
-                                source: hexThumb
-                                visible: !modelData.isVideo && hexThumb.status === Image.Ready
-                                maskEnabled: true
-                                maskSource: hexMask
-                            }
-
-                            Canvas {
-                                id: borderHex
-                                anchors.fill: parent
-                                property bool activeState: isCur || isAct || hexHov.hovered
-                                onActiveStateChanged: requestPaint()
-                                onPaint: {
-                                    const ctx = getContext("2d");
-                                    ctx.clearRect(0, 0, width, height);
-                                    const cx = width / 2, cy = height / 2, rx = width / 2 - 4, ry = height / 2 - 4;
-                                    ctx.beginPath();
-                                    for (let i = 0; i < 6; i++) {
-                                        const ang = (Math.PI / 3) * i - Math.PI / 6;
-                                        const px = cx + rx * Math.cos(ang);
-                                        const py = cy + ry * Math.sin(ang);
-                                        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                                    }
-                                    ctx.closePath();
-                                    if (modelData.isVideo || hexThumb.status !== Image.Ready) {
-                                        ctx.fillStyle = "rgba(18, 24, 40, 0.85)";
-                                        ctx.fill();
-                                    }
-                                    ctx.lineWidth = (isCur || isAct) ? 3 : 1.5;
-                                    ctx.strokeStyle = (isCur || isAct || hexHov.hovered)
-                                        ? Theme.accent.toString()
-                                        : "rgba(255,255,255,0.28)";
-                                    ctx.stroke();
+                            visible: false
+                            layer.enabled: true
+                            onPaint: {
+                                const ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                const cx = width / 2, cy = height / 2, rx = width / 2 - 4, ry = height / 2 - 4;
+                                ctx.beginPath();
+                                for (let i = 0; i < 6; i++) {
+                                    const ang = (Math.PI / 3) * i - Math.PI / 6;
+                                    const px = cx + rx * Math.cos(ang);
+                                    const py = cy + ry * Math.sin(ang);
+                                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                                 }
+                                ctx.closePath();
+                                ctx.fillStyle = "#ffffff";
+                                ctx.fill();
                             }
+                        }
 
-                            Text {
-                                visible: modelData.isVideo
-                                anchors.centerIn: parent
-                                text: "󰕧"
-                                color: Theme.accentLight
-                                font.family: Theme.fontMono
-                                font.pixelSize: 28
-                            }
+                        Repeater {
+                            model: carouselWin.items
+                            delegate: Item {
+                                required property var modelData
+                                required property int index
+                                readonly property int row: index % hexGridContainer.rowsCount
+                                readonly property int col: Math.floor(index / hexGridContainer.rowsCount)
+                                readonly property bool isCur: carouselWin.currentIndex === index
+                                readonly property bool isAct: Theme.currentWallpaper === modelData.path
 
-                            HoverHandler { id: hexHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    carouselWin.currentIndex = index;
-                                    Theme.applyWallpaper(modelData.path);
-                                    Theme.carouselOpen = false;
+                                x: hexGridContainer.startX + col * hexGridContainer.stepX + (row % 2 === 1 ? hexGridContainer.stepX * 0.5 : 0)
+                                y: 12 + row * hexGridContainer.stepY
+                                width: hexGridContainer.hexW
+                                height: hexGridContainer.hexH
+                                scale: hexHov.hovered ? 1.09 : (isCur || isAct ? 1.05 : 1.0)
+                                z: hexHov.hovered ? 20 : (isCur || isAct ? 10 : 1)
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                                Image {
+                                    id: hexThumb
+                                    anchors.fill: parent
+                                    source: modelData.isVideo ? "" : ("file://" + modelData.path)
+                                    sourceSize: Qt.size(220, 190)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    visible: false
+                                    onStatusChanged: borderHex.requestPaint()
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: hexThumb
+                                    visible: !modelData.isVideo && hexThumb.status === Image.Ready
+                                    maskEnabled: true
+                                    maskSource: hexMask
+                                }
+
+                                Canvas {
+                                    id: borderHex
+                                    anchors.fill: parent
+                                    property bool activeState: isCur || isAct || hexHov.hovered
+                                    onActiveStateChanged: requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d");
+                                        ctx.clearRect(0, 0, width, height);
+                                        const cx = width / 2, cy = height / 2, rx = width / 2 - 4, ry = height / 2 - 4;
+                                        ctx.beginPath();
+                                        for (let i = 0; i < 6; i++) {
+                                            const ang = (Math.PI / 3) * i - Math.PI / 6;
+                                            const px = cx + rx * Math.cos(ang);
+                                            const py = cy + ry * Math.sin(ang);
+                                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                                        }
+                                        ctx.closePath();
+                                        if (modelData.isVideo || hexThumb.status !== Image.Ready) {
+                                            ctx.fillStyle = "rgba(18, 24, 40, 0.85)";
+                                            ctx.fill();
+                                        }
+                                        ctx.lineWidth = (isCur || isAct) ? 3 : 1.5;
+                                        ctx.strokeStyle = (isCur || isAct || hexHov.hovered)
+                                            ? Theme.accent.toString()
+                                            : "rgba(255,255,255,0.24)";
+                                        ctx.stroke();
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: isAct
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.topMargin: 12
+                                    anchors.rightMargin: 18
+                                    width: 20; height: 20; radius: 10
+                                    color: Theme.accent
+                                    Text { anchors.centerIn: parent; text: "✓"; color: "#090d16"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                                }
+
+                                Text {
+                                    visible: modelData.isVideo
+                                    anchors.centerIn: parent
+                                    text: "󰕧"
+                                    color: Theme.accentLight
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 28
+                                }
+
+                                HoverHandler { id: hexHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        carouselWin.currentIndex = index;
+                                        Theme.applyWallpaper(modelData.path);
+                                    }
                                 }
                             }
                         }
+                    }
+                }
+
+                Rectangle {
+                    id: hexRightBtn
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    z: 10
+                    width: 38; height: 38; radius: 19
+                    visible: hexFlick.contentWidth > hexFlick.width
+                    color: hexRHov.hovered ? Theme.accentSoft : Theme.panelBottom
+                    border.width: 1; border.color: hexRHov.hovered ? Theme.accent : Theme.borderSubtle
+                    Text { anchors.centerIn: parent; text: "›"; color: Theme.textPrimary; font.pixelSize: 20; font.bold: true }
+                    HoverHandler { id: hexRHov }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: hexFlick.contentX = Math.min(Math.max(0, hexFlick.contentWidth - hexFlick.width), hexFlick.contentX + 240)
                     }
                 }
             }
@@ -851,12 +918,12 @@ PanelWindow {
                 }
             }
 
-            // 4. Píldora de ayuda teclado
+            // 4. Píldora unificada de ayuda y contador
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: hintTxt.implicitWidth + 28
-                height: 30
-                radius: 15
+                height: 28
+                radius: 14
                 color: Theme.panelBottom
                 border.width: 1
                 border.color: Theme.borderSubtle
@@ -864,42 +931,10 @@ PanelWindow {
                 Text {
                     id: hintTxt
                     anchors.centerIn: parent
-                    text: "usa  ← / →  o haz clic para cambiar el fondo • enter confirmar"
+                    text: "← → navegar  ·  Enter aplicar  ·  " + carouselWin.items.length + " fondos"
                     color: Theme.textSecondary
-                    font.family: Theme.fontMono
+                    font.family: Theme.fontSans
                     font.pixelSize: 10
-                }
-            }
-
-            // 5. Contador inferior de archivos cargados
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: cntBarRow.implicitWidth + 28
-                height: 34
-                radius: 17
-                color: Theme.panelBottom
-                border.width: 1
-                border.color: Theme.borderSubtle
-
-                Row {
-                    id: cntBarRow
-                    anchors.centerIn: parent
-                    spacing: 7
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "󰉋"
-                        color: Theme.accent
-                        font.family: Theme.fontMono
-                        font.pixelSize: 13
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: carouselWin.items.length + " fondo(s)/video(s) cargados de tu carpeta"
-                        color: Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 11
-                        font.bold: true
-                    }
                 }
             }
         }
@@ -908,7 +943,7 @@ PanelWindow {
         Rectangle {
             visible: carouselWin.presetOpen
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(80, (parent.height - 480) / 2 + 52)
+            y: carouselWin.isCompactMode ? 54 : Math.max(80, (parent.height - 480) / 2 + 52)
             z: 30
             width: 248
             height: carPreCol.implicitHeight + 12
