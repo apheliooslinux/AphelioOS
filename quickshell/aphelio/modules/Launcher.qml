@@ -144,7 +144,7 @@ PanelWindow {
             item.entry.execute();
         } else if (item.act === "cmd") {
             Theme.launcherOpen = false;
-            Quickshell.execDetached(item.cmd);
+            Quickshell.execDetached(["env", "QT_QPA_PLATFORMTHEME=kde", "QT_STYLE_OVERRIDE=Breeze"].concat(item.cmd));
         } else if (item.act === "settings") {
             Theme.closePopovers();
             Theme.settingsOpen = true;

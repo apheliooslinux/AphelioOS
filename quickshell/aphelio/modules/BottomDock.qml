@@ -32,7 +32,7 @@ PanelWindow {
 
     readonly property var pinnedCatalog: ({
         "kitty":    { id: "kitty",    name: "Kitty",         icon: "kitty",            fallback: "utilities-terminal",    cmd: ["kitty"],             match: "kitty" },
-        "dolphin":  { id: "dolphin",  name: "Dolphin",       icon: "org.kde.dolphin",  fallback: "system-file-manager",   cmd: ["dolphin"],           match: "dolphin" },
+        "dolphin":  { id: "dolphin",  name: "Dolphin",       icon: "org.kde.dolphin",  fallback: "system-file-manager",   cmd: ["env", "QT_QPA_PLATFORMTHEME=kde", "QT_STYLE_OVERRIDE=Breeze", "dolphin"],           match: "dolphin" },
         "zen":      { id: "zen",      name: "Zen Browser",   icon: "zen-browser",      fallback: "web-browser",           cmd: ["zen-browser"],       match: "zen" },
         "kate":     { id: "kate",     name: "Kate",          icon: "kate",             fallback: "accessories-text-editor", cmd: ["kate"],            match: "kate" },
         "obsidian": { id: "obsidian", name: "Obsidian",      icon: "obsidian",         fallback: "applications-office",   cmd: ["obsidian"],          match: "obsidian" },

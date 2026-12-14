@@ -57,7 +57,7 @@ FloatingWindow {
     }
     readonly property var dockBuiltinCatalog: ({
         "kitty":    { id: "kitty",    name: "Kitty",         icon: "kitty",              cmd: ["kitty"],             match: "kitty" },
-        "dolphin":  { id: "dolphin",  name: "Dolphin",       icon: "org.kde.dolphin",    cmd: ["dolphin"],           match: "dolphin" },
+        "dolphin":  { id: "dolphin",  name: "Dolphin",       icon: "org.kde.dolphin",    cmd: ["env", "QT_QPA_PLATFORMTHEME=kde", "QT_STYLE_OVERRIDE=Breeze", "dolphin"],           match: "dolphin" },
         "zen":      { id: "zen",      name: "Zen Browser",   icon: "zen-browser",        cmd: ["zen-browser"],       match: "zen" },
         "kate":     { id: "kate",     name: "Kate",          icon: "kate",               cmd: ["kate"],            match: "kate" },
         "obsidian": { id: "obsidian", name: "Obsidian",      icon: "obsidian",           cmd: ["obsidian"],          match: "obsidian" },
@@ -2301,7 +2301,7 @@ FloatingWindow {
                                             MouseArea {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: Quickshell.execDetached(["dolphin", Theme.wallpaperFolder])
+                                                onClicked: Quickshell.execDetached(["env", "QT_QPA_PLATFORMTHEME=kde", "QT_STYLE_OVERRIDE=Breeze", "dolphin", Theme.wallpaperFolder])
                                             }
                                         }
                                     }

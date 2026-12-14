@@ -1826,7 +1826,7 @@ PanelWindow {
                         Column {
                             width: 210
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
+                            spacing: 8
 
                             Text {
                                 text: "PERFIL TÉRMICO"
@@ -1839,15 +1839,17 @@ PanelWindow {
                             Row {
                                 spacing: 10
                                 Text {
-                                    anchors.baseline: freqTxt.baseline
+                                    id: tempReadoutTxt
+                                    anchors.verticalCenter: parent.verticalCenter
                                     text: Theme.tempStr
                                     color: Theme.textPrimary
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 32
+                                    font.pixelSize: 30
                                     font.bold: true
                                 }
                                 Text {
                                     id: freqTxt
+                                    anchors.verticalCenter: parent.verticalCenter
                                     text: Theme.cpuFreqMhz ? String(Theme.cpuFreqMhz) : ""
                                     color: Theme.textSecondary
                                     font.family: Theme.fontMono
@@ -2409,7 +2411,7 @@ PanelWindow {
                                     onClicked: {
                                         Theme.hubOpen = false;
                                         const raw = String(Theme.wallpaperFolder || "/usr/share/aphelio/assets/wallpapers").replace(/'/g, "'\\''");
-                                        Quickshell.execDetached(["bash", "-c", "F='" + raw + "'; case \"$F\" in \"~\"|\"~\"/*) F=\"${HOME}${F#\\~}\" ;; esac; [ -d \"$F\" ] || F=\"$HOME\"; exec dolphin \"$F\""]);
+                                        Quickshell.execDetached(["bash", "-c", "F='" + raw + "'; case \"$F\" in \"~\"|\"~\"/*) F=\"${HOME}${F#\\~}\" ;; esac; [ -d \"$F\" ] || F=\"$HOME\"; QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=Breeze exec dolphin \"$F\""]);
                                     }
                                 }
                             }

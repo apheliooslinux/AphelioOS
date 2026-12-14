@@ -2630,7 +2630,7 @@ Scope {
                 Quickshell.execDetached(["kitty"]);
             } else if (id === "files") {
                 Theme.ctxMenuOpen = false;
-                Quickshell.execDetached(["dolphin"]);
+                Quickshell.execDetached(["env", "QT_QPA_PLATFORMTHEME=kde", "QT_STYLE_OVERRIDE=Breeze", "dolphin"]);
             } else if (id === "browser") {
                 Theme.ctxMenuOpen = false;
                 Quickshell.execDetached(["zen-browser"]);
