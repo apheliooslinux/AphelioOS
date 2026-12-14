@@ -1091,12 +1091,55 @@ PanelWindow {
                         }
                     }
 
+                    // Halo festonado Material You (gira suavemente al reproducir)
+                    Canvas {
+                        id: scallopHalo
+                        anchors.centerIn: vinylDisc
+                        width: 166
+                        height: 166
+                        RotationAnimation on rotation {
+                            from: 0
+                            to: 360
+                            duration: 14000
+                            loops: Animation.Infinite
+                            running: hubWin.isPlaying && Theme.hubOpen && hubWin.currentTab === "media"
+                        }
+                        onPaint: {
+                            const ctx = getContext("2d");
+                            ctx.clearRect(0, 0, width, height);
+                            const cx = width / 2, cy = height / 2;
+                            const lobes = 12;
+                            const baseR = 72;
+                            const amp = 6.5;
+                            ctx.beginPath();
+                            const steps = 120;
+                            for (let i = 0; i <= steps; i++) {
+                                const a = (i / steps) * Math.PI * 2;
+                                const r = baseR + Math.sin(a * lobes) * amp;
+                                const px = cx + Math.cos(a) * r;
+                                const py = cy + Math.sin(a) * r;
+                                if (i === 0) ctx.moveTo(px, py);
+                                else ctx.lineTo(px, py);
+                            }
+                            ctx.closePath();
+                            const grad = ctx.createRadialGradient(cx, cy, 42, cx, cy, 80);
+                            grad.addColorStop(0.0, "rgba(168, 85, 247, 0.36)");
+                            grad.addColorStop(0.75, "rgba(56, 189, 248, 0.24)");
+                            grad.addColorStop(1.0, "rgba(168, 85, 247, 0.08)");
+                            ctx.fillStyle = grad;
+                            ctx.fill();
+                            ctx.lineWidth = 1.6;
+                            ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+                            ctx.stroke();
+                        }
+                    }
+
                     // Espectro de audio circular EN EL DISCO (FFT real altos y bajos)
                     Canvas {
                         id: discSpectrumCanvas
                         anchors.centerIn: vinylDisc
-                        width: 224
-                        height: 224
+                        width: 220
+                        height: 220
                         readonly property var bands: Theme.audioBands
                         onBandsChanged: if (hubWin.visible && hubWin.currentTab === "media") requestPaint()
                         onPaint: {
@@ -1104,21 +1147,21 @@ PanelWindow {
                             ctx.clearRect(0, 0, width, height);
                             const cx = width / 2, cy = height / 2;
                             const total = 48;
-                            const baseR = 75;
+                            const baseR = 80;
                             const bArr = Theme.audioBands || [];
                             ctx.lineCap = "round";
                             for (let i = 0; i < total; i++) {
                                 const bIdx = Math.floor((i % 24));
                                 const val = Number(bArr[bIdx] || 0);
-                                const barLen = 4 + (val / 100.0) * 30;
+                                const barLen = 4 + (val / 100.0) * 26;
                                 const ang = (i / total) * Math.PI * 2 - Math.PI / 2;
                                 const x1 = cx + Math.cos(ang) * baseR;
                                 const y1 = cy + Math.sin(ang) * baseR;
                                 const x2 = cx + Math.cos(ang) * (baseR + barLen);
                                 const y2 = cy + Math.sin(ang) * (baseR + barLen);
-                                ctx.lineWidth = 3.2;
+                                ctx.lineWidth = 3.0;
                                 ctx.strokeStyle = val > 55 ? Theme.accentLight : Theme.accent;
-                                ctx.globalAlpha = val > 2 ? 0.92 : 0.28;
+                                ctx.globalAlpha = val > 2 ? 0.92 : 0.30;
                                 ctx.beginPath();
                                 ctx.moveTo(x1, y1);
                                 ctx.lineTo(x2, y2);
@@ -1132,12 +1175,12 @@ PanelWindow {
                     Rectangle {
                         id: vinylDisc
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: 8
-                        width: 136
-                        height: 136
-                        radius: 68
+                        anchors.verticalCenterOffset: -10
+                        width: 130
+                        height: 130
+                        radius: 65
                         color: "#090d16"
-                        border.width: 3
+                        border.width: 2.5
                         border.color: Theme.accent
 
                         RotationAnimation on rotation {
@@ -1150,9 +1193,9 @@ PanelWindow {
 
                         ClippingRectangle {
                             anchors.centerIn: parent
-                            width: 90
-                            height: 90
-                            radius: 45
+                            width: 92
+                            height: 92
+                            radius: 46
                             color: "transparent"
                             border.width: 1
                             border.color: Theme.borderSubtle
@@ -1162,23 +1205,61 @@ PanelWindow {
                                 visible: status === Image.Ready
                                 source: (hubWin.player && hubWin.player.trackArtUrl) ? hubWin.player.trackArtUrl : ""
                                 fillMode: Image.PreserveAspectCrop
-                                opacity: 0.78
+                                opacity: 0.85
                             }
                         }
 
                         Rectangle {
                             anchors.centerIn: parent
-                            width: 40
-                            height: 40
-                            radius: 20
+                            width: 36
+                            height: 36
+                            radius: 18
                             color: Theme.accent
                             Text {
                                 anchors.centerIn: parent
                                 text: "✦"
                                 color: "#090d16"
                                 font.family: Theme.fontSans
-                                font.pixelSize: 16
+                                font.pixelSize: 15
                                 font.bold: true
+                            }
+                        }
+                    }
+
+                    // Mini espectro de 12 barras inferior
+                    Row {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 14
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        height: 44
+                        spacing: 5
+
+                        Repeater {
+                            model: 12
+                            delegate: Item {
+                                required property int index
+                                width: 11
+                                height: 44
+                                readonly property real bVal: Number((Theme.audioBands && Theme.audioBands[index * 2]) || 0)
+                                readonly property real barH: hubWin.isPlaying ? Math.max(8, Math.min(42, 8 + (bVal / 100.0) * 34)) : 8
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 4
+                                    color: Qt.rgba(1, 1, 1, 0.04)
+                                }
+
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: barH
+                                    radius: 4
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "#a855f7" }
+                                        GradientStop { position: 1.0; color: "#38bdf8" }
+                                    }
+                                    Behavior on height { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                }
                             }
                         }
                     }
@@ -1495,9 +1576,10 @@ PanelWindow {
                         }
                     }
 
-                    // Barra de progreso con tiempos
+                    // Barra de progreso ondulada (squiggly Material You) con tiempos
                     Row {
                         width: parent.width
+                        height: 22
                         spacing: 10
 
                         Text {
@@ -1508,21 +1590,60 @@ PanelWindow {
                             font.pixelSize: 10
                         }
 
-                        ClippingRectangle {
+                        Canvas {
+                            id: squigglyProgress
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 84
-                            height: 6
-                            radius: 3
-                            color: Qt.rgba(1, 1, 1, 0.12)
+                            height: 16
+                            readonly property real ratio: hubWin.trackLen > 0 ? Math.max(0.0, Math.min(1.0, hubWin.trackPos / hubWin.trackLen)) : 0.0
+                            readonly property int phase: hubWin.waveTick
+                            onRatioChanged: requestPaint()
+                            onPhaseChanged: if (hubWin.isPlaying) requestPaint()
+                            Component.onCompleted: requestPaint()
+                            onPaint: {
+                                const ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                const cy = height / 2;
+                                const activeW = Math.max(0, width * ratio);
 
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: hubWin.trackLen > 0 ? Math.max(8, parent.width * Math.min(1.0, hubWin.trackPos / hubWin.trackLen)) : 0
-                                radius: 3
-                                color: Theme.accent
-                                Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                // Pista restante recta
+                                ctx.beginPath();
+                                ctx.lineWidth = 3;
+                                ctx.lineCap = "round";
+                                ctx.strokeStyle = "rgba(255,255,255,0.14)";
+                                ctx.moveTo(activeW, cy);
+                                ctx.lineTo(width, cy);
+                                ctx.stroke();
+
+                                // Pista activa ondulada si está reproduciendo (o recta si está en pausa)
+                                if (activeW > 2) {
+                                    const grad = ctx.createLinearGradient(0, 0, Math.max(20, activeW), 0);
+                                    grad.addColorStop(0.0, "#a855f7");
+                                    grad.addColorStop(1.0, "#38bdf8");
+                                    ctx.beginPath();
+                                    ctx.lineWidth = 3.2;
+                                    ctx.strokeStyle = grad;
+                                    if (hubWin.isPlaying) {
+                                        const amp = 3.2;
+                                        const freq = 0.22;
+                                        const ph = phase * 0.52;
+                                        for (let x = 0; x <= activeW; x += 2) {
+                                            const y = cy + Math.sin(x * freq - ph) * amp;
+                                            if (x === 0) ctx.moveTo(x, y);
+                                            else ctx.lineTo(x, y);
+                                        }
+                                    } else {
+                                        ctx.moveTo(0, cy);
+                                        ctx.lineTo(activeW, cy);
+                                    }
+                                    ctx.stroke();
+
+                                    // Indicador vertical/punto Material You
+                                    ctx.beginPath();
+                                    ctx.fillStyle = "#ffffff";
+                                    ctx.arc(Math.min(width - 4, activeW), cy, 4, 0, Math.PI * 2);
+                                    ctx.fill();
+                                }
                             }
                         }
 
@@ -1535,92 +1656,116 @@ PanelWindow {
                         }
                     }
 
-                    // Botones de transporte
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 16
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 38
-                            height: 38
-                            radius: 19
-                            color: prevHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.cardBg
-                            border.width: 1
-                            border.color: Theme.borderSubtle
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰒮"
-                                color: Theme.textPrimary
-                                font.family: Theme.fontMono
-                                font.pixelSize: 16
+                    // Botones de transporte + slider compacto de volumen
+                    Item {
+                        width: parent.width
+                        height: 48
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 14
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 38
+                                height: 38
+                                radius: 19
+                                color: prevHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.cardBg
+                                border.width: 1
+                                border.color: Theme.borderSubtle
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰒮"
+                                    color: Theme.textPrimary
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 16
+                                }
+                                HoverHandler { id: prevHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (hubWin.player) hubWin.player.previous();
+                                        else {
+                                            Quickshell.execDetached(["playerctl", "previous"]);
+                                            Theme.notify("Media", "Sin reproductor activo", "Abre un reproductor compatible con MPRIS2.");
+                                        }
+                                    }
+                                }
                             }
-                            HoverHandler { id: prevHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (hubWin.player) hubWin.player.previous();
-                                    else {
-                                        Quickshell.execDetached(["playerctl", "previous"]);
-                                        Theme.notify("Media", "Sin reproductor activo", "Abre un reproductor compatible con MPRIS2.");
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 46
+                                height: 46
+                                radius: 23
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: playBtnHov.hovered ? Theme.accentLight : "#a855f7" }
+                                    GradientStop { position: 1.0; color: Theme.accent }
+                                }
+                                scale: playBtnHov.hovered ? 1.06 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: hubWin.isPlaying ? "󰏤" : "󰐊"
+                                    color: "#090d16"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 20
+                                }
+                                HoverHandler { id: playBtnHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (hubWin.player) hubWin.player.togglePlaying();
+                                        else {
+                                            Quickshell.execDetached(["playerctl", "play-pause"]);
+                                            Theme.notify("Media", "Sin reproductor activo", "Inicia audio o video para reproducir.");
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 38
+                                height: 38
+                                radius: 19
+                                color: nextHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.cardBg
+                                border.width: 1
+                                border.color: Theme.borderSubtle
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰒭"
+                                    color: Theme.textPrimary
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 16
+                                }
+                                HoverHandler { id: nextHov }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (hubWin.player) hubWin.player.next();
+                                        else {
+                                            Quickshell.execDetached(["playerctl", "next"]);
+                                            Theme.notify("Media", "Sin reproductor activo", "Abre un reproductor compatible con MPRIS2.");
+                                        }
                                     }
                                 }
                             }
                         }
-                        Rectangle {
+
+                        PillSlider {
+                            anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 48
-                            height: 48
-                            radius: 24
-                            color: playBtnHov.hovered ? Theme.accentLight : Theme.accent
-                            scale: playBtnHov.hovered ? 1.06 : 1.0
-                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                            Text {
-                                anchors.centerIn: parent
-                                text: hubWin.isPlaying ? "󰏤" : "󰐊"
-                                color: "#090d16"
-                                font.family: Theme.fontMono
-                                font.pixelSize: 20
-                            }
-                            HoverHandler { id: playBtnHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (hubWin.player) hubWin.player.togglePlaying();
-                                    else {
-                                        Quickshell.execDetached(["playerctl", "play-pause"]);
-                                        Theme.notify("Media", "Sin reproductor activo", "Inicia audio o video para reproducir.");
-                                    }
-                                }
-                            }
-                        }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 38
-                            height: 38
-                            radius: 19
-                            color: nextHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.cardBg
-                            border.width: 1
-                            border.color: Theme.borderSubtle
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰒭"
-                                color: Theme.textPrimary
-                                font.family: Theme.fontMono
-                                font.pixelSize: 16
-                            }
-                            HoverHandler { id: nextHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (hubWin.player) hubWin.player.next();
-                                    else {
-                                        Quickshell.execDetached(["playerctl", "next"]);
-                                        Theme.notify("Media", "Sin reproductor activo", "Abre un reproductor compatible con MPRIS2.");
-                                    }
-                                }
+                            width: 128
+                            height: 30
+                            iconGlyph: Theme.muted ? "󰖁" : "󰕾"
+                            minValue: 0
+                            maxValue: 100
+                            value: Theme.volumePct
+                            onMoved: function(nv) {
+                                Theme.volumePct = nv;
+                                if (nv > 0 && Theme.muted) Theme.muted = false;
+                                Quickshell.execDetached(["bash", "-c", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null; wpctl set-volume @DEFAULT_AUDIO_SINK@ " + nv + "% 2>/dev/null || true"]);
                             }
                         }
                     }
