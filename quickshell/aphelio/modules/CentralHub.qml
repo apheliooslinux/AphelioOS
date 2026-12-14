@@ -1780,20 +1780,10 @@ PanelWindow {
                 height: parent.height - 68
                 spacing: 12
 
-                property var cpuHist: [12, 14, 11, 16, 18, 15, 13, 19, 17, 14, 15, 12, 16, 20, 18, 14, 12, 10, 13, 15]
-                property var ramHist: [28, 28, 29, 29, 30, 29, 30, 31, 31, 30, 30, 31, 31, 32, 31, 30, 30, 31, 30, 30]
-                property var gpuHist: [8, 10, 9, 14, 22, 18, 12, 10, 15, 13, 11, 10, 12, 16, 14, 11, 10, 9, 11, 10]
-
-                Timer {
-                    interval: 1200
-                    running: Theme.hubOpen && hubWin.currentTab === "performance"
-                    repeat: true
-                    triggeredOnStart: true
-                    onTriggered: {
-                        const c = perfTab.cpuHist.slice(1); c.push(Math.max(2, Math.min(100, Number(Theme.cpuPct) || 0))); perfTab.cpuHist = c;
-                        const r = perfTab.ramHist.slice(1); r.push(Math.max(2, Math.min(100, Number(Theme.ramPct) || 0))); perfTab.ramHist = r;
-                        const g = perfTab.gpuHist.slice(1); g.push(Math.max(2, Math.min(100, Number(Theme.gpuPct) || 0))); perfTab.gpuHist = g;
-                        perfChart.requestPaint();
+                Connections {
+                    target: Theme
+                    function onCpuHistChanged() {
+                        if (hubWin.visible && hubWin.currentTab === "performance") perfChart.requestPaint();
                     }
                 }
 
@@ -1909,8 +1899,11 @@ PanelWindow {
                                     }
 
                                     // Auto-escala Y para que valores bajos (ej. 1-15%) no queden planos abajo
+                                    const cArr = (Theme.cpuHist && Theme.cpuHist.length >= 2) ? Theme.cpuHist : [Theme.cpuPct, Theme.cpuPct];
+                                    const rArr = (Theme.ramHist && Theme.ramHist.length >= 2) ? Theme.ramHist : [Theme.ramPct, Theme.ramPct];
+                                    const gArr = (Theme.gpuHist && Theme.gpuHist.length >= 2) ? Theme.gpuHist : [Theme.gpuPct, Theme.gpuPct];
                                     let peak = 20;
-                                    const allArrs = [perfTab.cpuHist, perfTab.ramHist, perfTab.gpuHist];
+                                    const allArrs = [cArr, rArr, gArr];
                                     for (let a = 0; a < allArrs.length; a++) {
                                         const s = allArrs[a] || [];
                                         for (let i = 0; i < s.length; i++) {
@@ -1956,9 +1949,9 @@ PanelWindow {
                                         ctx.fill();
                                     }
 
-                                    drawSeries(perfTab.ramHist, "#a855f7", "rgba(168, 85, 247, 0.11)");
-                                    drawSeries(perfTab.gpuHist, "#34d399", "rgba(52, 211, 153, 0.11)");
-                                    drawSeries(perfTab.cpuHist, "#38bdf8", "rgba(56, 189, 248, 0.15)");
+                                    drawSeries(rArr, "#a855f7", "rgba(168, 85, 247, 0.11)");
+                                    drawSeries(gArr, "#34d399", "rgba(52, 211, 153, 0.11)");
+                                    drawSeries(cArr, "#38bdf8", "rgba(56, 189, 248, 0.15)");
                                 }
                             }
 

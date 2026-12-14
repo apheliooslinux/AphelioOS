@@ -269,6 +269,15 @@ QtObject {
     property int ramPct: 15
     property int gpuPct: 10
     property string tempStr: "24°C"
+    property var cpuHist: []
+    property var ramHist: []
+    property var gpuHist: []
+
+    function pushTelemetrySample() {
+        const c = (cpuHist || []).slice(-23); c.push(Math.max(0, Math.min(100, Number(cpuPct) || 0))); cpuHist = c;
+        const r = (ramHist || []).slice(-23); r.push(Math.max(0, Math.min(100, Number(ramPct) || 0))); ramHist = r;
+        const g = (gpuHist || []).slice(-23); g.push(Math.max(0, Math.min(100, Number(gpuPct) || 0))); gpuHist = g;
+    }
 
     property int volumePct: 75
     property bool muted: false

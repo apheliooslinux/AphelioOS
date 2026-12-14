@@ -944,6 +944,7 @@ ShellRoot {
                         const p = ln.split(":");
                         Theme.ramUsed = p[1];
                         Theme.ramPct = Number(p[2]);
+                        Theme.pushTelemetrySample();
                     } else if (ln.startsWith("VOL:")) {
                         sawAudio = true;
                         const p = ln.split(":");
