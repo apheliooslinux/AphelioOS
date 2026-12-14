@@ -354,36 +354,28 @@ PanelWindow {
                 width: parent.width
                 height: 38
 
-                // Izquierda: Badge de sesión
-                Rectangle {
+                // Izquierda: Logo + Nombre
+                Row {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 32
-                    width: sessRow.implicitWidth + 20
-                    radius: 16
-                    color: Qt.rgba(1, 1, 1, 0.05)
-                    border.width: 1
-                    border.color: Theme.borderSubtle
-
-                    Row {
-                        id: sessRow
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 7
-                            height: 7
-                            radius: 3.5
-                            color: "#22c55e"
+                    spacing: 8
+                    Rectangle {
+                        width: 30; height: 30; radius: 15
+                        color: Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.14)
+                        border.width: 1; border.color: Theme.accent
+                        IconImage {
+                            anchors.centerIn: parent
+                            source: "file:///usr/share/aphelio/assets/aphelio-icon-256.png"
+                            implicitSize: 18; mipmap: true
                         }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "AphelioOS"
-                            color: Theme.textPrimary
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            font.bold: true
-                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "AphelioOS"
+                        color: Theme.textPrimary
+                        font.family: Theme.fontSans
+                        font.pixelSize: 13
+                        font.bold: true
                     }
                 }
 
@@ -411,7 +403,7 @@ PanelWindow {
                         y: 4
                         height: 28
                         radius: 14
-                        color: Theme.accent
+                        color: "#f7f2e6"
                         x: segBar.targetX
                         width: segBar.targetW
 
@@ -481,15 +473,56 @@ PanelWindow {
                     }
                 }
 
-                // Derecha: Botones rápidos de sistema (Captura, Bloquear, Apagar)
+                // Derecha: Chip de usuario (Ajustes) + Bloquear + Energía
                 Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
+                    Rectangle {
+                        height: 32
+                        width: usrChipRow.implicitWidth + 16
+                        radius: 16
+                        color: usrChipH.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                        border.width: 1
+                        border.color: Theme.borderSubtle
+                        HoverHandler { id: usrChipH }
+                        Row {
+                            id: usrChipRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 20; height: 20; radius: 10
+                                color: Theme.accentSoft
+                                border.width: 1; border.color: Theme.accent
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    source: "file:///usr/share/aphelio/assets/aphelio-icon-256.png"
+                                    implicitSize: 13; mipmap: true
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "aphelio"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontSans
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Theme.closePopovers();
+                                Theme.settingsOpen = true;
+                            }
+                        }
+                    }
+
                     Repeater {
                         model: [
-                            { ico: "󰹑", tip: "Captura", act: "shot", danger: false },
                             { ico: "󰌾", tip: "Bloquear", act: "lock", danger: false },
                             { ico: "󰐥", tip: "Energía", act: "power", danger: true }
                         ]
@@ -514,9 +547,7 @@ PanelWindow {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     Theme.closePopovers();
-                                    if (modelData.act === "shot") {
-                                        Quickshell.execDetached(["bash", "-c", "sleep 0.25 && mkdir -p \"$HOME/Imágenes/Capturas\" && FILE=\"$HOME/Imágenes/Capturas/aphelio-$(date +%Y%m%d-%H%M%S).png\" && grim \"$FILE\" && (wl-copy < \"$FILE\" 2>/dev/null || true) && notify-send -a 'Aphelio Captura' 'Captura guardada' \"$(basename \"$FILE\")\""]);
-                                    } else if (modelData.act === "lock") {
+                                    if (modelData.act === "lock") {
                                         Theme.lockOpen = true;
                                     } else {
                                         Theme.ccOpen = true;
@@ -534,364 +565,258 @@ PanelWindow {
                 color: Theme.borderSubtle
             }
 
-            // TAB 1: DASHBOARD (Bento Pro)
-            Row {
+            // TAB 1: DASHBOARD (Diseño 3 — Hero Panorámico + Tira Bento de 3 Tarjetas)
+            Column {
                 visible: hubWin.currentTab === "dashboard"
                 width: parent.width
-                height: parent.height - 72
+                height: parent.height - 68
                 spacing: 12
 
-                // COLUMNA 1: Usuario + Reloj/Clima Editorial
-                Column {
-                    width: 228
-                    height: parent.height
-                    spacing: 12
+                // 1. TARJETA HERO PANORÁMICA: Reloj & Clima (Izquierda) + 3 Anillos Telemetría (Derecha)
+                Rectangle {
+                    width: parent.width
+                    height: 184
+                    radius: 24
+                    color: Theme.cardBg
+                    border.width: 1
+                    border.color: Theme.borderSubtle
+                    clip: true
 
-                    // Tarjeta Usuario & Sistema
+                    // Aura atmosférica sutil detrás del reloj
                     Rectangle {
-                        width: parent.width
-                        height: 92
-                        radius: 22
-                        color: Theme.cardBg
-                        border.width: 1
-                        border.color: Theme.borderSubtle
+                        width: 320; height: 220; radius: 160
+                        x: 40; y: -20
+                        opacity: 0.16
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.accent }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+                    }
 
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: 20
+                        spacing: 20
+
+                        // Mitad izquierda: Reloj grande + Fecha + Clima
+                        Column {
+                            width: parent.width * 0.44
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Text {
+                                text: hubWin.clockHour + ":" + hubWin.clockMin
+                                color: Theme.textPrimary
+                                font.family: Theme.fontSans
+                                font.pixelSize: 48
+                                font.weight: Font.Medium
+                            }
+
+                            Text {
+                                text: hubWin.monthLabel + " · Día " + hubWin.currentDay
+                                color: Theme.textSecondary
+                                font.family: Theme.fontSans
+                                font.pixelSize: 13
+                            }
+
+                            Rectangle {
+                                height: 26
+                                width: thermRow.implicitWidth + 20
+                                radius: 13
+                                color: Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.10)
+
+                                Row {
+                                    id: thermRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Text { text: "󰔏"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                    Text { text: Theme.tempStr + " · Sistema Térmico"; color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 11 }
+                                }
+                            }
+                        }
+
+                        // Divisor vertical sutil
+                        Rectangle {
+                            width: 1
+                            height: parent.height - 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.borderSubtle
+                        }
+
+                        // Mitad derecha: 3 Anillos Circulares CPU / RAM / GPU + Ver detalle ->
                         Item {
-                            anchors.fill: parent
-                            anchors.margins: 14
+                            width: parent.width * 0.56 - 41
+                            height: parent.height
 
                             Row {
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 10
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: -8
+                                spacing: 20
 
-                                Rectangle {
-                                    width: 44
-                                    height: 44
-                                    radius: 22
-                                    color: Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.16)
-                                    border.width: 1.5
-                                    border.color: Theme.accent
-                                    IconImage {
-                                        anchors.centerIn: parent
-                                        source: "file:///usr/share/aphelio/assets/aphelio-icon-256.png"
-                                        implicitSize: 26
-                                        mipmap: true
-                                    }
-                                }
+                                Repeater {
+                                    model: [
+                                        { label: "CPU", val: Theme.cpuPct, col: "#38bdf8" },
+                                        { label: "RAM", val: Theme.ramPct, col: "#a855f7" },
+                                        { label: "GPU", val: Theme.gpuPct, col: "#34d399" }
+                                    ]
+                                    delegate: Column {
+                                        required property var modelData
+                                        readonly property real pct: Math.max(0, Math.min(100, Number(modelData.val) || 0))
+                                        spacing: 6
 
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Text {
-                                        text: "aphelio"
-                                        color: Theme.textPrimary
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 14
-                                        font.bold: true
-                                    }
-                                    Text {
-                                        text: "Aphelio Wayland"
-                                        color: Theme.textMuted
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 11
+                                        Item {
+                                            width: 82
+                                            height: 82
+
+                                            Canvas {
+                                                id: ringCanvas
+                                                anchors.fill: parent
+                                                property real animPct: pct
+                                                Behavior on animPct { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                                                onAnimPctChanged: requestPaint()
+                                                onVisibleChanged: if (visible) requestPaint()
+                                                Component.onCompleted: requestPaint()
+                                                onPaint: {
+                                                    const ctx = getContext("2d");
+                                                    ctx.clearRect(0, 0, width, height);
+                                                    const cx = width / 2, cy = height / 2, r = 34;
+                                                    ctx.lineWidth = 7;
+                                                    ctx.lineCap = "round";
+                                                    ctx.beginPath();
+                                                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                                                    ctx.strokeStyle = "rgba(255,255,255,0.09)";
+                                                    ctx.stroke();
+
+                                                    const sweep = Math.max(0.08, (animPct / 100.0) * Math.PI * 2);
+                                                    ctx.beginPath();
+                                                    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + sweep);
+                                                    ctx.strokeStyle = modelData.col;
+                                                    ctx.stroke();
+                                                }
+                                            }
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: Math.round(pct) + "%"
+                                                color: Theme.textPrimary
+                                                font.family: Theme.fontSans
+                                                font.pixelSize: 16
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: modelData.label
+                                            color: Theme.textSecondary
+                                            font.family: Theme.fontSans
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
                                     }
                                 }
                             }
 
-                            Rectangle {
+                            Text {
                                 anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 32
-                                height: 32
-                                radius: 16
-                                color: ajHov.hovered ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
-                                border.width: 1
-                                border.color: ajHov.hovered ? "transparent" : Theme.borderSubtle
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰒓"
-                                    color: ajHov.hovered ? "#090d16" : Theme.textPrimary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 15
-                                }
-                                HoverHandler { id: ajHov }
+                                anchors.bottom: parent.bottom
+                                text: "Ver detalle →"
+                                color: Theme.accent
+                                font.family: Theme.fontSans
+                                font.pixelSize: 11
+                                font.bold: true
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Theme.closePopovers();
-                                        Theme.settingsOpen = true;
-                                    }
+                                    onClicked: hubWin.currentTab = "performance"
                                 }
                             }
                         }
                     }
+                }
 
-                    // Tarjeta Reloj + Clima + Audio/Brillo
+                // 2. TIRA INFERIOR DE 3 TARJETAS SIMÉTRICAS
+                Row {
+                    width: parent.width
+                    height: parent.height - 196
+                    spacing: 12
+
+                    // TARJETA 1: Calendario Compacto
                     Rectangle {
-                        width: parent.width
-                        height: parent.height - 104
-                        radius: 24
+                        width: 248
+                        height: parent.height
+                        radius: 22
                         color: Theme.cardBg
                         border.width: 1
                         border.color: Theme.borderSubtle
 
                         Column {
                             anchors.fill: parent
-                            anchors.margins: 18
-                            spacing: 12
+                            anchors.margins: 14
+                            spacing: 8
 
-                            Column {
+                            Item {
                                 width: parent.width
-                                spacing: 0
-                                Row {
-                                    spacing: 4
-                                    Text {
-                                        text: hubWin.clockHour
-                                        color: Theme.textPrimary
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 42
-                                        font.bold: true
-                                    }
-                                    Text {
-                                        text: ":"
-                                        color: Theme.textMuted
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 38
-                                        font.bold: true
-                                    }
-                                    Text {
-                                        text: hubWin.clockMin
-                                        color: Theme.accent
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 42
-                                        font.bold: true
-                                    }
-                                }
-                                Text {
-                                    text: hubWin.monthLabel
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                }
-                            }
-
-                            Rectangle {
-                                width: parent.width
-                                height: 1
-                                color: Theme.borderSubtle
-                            }
-
-                            // Clima / Térmica
-                            Row {
-                                width: parent.width
-                                spacing: 10
-                                Rectangle {
-                                    width: 36
-                                    height: 36
-                                    radius: 12
-                                    color: Qt.rgba(56/255, 189/255, 248/255, 0.14)
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "󰖐"
-                                        color: Theme.accent
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 18
-                                    }
-                                }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    Text {
-                                        text: Theme.tempStr
-                                        color: Theme.textPrimary
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 16
-                                        font.bold: true
-                                    }
-                                    Text {
-                                        text: "Sistema Térmico"
-                                        color: Theme.textMuted
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            // Audio y Brillo en vivo
-                            Row {
-                                width: parent.width
-                                spacing: 8
-
-                                Rectangle {
-                                    width: (parent.width - 8) / 2
-                                    height: 34
-                                    radius: 12
-                                    color: Qt.rgba(1, 1, 1, 0.05)
-                                    border.width: 1
-                                    border.color: Theme.borderSubtle
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 5
-                                        Text { text: "󰕾"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 13 }
-                                        Text { text: Theme.volumePct + "%"; color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 11; font.bold: true }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: { Theme.hubOpen = false; Theme.ccOpen = true; }
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: (parent.width - 8) / 2
-                                    height: 34
-                                    radius: 12
-                                    color: Qt.rgba(1, 1, 1, 0.05)
-                                    border.width: 1
-                                    border.color: Theme.borderSubtle
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 5
-                                        Text { text: "󰃠"; color: "#facc15"; font.family: Theme.fontMono; font.pixelSize: 13 }
-                                        Text { text: Theme.brightnessPct + "%"; color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 11; font.bold: true }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: { Theme.hubOpen = false; Theme.ccOpen = true; }
-                                    }
-                                }
-                            }
-
-                            // Botón Notificaciones / Centro de Control
-                            Rectangle {
-                                width: parent.width
-                                height: 34
-                                radius: 12
-                                color: ccLinkHov.hovered ? Qt.rgba(56/255, 189/255, 248/255, 0.18) : Qt.rgba(1, 1, 1, 0.04)
-                                border.width: 1
-                                border.color: Theme.borderSubtle
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    Text { text: "󰂚"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 12 }
-                                    Text { text: "Centro de Control"; color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true }
-                                }
-                                HoverHandler { id: ccLinkHov }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: { Theme.hubOpen = false; Theme.ccOpen = true; }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // COLUMNA 2: Calendario Mensual Amplio
-                Rectangle {
-                    width: 266
-                    height: parent.height
-                    radius: 24
-                    color: Theme.cardBg
-                    border.width: 1
-                    border.color: Theme.borderSubtle
-
-                    Column {
-                        anchors.fill: parent
-                        anchors.margins: 18
-                        spacing: 14
-
-                        Item {
-                            width: parent.width
-                            height: 26
-                            Text {
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: hubWin.monthLabel
-                                color: Theme.textPrimary
-                                font.family: Theme.fontSans
-                                font.pixelSize: 14
-                                font.bold: true
-                            }
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
                                 height: 22
-                                width: hoyTxt.implicitWidth + 14
-                                radius: 11
-                                color: Qt.rgba(56/255, 189/255, 248/255, 0.16)
                                 Text {
-                                    id: hoyTxt
-                                    anchors.centerIn: parent
-                                    text: "Hoy " + hubWin.currentDay
-                                    color: Theme.accent
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                    anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                                    text: hubWin.monthLabel
+                                    color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 13; font.bold: true
                                 }
-                            }
-                        }
-
-                        Grid {
-                            columns: 7
-                            columnSpacing: 4
-                            rowSpacing: 8
-                            width: parent.width
-
-                            Repeater {
-                                model: ["L", "M", "X", "J", "V", "S", "D"]
-                                delegate: Text {
-                                    required property string modelData
-                                    width: 30
-                                    height: 20
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                    text: modelData
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 11
-                                    font.bold: true
+                                Rectangle {
+                                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                    height: 20; width: hoyTxt.implicitWidth + 14; radius: 10
+                                    color: Qt.rgba(56/255, 189/255, 248/255, 0.14)
+                                    border.width: 1; border.color: Qt.rgba(56/255, 189/255, 248/255, 0.35)
+                                    Text { id: hoyTxt; anchors.centerIn: parent; text: "Hoy " + hubWin.currentDay; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: 9.5; font.bold: true }
                                 }
                             }
 
-                            Repeater {
-                                model: hubWin.calendarCells
-                                delegate: Rectangle {
-                                    required property int modelData
-                                    readonly property bool isToday: modelData === hubWin.currentDay
-                                    width: 30
-                                    height: 30
-                                    radius: 15
-                                    color: isToday ? Theme.accent : (dayHov.hovered && modelData > 0 ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                                    HoverHandler { id: dayHov }
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modelData > 0 ? String(modelData) : ""
-                                        color: isToday ? "#090d16" : Theme.textSecondary
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 12
-                                        font.bold: isToday
+                            Grid {
+                                columns: 7
+                                columnSpacing: 4
+                                rowSpacing: 3
+                                anchors.horizontalCenter: parent.horizontalCenter
+
+                                Repeater {
+                                    model: ["L", "M", "X", "J", "V", "S", "D"]
+                                    delegate: Text {
+                                        required property string modelData
+                                        width: 27; height: 18
+                                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                        text: modelData; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true
+                                    }
+                                }
+
+                                Repeater {
+                                    model: hubWin.calendarCells
+                                    delegate: Rectangle {
+                                        required property int modelData
+                                        readonly property bool isToday: modelData === hubWin.currentDay
+                                        width: 27; height: 24; radius: 12
+                                        color: isToday ? Theme.accentSoft : (dayHov.hovered && modelData > 0 ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                        border.width: isToday ? 1.5 : 0
+                                        border.color: isToday ? Theme.accent : "transparent"
+                                        HoverHandler { id: dayHov }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData > 0 ? String(modelData) : ""
+                                            color: isToday ? Theme.textPrimary : Theme.textSecondary
+                                            font.family: Theme.fontMono; font.pixelSize: 11; font.bold: isToday
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                // COLUMNA 3: Telemetría Horizontal + Reproductor Media
-                Column {
-                    width: parent.width - 518
-                    height: parent.height
-                    spacing: 12
-
-                    // Tarjeta Telemetría en vivo
+                    // TARJETA 2: Reproductor Media + Sliders Volumen & Brillo
                     Rectangle {
-                        width: parent.width
-                        height: 190
-                        radius: 24
+                        width: parent.width - 520
+                        height: parent.height
+                        radius: 22
                         color: Theme.cardBg
                         border.width: 1
                         border.color: Theme.borderSubtle
@@ -901,203 +826,188 @@ PanelWindow {
                             anchors.margins: 16
                             spacing: 12
 
-                            Item {
+                            Row {
                                 width: parent.width
-                                height: 18
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "RENDIMIENTO"
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                }
-                                Text {
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "Ver detalle →"
-                                    color: Theme.accent
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: hubWin.currentTab = "performance"
-                                    }
-                                }
-                            }
+                                spacing: 12
 
-                            Repeater {
-                                model: [
-                                    { key: "cpu", label: "CPU", val: Theme.cpuPct, col: "#fb7185" },
-                                    { key: "ram", label: "RAM", val: Theme.memPct, col: "#38bdf8" },
-                                    { key: "gpu", label: "GPU", val: Theme.gpuPct, col: "#34d399" }
-                                ]
-                                delegate: Column {
-                                    required property var modelData
-                                    width: parent.width
-                                    spacing: 5
-                                    readonly property real barPct: Math.max(0, Math.min(100, Number(modelData.val) || 0))
+                                Rectangle {
+                                    width: 56; height: 56; radius: 14
+                                    color: Qt.rgba(1, 1, 1, 0.06)
+                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                                    Text { anchors.centerIn: parent; text: "󰎈"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 24 }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hubWin.currentTab = "media" }
+                                }
 
-                                    Item {
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 68
+                                    spacing: 6
+
+                                    Text {
                                         width: parent.width
-                                        height: 14
-                                        Text {
-                                            anchors.left: parent.left
-                                            text: modelData.label
-                                            color: Theme.textSecondary
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-                                        Text {
-                                            anchors.right: parent.right
-                                            text: Math.round(barPct) + "%"
-                                            color: Theme.textPrimary
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
+                                        text: hubWin.trackTitle
+                                        color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight
                                     }
 
-                                    Rectangle {
-                                        width: parent.width
-                                        height: 8
-                                        radius: 4
-                                        color: Qt.rgba(1, 1, 1, 0.08)
-                                        Rectangle {
-                                            width: Math.max(10, parent.width * (barPct / 100.0))
-                                            height: parent.height
-                                            radius: 4
-                                            color: modelData.col
-                                            Behavior on width {
-                                                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                                    Row {
+                                        spacing: 16
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "󰒮"; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 16
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (hubWin.player && hubWin.player.canGoPrevious) hubWin.player.previous(); else Quickshell.execDetached(["playerctl", "previous"]); }
+                                            }
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: hubWin.isPlaying ? "󰏤" : "󰐊"; color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 20
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (hubWin.player && hubWin.player.canTogglePlaying) hubWin.player.togglePlaying(); else Quickshell.execDetached(["playerctl", "play-pause"]); }
+                                            }
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "󰒭"; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 16
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: { if (hubWin.player && hubWin.player.canGoNext) hubWin.player.next(); else Quickshell.execDetached(["playerctl", "next"]); }
                                             }
                                         }
                                     }
                                 }
                             }
+
+                            // Slider rápido de Volumen
+                            PillSlider {
+                                width: parent.width
+                                height: 34
+                                iconGlyph: Theme.muted ? "󰖁" : "󰕾"
+                                minValue: 0
+                                maxValue: 100
+                                value: Theme.volumePct
+                                onMoved: function(nv) {
+                                    Theme.volumePct = nv;
+                                    if (nv > 0 && Theme.muted) Theme.muted = false;
+                                    Quickshell.execDetached(["bash", "-c", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null; wpctl set-volume @DEFAULT_AUDIO_SINK@ " + nv + "% 2>/dev/null || true"]);
+                                }
+                            }
+
+                            // Slider rápido de Brillo
+                            PillSlider {
+                                width: parent.width
+                                height: 34
+                                iconGlyph: "󰃠"
+                                minValue: 15
+                                maxValue: 100
+                                value: Theme.brightnessPct
+                                onMoved: function(nv) {
+                                    Theme.brightnessPct = nv;
+                                    if (Theme.hasBacklight) Quickshell.execDetached(["brightnessctl", "-c", "backlight", "set", nv + "%"]);
+                                }
+                            }
                         }
                     }
 
-                    // Tarjeta Mini Media Player
+                    // TARJETA 3: Accesos Rápidos 2x2 + Estado de Sistema
                     Rectangle {
-                        width: parent.width
-                        height: parent.height - 202
-                        radius: 24
+                        width: 248
+                        height: parent.height
+                        radius: 22
                         color: Theme.cardBg
                         border.width: 1
                         border.color: Theme.borderSubtle
 
                         Column {
-                            anchors.centerIn: parent
-                            width: parent.width - 28
-                            spacing: 12
+                            anchors.fill: parent
+                            anchors.margins: 14
+                            spacing: 10
 
-                            Row {
+                            Grid {
                                 width: parent.width
-                                spacing: 10
-                                Rectangle {
-                                    width: 42
-                                    height: 42
-                                    radius: 21
-                                    color: Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.14)
-                                    border.width: 1
-                                    border.color: Theme.accent
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "󰎈"
-                                        color: Theme.accent
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 18
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: hubWin.currentTab = "media"
-                                    }
-                                }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 52
-                                    spacing: 2
-                                    Text {
-                                        width: parent.width
-                                        text: hubWin.trackTitle
-                                        color: Theme.textPrimary
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: hubWin.trackArtist
-                                        color: Theme.textMuted
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
+                                columns: 2
+                                columnSpacing: 8
+                                rowSpacing: 8
+
+                                Repeater {
+                                    model: [
+                                        { id: "cc",     ico: "󰒓", label: "Centro Control", danger: false },
+                                        { id: "shot",   ico: "󰹑", label: "Captura",        danger: false },
+                                        { id: "lock",   ico: "󰌾", label: "Bloquear",       danger: false },
+                                        { id: "power",  ico: "󰐥", label: "Apagar",         danger: true  }
+                                    ]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: (parent.width - 8) / 2
+                                        height: 54
+                                        radius: 13
+                                        color: modelData.danger
+                                            ? (qTileH.hovered ? Qt.rgba(244/255, 63/255, 94/255, 0.24) : Qt.rgba(244/255, 63/255, 94/255, 0.11))
+                                            : (qTileH.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.05))
+                                        border.width: 1
+                                        border.color: modelData.danger ? Qt.rgba(244/255, 63/255, 94/255, 0.30) : Qt.rgba(1, 1, 1, 0.08)
+                                        HoverHandler { id: qTileH }
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 4
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: modelData.ico
+                                                color: modelData.danger ? "#fb7185" : Theme.textPrimary
+                                                font.family: Theme.fontMono; font.pixelSize: 16
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: modelData.label
+                                                color: modelData.danger ? "#fda4af" : Theme.textSecondary
+                                                font.family: Theme.fontSans; font.pixelSize: 10; font.bold: true
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                Theme.closePopovers();
+                                                if (modelData.id === "cc") {
+                                                    Theme.ccOpen = true;
+                                                } else if (modelData.id === "shot") {
+                                                    Quickshell.execDetached(["bash", "-c", "sleep 0.25 && mkdir -p \"$HOME/Imágenes/Capturas\" && FILE=\"$HOME/Imágenes/Capturas/aphelio-$(date +%Y%m%d-%H%M%S).png\" && grim \"$FILE\" && (wl-copy < \"$FILE\" 2>/dev/null || true) && notify-send -a 'Aphelio Captura' 'Captura guardada' \"$(basename \"$FILE\")\""]);
+                                                } else if (modelData.id === "lock") {
+                                                    Theme.lockOpen = true;
+                                                } else {
+                                                    Quickshell.execDetached(["systemctl", "poweroff"]);
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
 
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 16
+                            // Pill inferior de estado del sistema
+                            Rectangle {
+                                width: parent.width
+                                height: 30
+                                radius: 15
+                                color: Qt.rgba(1, 1, 1, 0.04)
+                                border.width: 1
+                                border.color: Qt.rgba(1, 1, 1, 0.07)
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "󰒮"
-                                    color: Theme.textSecondary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 18
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (hubWin.player && hubWin.player.canGoPrevious) hubWin.player.previous();
-                                            else Quickshell.execDetached(["playerctl", "previous"]);
-                                        }
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 7; height: 7; radius: 3.5
+                                        color: Theme.pendingUpdates > 0 ? "#fbbf24" : "#34d399"
                                     }
-                                }
-
-                                Rectangle {
-                                    width: 36
-                                    height: 36
-                                    radius: 18
-                                    color: Theme.accent
                                     Text {
-                                        anchors.centerIn: parent
-                                        text: hubWin.isPlaying ? "󰏤" : "󰐊"
-                                        color: "#090d16"
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 17
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (hubWin.player && hubWin.player.canTogglePlaying) hubWin.player.togglePlaying();
-                                            else Quickshell.execDetached(["playerctl", "play-pause"]);
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "󰒭"
-                                    color: Theme.textSecondary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 18
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (hubWin.player && hubWin.player.canGoNext) hubWin.player.next();
-                                            else Quickshell.execDetached(["playerctl", "next"]);
-                                        }
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Wayland · " + (Theme.pendingUpdates > 0 ? Theme.pendingUpdates + " act." : "Al día")
+                                        color: Theme.textSecondary
+                                        font.family: Theme.fontSans; font.pixelSize: 10.5; font.bold: true
                                     }
                                 }
                             }
