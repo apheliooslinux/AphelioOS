@@ -141,7 +141,13 @@ PanelWindow {
             else Theme.carouselOpen = false;
         }
 
-        // Fondo transparente (sin difuminar ni oscurecer todo el escritorio)
+        // Fondo sutil en modos 3D/Hex para resaltar las tarjetas; transparente en Pequeño
+        Rectangle {
+            anchors.fill: parent
+            color: carouselWin.isCompactMode ? "transparent" : Qt.rgba(5 / 255, 8 / 255, 16 / 255, 0.52)
+            Behavior on color { ColorAnimation { duration: 220 } }
+        }
+
         // Clic fuera cierra el carrusel
         MouseArea {
             anchors.fill: parent
@@ -441,44 +447,11 @@ PanelWindow {
             Item {
                 visible: Theme.wallpaperViewerStyle === "carousel"
                 width: parent.width
-                height: 310
-
-                Rectangle {
-                    id: leftArrowBtn
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    z: 30
-                    width: 42
-                    height: 42
-                    radius: 21
-                    color: lArrHov.hovered ? Theme.accentSoft : Theme.panelBottom
-                    border.width: 1
-                    border.color: lArrHov.hovered ? Theme.accent : Theme.borderSubtle
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "‹"
-                        color: lArrHov.hovered ? Theme.accentLight : Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 22
-                        font.bold: true
-                    }
-                    HoverHandler { id: lArrHov }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: carouselWin.stepLeft()
-                    }
-                }
+                height: 326
 
                 Item {
                     id: coverflowStage
-                    anchors.left: leftArrowBtn.right
-                    anchors.right: rightArrowBtn.left
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
+                    anchors.fill: parent
                     clip: true
 
                     Repeater {
@@ -495,13 +468,13 @@ PanelWindow {
                             readonly property bool isVis: absRel <= 2
 
                             visible: isVis
-                            width: 420
-                            height: 264
+                            width: 440
+                            height: 276
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: -14
                             x: (coverflowStage.width - width) / 2 + rel * 238
                             scale: isCur ? 1.0 : (absRel === 1 ? 0.86 : 0.72)
-                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.88 : 0.58)
+                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.92 : 0.70)
                             z: 20 - absRel * 5
 
                             Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
@@ -514,7 +487,7 @@ PanelWindow {
                                 anchors.topMargin: 6
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: cardFrame.width * 0.96
-                                height: 38
+                                height: 40
                                 radius: 14
                                 opacity: isCur ? 0.24 : 0.12
                                 gradient: Gradient {
@@ -529,7 +502,7 @@ PanelWindow {
                                 radius: 20
                                 color: "#0b1220"
                                 border.width: isCur ? 2.5 : 1
-                                border.color: isCur ? Theme.accent : (cardMouseHov.hovered ? Theme.accentLight : Qt.rgba(1, 1, 1, 0.16))
+                                border.color: isCur ? Theme.accent : (cardMouseHov.hovered ? Theme.accentLight : Qt.rgba(1, 1, 1, 0.18))
 
                                 Rectangle {
                                     visible: modelData.isVideo
@@ -550,32 +523,28 @@ PanelWindow {
                                 Image {
                                     visible: !modelData.isVideo
                                     anchors.fill: parent
-                                    sourceSize: Qt.size(560, 380)
+                                    sourceSize: Qt.size(640, 420)
                                     source: modelData.isVideo ? "" : ("file://" + modelData.path)
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                 }
 
+                                // Velo de profundidad sutil en tarjetas laterales
                                 Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    height: 54
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "transparent" }
-                                        GradientStop { position: 1.0; color: Qt.rgba(5 / 255, 8 / 255, 16 / 255, 0.90) }
-                                    }
+                                    anchors.fill: parent
+                                    color: "#040710"
+                                    opacity: isCur ? 0.0 : (absRel === 1 ? 0.24 : 0.44)
                                 }
 
                                 Rectangle {
                                     visible: modelData.isVideo || isActiveWp
                                     anchors.bottom: parent.bottom
                                     anchors.left: parent.left
-                                    anchors.margins: 12
-                                    width: cBadgeTxt.implicitWidth + 16
-                                    height: 24
-                                    radius: 12
-                                    color: Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.86)
+                                    anchors.margins: 14
+                                    width: cBadgeTxt.implicitWidth + 18
+                                    height: 26
+                                    radius: 13
+                                    color: Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.82)
                                     border.width: 1
                                     border.color: isActiveWp ? Theme.accent : Theme.borderSubtle
 
@@ -588,19 +557,6 @@ PanelWindow {
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
-                                }
-
-                                Text {
-                                    visible: isCur
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    anchors.margins: 14
-                                    text: modelData.name
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    elide: Text.ElideRight
                                 }
                             }
 
@@ -617,34 +573,6 @@ PanelWindow {
                                 }
                             }
                         }
-                    }
-                }
-
-                Rectangle {
-                    id: rightArrowBtn
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    z: 30
-                    width: 42
-                    height: 42
-                    radius: 21
-                    color: rArrHov.hovered ? Theme.accentSoft : Theme.panelBottom
-                    border.width: 1
-                    border.color: rArrHov.hovered ? Theme.accent : Theme.borderSubtle
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "›"
-                        color: rArrHov.hovered ? Theme.accentLight : Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 22
-                        font.bold: true
-                    }
-                    HoverHandler { id: rArrHov }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: carouselWin.stepRight()
                     }
                 }
             }
