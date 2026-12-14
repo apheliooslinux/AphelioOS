@@ -1159,91 +1159,54 @@ Scope {
                             }
                         }
 
-                        Text {
-                            text: "Arrastra cualquier chip al escritorio (o toca \"Sacar\"):"
-                            color: Theme.textMuted
-                            font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            wrapMode: Text.Wrap
-                            width: parent.width
-                        }
-
-                        Flow {
+                        // Barra de filtro limpia en lugar del muro de chips
+                        Row {
+                            id: widFilterRow
                             width: parent.width
                             spacing: 6
+                            property string activeCat: "all"
+
                             Repeater {
                                 model: [
-                                    { id: "clock",     label: "󰥔 Reloj" },
-                                    { id: "weather",   label: "󰖐 Clima" },
-                                    { id: "media",     label: "󰎈 Música" },
-                                    { id: "notes",     label: "󰎞 Post-It" },
-                                    { id: "gallery",    label: "󰋩 Galería" },
-                                    { id: "visualizer", label: "󰝚 Ondas Audio" },
-                                    { id: "circlevis",  label: "󰎈 Ondas Circulares" },
-                                    { id: "apheliodisc",label: "󰀻 Órbita Aphelio" },
-                                    { id: "todo",       label: "󰄲 To-Do" },
-                                    { id: "timeprog",   label: "󰥔 Progreso" },
-                                    { id: "gauge",      label: "󰓅 Medidor CPU" },
-                                    { id: "weatherpill",label: "󰖔 Clima M3" },
-                                    { id: "orb",        label: "󰓅 Orbe CPU" },
-                                    { id: "compass",    label: "󰆋 Radar" },
-                                    { id: "quote",      label: "󰗈 Frase Zen" },
-                                    { id: "telemetry",  label: "󰍛 CPU/RAM" },
-                                    { id: "date",      label: "󰃭 Fecha" },
-                                    { id: "calendar",  label: "󰃮 Calendario" },
-                                    { id: "network",   label: "󰤨 Red" },
-                                    { id: "audio",     label: "󰕾 Audio" },
-                                    { id: "gpu",       label: "󰢮 GPU" },
-                                    { id: "shortcuts", label: "󰀻 Accesos" },
-                                    { id: "game",      label: "󰊗 Juego" },
-                                    { id: "pomodoro",  label: "󱎫 Pomodoro" }
+                                    { id: "all",    label: "Todos" },
+                                    { id: "time",   label: "Tiempo" },
+                                    { id: "sys",    label: "Sistema" },
+                                    { id: "media",  label: "Media" }
                                 ]
                                 delegate: Rectangle {
-                                    id: dragChip
                                     required property var modelData
-                                    height: 26
-                                    width: dChipLbl.implicitWidth + 16
-                                    radius: 13
-                                    color: dChipHov.hovered ? Theme.accentSoft : Qt.rgba(1, 1, 1, 0.07)
+                                    readonly property bool isAct: widFilterRow.activeCat === modelData.id
+                                    height: 28
+                                    width: wfTxt.implicitWidth + 18
+                                    radius: 14
+                                    color: isAct ? "#f7f2e6" : (wfHov.hovered ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.05))
                                     border.width: 1
-                                    border.color: dChipHov.hovered ? Theme.accent : Theme.borderSubtle
+                                    border.color: isAct ? "#f7f2e6" : Theme.borderSubtle
                                     Text {
-                                        id: dChipLbl
+                                        id: wfTxt
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: Theme.textPrimary
+                                        color: isAct ? "#090d16" : Theme.textSecondary
                                         font.family: Theme.fontSans
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
-                                    HoverHandler { id: dChipHov }
+                                    HoverHandler { id: wfHov }
                                     MouseArea {
                                         anchors.fill: parent
-                                        cursorShape: Qt.OpenHandCursor
-                                        onPressed: function(mouse) {
-                                            if (!Theme.widgetEditMode) Theme.widgetEditMode = true;
-                                            const gp = dragChip.mapToItem(null, mouse.x, mouse.y);
-                                            Theme.draggingWidgetId = dragChip.modelData.id;
-                                            Theme.draggingWidgetX = gp.x + 14;
-                                            Theme.draggingWidgetY = gp.y + 60;
-                                        }
-                                        onPositionChanged: function(mouse) {
-                                            if (Theme.draggingWidgetId === dragChip.modelData.id) {
-                                                const gp = dragChip.mapToItem(null, mouse.x, mouse.y);
-                                                Theme.draggingWidgetX = gp.x + 14;
-                                                Theme.draggingWidgetY = gp.y + 60;
-                                            }
-                                        }
-                                        onReleased: function(mouse) {
-                                            if (Theme.draggingWidgetId === dragChip.modelData.id) {
-                                                const gp = dragChip.mapToItem(null, mouse.x, mouse.y);
-                                                Theme.widgetDroppedFromDock(dragChip.modelData.id, gp.x + 14, gp.y + 60);
-                                                Theme.draggingWidgetId = "";
-                                            }
-                                        }
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: widFilterRow.activeCat = modelData.id
                                     }
                                 }
                             }
+                        }
+
+                        Text {
+                            text: "Toca \"Sacar\" para fijar cualquier widget en el escritorio:"
+                            color: Theme.textMuted
+                            font.family: Theme.fontSans
+                            font.pixelSize: 11
+                            width: parent.width
                         }
 
                         // Grid Bento 2x2 de Widgets en vivo
@@ -1255,6 +1218,7 @@ Scope {
 
                             // Widget 1: Reloj & Fecha
                             Rectangle {
+                                visible: widFilterRow.activeCat === "all" || widFilterRow.activeCat === "time"
                                 width: (widCol.width - 10) / 2
                                 height: 144
                                 radius: 18
@@ -1318,6 +1282,7 @@ Scope {
 
                             // Widget 2: CPU / RAM / Energía
                             Rectangle {
+                                visible: widFilterRow.activeCat === "all" || widFilterRow.activeCat === "sys"
                                 width: (widCol.width - 10) / 2
                                 height: 144
                                 radius: 18
@@ -1385,6 +1350,7 @@ Scope {
 
                             // Widget 3: Clima & Térmica
                             Rectangle {
+                                visible: widFilterRow.activeCat === "all" || widFilterRow.activeCat === "time"
                                 width: (widCol.width - 10) / 2
                                 height: 144
                                 radius: 18
@@ -1448,6 +1414,7 @@ Scope {
 
                             // Widget 4: Música MPRIS
                             Rectangle {
+                                visible: widFilterRow.activeCat === "all" || widFilterRow.activeCat === "media"
                                 width: (widCol.width - 10) / 2
                                 height: 144
                                 radius: 18
@@ -1467,21 +1434,39 @@ Scope {
                                         Text { text: "Música"; color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 12; font.bold: true }
                                     }
 
-                                    Text {
-                                        text: "MPRIS Live"
-                                        color: Theme.accentLight
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 14
-                                        font.bold: true
-                                    }
-                                    Text {
-                                        text: "Controles flotantes"
-                                        color: Theme.textSecondary
-                                        font.family: Theme.fontSans
-                                        font.pixelSize: 10
-                                    }
+                                    // Mini vista previa visual del reproductor + espectro
+                                    Rectangle {
+                                        width: parent.width
+                                        height: 60
+                                        radius: 12
+                                        color: Qt.rgba(1, 1, 1, 0.04)
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.07)
 
-                                    Item { width: 1; height: 18 }
+                                        Row {
+                                            anchors.centerIn: parent
+                                            spacing: 10
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 34; height: 34; radius: 17
+                                                color: Theme.accentSoft; border.width: 1.5; border.color: Theme.accent
+                                                Text { anchors.centerIn: parent; text: "󰐊"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 16 }
+                                            }
+                                            Row {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 3
+                                                Repeater {
+                                                    model: [14, 24, 18, 28, 12, 22, 16]
+                                                    delegate: Rectangle {
+                                                        required property int modelData
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 4; height: modelData; radius: 2
+                                                        color: Theme.accent
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
 
                                     Rectangle {
                                         width: parent.width

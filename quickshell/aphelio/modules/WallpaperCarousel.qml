@@ -19,7 +19,7 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: isCompactMode ? 290 : 0
+    implicitHeight: isCompactMode ? 316 : 0
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -483,14 +483,21 @@ PanelWindow {
                             readonly property bool isVis: absRel <= 3
 
                             visible: isVis
-                            width: 344
-                            height: 228
+                            width: 380
+                            height: 242
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: -12
-                            x: (coverflowStage.width - width) / 2 + rel * 188
+                            x: (coverflowStage.width - width) / 2 + rel * 204
                             scale: isCur ? 1.0 : (absRel === 1 ? 0.84 : (absRel === 2 ? 0.70 : 0.58))
-                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.86 : (absRel === 2 ? 0.62 : 0.35))
+                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.88 : (absRel === 2 ? 0.62 : 0.35))
                             z: 20 - absRel * 4
+
+                            transform: Rotation {
+                                origin.x: 190
+                                origin.y: 121
+                                axis { x: 0; y: 1; z: 0 }
+                                angle: Math.max(-18, Math.min(18, rel * -7))
+                            }
 
                             Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                             Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
@@ -947,8 +954,9 @@ PanelWindow {
                 }
             }
 
-            // 4. Píldora unificada de ayuda y contador
+            // 4. Píldora unificada de ayuda y contador (oculta en modo Pequeño para mantenerlo compacto)
             Rectangle {
+                visible: !carouselWin.isCompactMode
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: hintTxt.implicitWidth + 28
                 height: 28
