@@ -3,6 +3,7 @@ base
 base-devel
 linux-aphelio-pro
 linux-aphelio-pro-headers
+aphelio-core
 linux-firmware
 amd-ucode
 intel-ucode

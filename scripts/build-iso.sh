@@ -325,7 +325,15 @@ EOF
     rm -f "$OUT_DIR"/aphelioos-lite-*.iso
 fi
 
-# 8. Compilar ISO con mkarchiso
+# 8. Evitar conflictos de archivos entre airootfs pre-copiado y aphelio-core (instalado vía pacman)
+APHELIO_PKG="$(ls -t "$ROOT_DIR/docs/repo/aphelio-core-"*.pkg.tar.zst 2>/dev/null | head -n1 || true)"
+if [[ -n "$APHELIO_PKG" ]] && grep -qx "aphelio-core" "$PROFILE_DIR/packages.x86_64"; then
+    while IFS= read -r entry; do
+        [[ "$entry" == */ || "$entry" == .* ]] && continue
+        rm -f "$AIROOT/$entry"
+    done < <(tar --zstd -tf "$APHELIO_PKG")
+fi
+
 echo "[Aphelio OS ${EDITION^^}] Construyendo ISO en $OUT_DIR..."
 mkarchiso -v -w "$WORK_DIR/iso-work" -o "$OUT_DIR" "$PROFILE_DIR"
 
