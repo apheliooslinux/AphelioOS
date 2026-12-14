@@ -1772,471 +1772,397 @@ PanelWindow {
                 }
             }
 
-            // TAB 3: PERFORMANCE (Gráfico Radar 5 Ejes + Hardware Real + Perfiles)
-            Row {
+            // TAB 3: PERFORMANCE (Cockpit Bento: Hero Térmico + Gráfica Multi-trazo + 3 Anillos + Controles)
+            Column {
+                id: perfTab
                 visible: hubWin.currentTab === "performance"
                 width: parent.width
                 height: parent.height - 68
-                spacing: 14
+                spacing: 12
 
-                // Izquierda: Radar pentagonal interactivo de 5 ejes
+                property var cpuHist: [12, 14, 11, 16, 18, 15, 13, 19, 17, 14, 15, 12, 16, 20, 18, 14, 12, 10, 13, 15]
+                property var ramHist: [28, 28, 29, 29, 30, 29, 30, 31, 31, 30, 30, 31, 31, 32, 31, 30, 30, 31, 30, 30]
+                property var gpuHist: [8, 10, 9, 14, 22, 18, 12, 10, 15, 13, 11, 10, 12, 16, 14, 11, 10, 9, 11, 10]
+
+                Timer {
+                    interval: 1200
+                    running: Theme.hubOpen && hubWin.currentTab === "performance"
+                    repeat: true
+                    triggeredOnStart: true
+                    onTriggered: {
+                        const c = perfTab.cpuHist.slice(1); c.push(Math.max(2, Math.min(100, Number(Theme.cpuPct) || 0))); perfTab.cpuHist = c;
+                        const r = perfTab.ramHist.slice(1); r.push(Math.max(2, Math.min(100, Number(Theme.ramPct) || 0))); perfTab.ramHist = r;
+                        const g = perfTab.gpuHist.slice(1); g.push(Math.max(2, Math.min(100, Number(Theme.gpuPct) || 0))); perfTab.gpuHist = g;
+                        perfChart.requestPaint();
+                    }
+                }
+
+                // 1. HERO SUPERIOR: Perfil Térmico + Gráfica Multi-trazo en vivo
                 Rectangle {
-                    id: radarCard
-                    width: 266
-                    height: parent.height
+                    width: parent.width
+                    height: 152
                     radius: 22
                     color: Theme.cardBg
                     border.width: 1
                     border.color: Theme.borderSubtle
+                    clip: true
 
-                    property real rCool: Theme.powerProfile === "performance" ? 0.90 : (Theme.powerProfile === "power-saver" ? 0.48 : 0.74)
-                    property real rQuiet: Theme.powerProfile === "power-saver" ? 0.92 : (Theme.powerProfile === "performance" ? 0.36 : 0.74)
-                    property real rSave: Theme.powerProfile === "power-saver" ? 0.94 : (Theme.powerProfile === "performance" ? 0.28 : 0.68)
-                    property real rGpu: Theme.powerProfile === "performance" ? 0.92 : (Theme.powerProfile === "power-saver" ? 0.42 : 0.70)
-                    property real rCpu: Math.max(0.32, Math.min(0.95, (Theme.powerProfile === "performance" ? 0.78 : (Theme.powerProfile === "power-saver" ? 0.42 : 0.64)) + Theme.cpuPct / 380.0))
-
-                    Behavior on rCool { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-                    Behavior on rQuiet { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-                    Behavior on rSave { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-                    Behavior on rGpu { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-                    Behavior on rCpu { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-
-                    onRCoolChanged: radarCanvas.requestPaint()
-                    onRQuietChanged: radarCanvas.requestPaint()
-                    onRSaveChanged: radarCanvas.requestPaint()
-                    onRGpuChanged: radarCanvas.requestPaint()
-                    onRCpuChanged: radarCanvas.requestPaint()
-
-                    Connections {
-                        target: Theme
-                        function onAccentChanged() { radarCanvas.requestPaint(); }
-                    }
-
-                    onVisibleChanged: {
-                        if (visible) radarCanvas.requestPaint();
-                    }
-
-                    Canvas {
-                        id: radarCanvas
-                        anchors.fill: parent
-                        onPaint: {
-                            const ctx = getContext("2d");
-                            ctx.clearRect(0, 0, width, height);
-                            const cx = width / 2;
-                            const cy = height / 2 + 6;
-                            const R = 74;
-                            const startAng = -Math.PI / 2;
-                            const step = (2 * Math.PI) / 5;
-
-                            // Anillos pentagonales
-                            const rings = [0.35, 0.68, 1.0];
-                            ctx.lineWidth = 1;
-                            for (let r = 0; r < rings.length; r++) {
-                                const rad = R * rings[r];
-                                ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
-                                ctx.beginPath();
-                                for (let i = 0; i < 5; i++) {
-                                    const ang = startAng + i * step;
-                                    const px = cx + Math.cos(ang) * rad;
-                                    const py = cy + Math.sin(ang) * rad;
-                                    if (i === 0) ctx.moveTo(px, py);
-                                    else ctx.lineTo(px, py);
-                                }
-                                ctx.closePath();
-                                ctx.stroke();
-                            }
-
-                            // Ejes radiales
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-                            for (let i = 0; i < 5; i++) {
-                                const ang = startAng + i * step;
-                                ctx.beginPath();
-                                ctx.moveTo(cx, cy);
-                                ctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
-                                ctx.stroke();
-                            }
-
-                            // Polígono activo según perfil
-                            const vals = [radarCard.rCool, radarCard.rQuiet, radarCard.rSave, radarCard.rGpu, radarCard.rCpu];
-                            const ac = Theme.accent;
-                            ctx.fillStyle = Qt.rgba(ac.r, ac.g, ac.b, 0.24);
-                            ctx.strokeStyle = Theme.accent;
-                            ctx.lineWidth = 2;
-                            ctx.beginPath();
-                            for (let i = 0; i < 5; i++) {
-                                const ang = startAng + i * step;
-                                const rad = R * vals[i];
-                                const px = cx + Math.cos(ang) * rad;
-                                const py = cy + Math.sin(ang) * rad;
-                                if (i === 0) ctx.moveTo(px, py);
-                                else ctx.lineTo(px, py);
-                            }
-                            ctx.closePath();
-                            ctx.fill();
-                            ctx.stroke();
-
-                            // Vértices iluminados
-                            ctx.fillStyle = Theme.accentLight;
-                            for (let i = 0; i < 5; i++) {
-                                const ang = startAng + i * step;
-                                const rad = R * vals[i];
-                                ctx.beginPath();
-                                ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 3.2, 0, Math.PI * 2);
-                                ctx.fill();
-                            }
+                    Rectangle {
+                        width: 260; height: 180; radius: 130
+                        x: -20; y: -20
+                        opacity: 0.14
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.accent }
+                            GradientStop { position: 1.0; color: "transparent" }
                         }
                     }
 
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: (parent.height / 2 + 6) - 96
-                        text: "Enfriamiento"
-                        color: Theme.textSecondary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                    }
-                    Text {
-                        x: (parent.width / 2) + 74
-                        y: (parent.height / 2 + 6) - 28
-                        text: "Silencio"
-                        color: Theme.textSecondary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                    }
-                    Text {
-                        x: (parent.width / 2) + 42
-                        y: (parent.height / 2 + 6) + 66
-                        text: "Ahorro"
-                        color: Theme.textSecondary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                    }
-                    Text {
-                        x: (parent.width / 2) - 74
-                        y: (parent.height / 2 + 6) + 66
-                        text: "GPU"
-                        color: Theme.textSecondary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                    }
-                    Text {
-                        x: (parent.width / 2) - 102
-                        y: (parent.height / 2 + 6) - 28
-                        text: "CPU"
-                        color: Theme.textSecondary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        spacing: 16
+
+                        // Izquierda: Lectura térmica + frecuencia + estado
+                        Column {
+                            width: 210
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Text {
+                                text: "PERFIL TÉRMICO"
+                                color: Theme.textMuted
+                                font.family: Theme.fontMono
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+
+                            Row {
+                                spacing: 10
+                                Text {
+                                    anchors.baseline: freqTxt.baseline
+                                    text: Theme.tempStr
+                                    color: Theme.textPrimary
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 32
+                                    font.bold: true
+                                }
+                                Text {
+                                    id: freqTxt
+                                    text: Theme.cpuFreqMhz ? String(Theme.cpuFreqMhz) : ""
+                                    color: Theme.textSecondary
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 13
+                                }
+                            }
+
+                            Rectangle {
+                                height: 24
+                                width: thermPillRow.implicitWidth + 18
+                                radius: 12
+                                color: Qt.rgba(52 / 255, 211 / 255, 153 / 255, 0.14)
+                                border.width: 1
+                                border.color: Qt.rgba(52 / 255, 211 / 255, 153 / 255, 0.35)
+
+                                Row {
+                                    id: thermPillRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: "#34d399" }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Óptimo · " + (Theme.powerProfile === "performance" ? "Turbo" : (Theme.powerProfile === "power-saver" ? "Silencio" : "Equilibrado"))
+                                        color: "#6ee7b7"
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                    }
+                                }
+                            }
+                        }
+
+                        // Derecha: Gráfica multi-trazo en vivo (CPU / RAM / GPU)
+                        Item {
+                            width: parent.width - 226
+                            height: parent.height
+
+                            Canvas {
+                                id: perfChart
+                                anchors.fill: parent
+                                anchors.rightMargin: 38
+                                onVisibleChanged: if (visible) requestPaint()
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+
+                                    // Rejilla sutil
+                                    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+                                    ctx.lineWidth = 1;
+                                    for (let r = 1; r <= 3; r++) {
+                                        const gy = (height / 4) * r;
+                                        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke();
+                                    }
+                                    for (let c = 1; c <= 6; c++) {
+                                        const gx = (width / 7) * c;
+                                        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke();
+                                    }
+
+                                    function drawSeries(arr, colHex, fillRgba) {
+                                        if (!arr || arr.length < 2) return;
+                                        const n = arr.length;
+                                        const stepX = width / (n - 1);
+                                        ctx.beginPath();
+                                        for (let i = 0; i < n; i++) {
+                                            const px = i * stepX;
+                                            const py = height - 6 - ((Math.max(0, Math.min(100, arr[i])) / 100.0) * (height - 14));
+                                            if (i === 0) ctx.moveTo(px, py);
+                                            else {
+                                                const prevX = (i - 1) * stepX;
+                                                const prevY = height - 6 - ((Math.max(0, Math.min(100, arr[i - 1])) / 100.0) * (height - 14));
+                                                const cx = (prevX + px) / 2;
+                                                ctx.bezierCurveTo(cx, prevY, cx, py, px, py);
+                                            }
+                                        }
+                                        ctx.lineWidth = 2.2;
+                                        ctx.strokeStyle = colHex;
+                                        ctx.stroke();
+
+                                        ctx.lineTo(width, height);
+                                        ctx.lineTo(0, height);
+                                        ctx.closePath();
+                                        ctx.fillStyle = fillRgba;
+                                        ctx.fill();
+                                    }
+
+                                    drawSeries(perfTab.ramHist, "#a855f7", "rgba(168, 85, 247, 0.10)");
+                                    drawSeries(perfTab.gpuHist, "#34d399", "rgba(52, 211, 153, 0.10)");
+                                    drawSeries(perfTab.cpuHist, "#38bdf8", "rgba(56, 189, 248, 0.14)");
+                                }
+                            }
+
+                            Column {
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 8
+                                Text { text: "CPU"; color: "#38bdf8"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                                Text { text: "RAM"; color: "#a855f7"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                                Text { text: "GPU"; color: "#34d399"; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true }
+                            }
+                        }
                     }
                 }
 
-                // Derecha: Tarjetas separadas CPU, RAM y GPU + perfiles Silencio / Equilibrado / Turbo
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 280
-                    spacing: 9
+                // 2. TIRA BENTO DE 3 TARJETAS SIMÉTRICAS (CPU / RAM / GPU)
+                Row {
+                    width: parent.width
+                    height: 158
+                    spacing: 12
 
-                    // 1. Tarjeta CPU + Monitor btop
-                    Rectangle {
-                        width: parent.width
-                        height: 64
-                        radius: 18
-                        color: Theme.cardBg
-                        border.width: 1
-                        border.color: Theme.borderSubtle
-
-                        Item {
-                            anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 12
+                    Repeater {
+                        model: [
+                            { title: "CPU", val: Theme.cpuPct, sub: Theme.cpuModel + (Theme.cpuFreqMhz ? " · " + Theme.cpuFreqMhz : ""), col: "#38bdf8" },
+                            { title: "RAM", val: Theme.ramPct, sub: Theme.ramUsed + " usada · Memoria", col: "#a855f7" },
+                            { title: "GPU", val: Theme.gpuPct, sub: Theme.gpuModel || "Wayland Compositor", col: "#34d399" }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property real pct: Math.max(0, Math.min(100, Number(modelData.val) || 0))
+                            width: (parent.width - 24) / 3
+                            height: parent.height
+                            radius: 20
+                            color: Theme.cardBg
+                            border.width: 1
+                            border.color: Theme.borderSubtle
 
                             Column {
-                                anchors.left: parent.left
-                                anchors.right: btopBtn.left
-                                anchors.rightMargin: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 4
+                                anchors.centerIn: parent
+                                width: parent.width - 24
+                                spacing: 7
+
+                                Item {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 78
+                                    height: 78
+
+                                    Canvas {
+                                        anchors.fill: parent
+                                        property real animPct: pct
+                                        Behavior on animPct { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                                        onAnimPctChanged: requestPaint()
+                                        onVisibleChanged: if (visible) requestPaint()
+                                        Component.onCompleted: requestPaint()
+                                        onPaint: {
+                                            const ctx = getContext("2d");
+                                            ctx.clearRect(0, 0, width, height);
+                                            const cx = width / 2, cy = height / 2, r = 32;
+                                            ctx.lineWidth = 7;
+                                            ctx.lineCap = "round";
+                                            ctx.beginPath();
+                                            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                                            ctx.strokeStyle = "rgba(255,255,255,0.09)";
+                                            ctx.stroke();
+
+                                            const sweep = Math.max(0.08, (animPct / 100.0) * Math.PI * 2);
+                                            ctx.beginPath();
+                                            ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + sweep);
+                                            ctx.strokeStyle = modelData.col;
+                                            ctx.stroke();
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: Math.round(pct) + "%"
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 16
+                                        font.bold: true
+                                    }
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: modelData.title
+                                    color: Theme.textPrimary
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                }
 
                                 Text {
                                     width: parent.width
-                                    text: "CPU  •  " + Theme.cpuModel
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: modelData.sub
                                     color: Theme.textMuted
                                     font.family: Theme.fontSans
                                     font.pixelSize: 10
                                     elide: Text.ElideRight
                                 }
-                                Text {
-                                    width: parent.width
-                                    text: Theme.cpuPct + "%  •  " + (Theme.cpuFreqMhz ? Theme.cpuFreqMhz + "  •  " : "") + Theme.tempStr
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                }
-                                Rectangle {
-                                    width: parent.width
-                                    height: 4
-                                    radius: 2
-                                    color: Qt.rgba(1, 1, 1, 0.08)
-                                    Rectangle {
-                                        width: parent.width * Math.max(0.03, Math.min(1.0, Theme.cpuPct / 100))
-                                        height: parent.height
-                                        radius: 2
-                                        color: Theme.accent
-                                        Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                                    }
-                                }
                             }
+                        }
+                    }
+                }
 
-                            Rectangle {
-                                id: btopBtn
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: btopLbl.implicitWidth + 24
-                                height: 32
-                                radius: 16
-                                color: btopHov.hovered ? Theme.accentLight : Theme.accent
-                                scale: btopHov.hovered ? 1.03 : 1.0
-                                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                // 3. BARRA INFERIOR: Selector de Perfil + Monitor btop + Aphelio Doctor
+                Item {
+                    width: parent.width
+                    height: 44
 
-                                Text {
-                                    id: btopLbl
-                                    anchors.centerIn: parent
-                                    text: "Monitor btop"
-                                    color: "#090d16"
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                                HoverHandler { id: btopHov }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Theme.hubOpen = false;
-                                        Quickshell.execDetached(["kitty", "-e", "btop"]);
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 344
+                        height: 40
+                        radius: 20
+                        color: Qt.rgba(0, 0, 0, 0.34)
+                        border.width: 1
+                        border.color: Theme.borderSubtle
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 4
+
+                            Repeater {
+                                model: [
+                                    { id: "power-saver", label: "Silencio" },
+                                    { id: "balanced",    label: "Equilibrado" },
+                                    { id: "performance", label: "Turbo" }
+                                ]
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool isAct: Theme.powerProfile === modelData.id
+                                    width: 110
+                                    height: 32
+                                    radius: 16
+                                    color: isAct ? Theme.accent : (profBtnHov.hovered ? Qt.rgba(1, 1, 1, 0.09) : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        color: isAct ? "#090d16" : Theme.textSecondary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+                                    HoverHandler { id: profBtnHov }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Theme.powerProfile = modelData.id;
+                                            Theme.turboActive = (modelData.id === "performance");
+                                            Theme.settingsChanged();
+                                            Quickshell.execDetached(["bash", "-c", "powerprofilesctl set '" + modelData.id + "' 2>/dev/null || true"]);
+                                            Theme.notify("Rendimiento CPU", "Perfil: " + modelData.label, (modelData.id === "performance" && !Theme.hasPerformanceProfile) ? "Modo Turbo lógico activo (VM sin perfil performance de hardware)." : "Perfil de energía aplicado.");
+                                        }
                                     }
                                 }
                             }
                         }
                     }
 
-                    // 2. Tarjeta RAM dedicada
-                    Rectangle {
-                        width: parent.width
-                        height: 60
-                        radius: 18
-                        color: Theme.cardBg
-                        border.width: 1
-                        border.color: Theme.borderSubtle
-
-                        Item {
-                            anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 16
-
-                            Column {
-                                anchors.left: parent.left
-                                anchors.right: ramBadge.left
-                                anchors.rightMargin: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 4
-
-                                Text {
-                                    width: parent.width
-                                    text: "RAM  •  Memoria del Sistema"
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 10
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    width: parent.width
-                                    text: Theme.ramUsed + " usada  •  " + Theme.ramPct + "%"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                }
-                                Rectangle {
-                                    width: parent.width
-                                    height: 4
-                                    radius: 2
-                                    color: Qt.rgba(1, 1, 1, 0.08)
-                                    Rectangle {
-                                        width: parent.width * Math.max(0.03, Math.min(1.0, Theme.ramPct / 100))
-                                        height: parent.height
-                                        radius: 2
-                                        color: Theme.accentLight
-                                        Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                id: ramBadge
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 56
-                                height: 28
-                                radius: 14
-                                color: Qt.rgba(1, 1, 1, 0.07)
-                                border.width: 1
-                                border.color: Theme.borderSubtle
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: Theme.ramPct + "%"
-                                    color: Theme.accentLight
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                            }
-                        }
-                    }
-
-                    // 3. Tarjeta GPU + Aphelio Doctor
-                    Rectangle {
-                        width: parent.width
-                        height: 64
-                        radius: 18
-                        color: Theme.cardBg
-                        border.width: 1
-                        border.color: Theme.borderSubtle
-
-                        Item {
-                            anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 12
-
-                            Column {
-                                anchors.left: parent.left
-                                anchors.right: docBtn.left
-                                anchors.rightMargin: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 4
-
-                                Text {
-                                    width: parent.width
-                                    text: "GPU  •  " + Theme.gpuModel
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 10
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    width: parent.width
-                                    text: "Uso " + Theme.gpuPct + "%  •  Wayland Compositor"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 14
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                }
-                                Rectangle {
-                                    width: parent.width
-                                    height: 4
-                                    radius: 2
-                                    color: Qt.rgba(1, 1, 1, 0.08)
-                                    Rectangle {
-                                        width: parent.width * Math.max(0.03, Math.min(1.0, Theme.gpuPct / 100))
-                                        height: parent.height
-                                        radius: 2
-                                        color: "#34d399"
-                                        Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                id: docBtn
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: docLbl.implicitWidth + 24
-                                height: 32
-                                radius: 16
-                                color: docHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08)
-                                border.width: 1
-                                border.color: docHov.hovered ? Theme.accent : Theme.borderSubtle
-                                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-                                Text {
-                                    id: docLbl
-                                    anchors.centerIn: parent
-                                    text: "Aphelio Doctor"
-                                    color: Theme.textPrimary
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-                                HoverHandler { id: docHov }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Theme.hubOpen = false;
-                                        Quickshell.execDetached([
-                                            "kitty", "-e", "bash", "-c",
-                                            "sudo -n aphelio-hw-detect --status 2>/dev/null || (echo '=== Aphelio OS Hardware & Sistema ==='; uname -a; echo; lspci -k | grep -EA2 'VGA|3D|Network'); echo ''; read -p 'Presiona Enter para cerrar...'"
-                                        ]);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Selector de perfil Silencio / Equilibrado / Turbo
                     Row {
-                        width: parent.width
-                        spacing: 10
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
 
-                        Repeater {
-                            model: [
-                                { id: "power-saver", label: "Silencio" },
-                                { id: "balanced",    label: "Equilibrado" },
-                                { id: "performance", label: "Turbo" }
-                            ]
-                            delegate: Rectangle {
-                                required property var modelData
-                                readonly property bool isAct: Theme.powerProfile === modelData.id
-                                width: (parent.width - 20) / 3
-                                height: 40
-                                radius: 20
-                                color: isAct
-                                    ? Theme.accent
-                                    : (profBtnHov.hovered ? Qt.rgba(1, 1, 1, 0.10) : Theme.cardBg)
-                                border.width: 1
-                                border.color: isAct ? Theme.accentLight : (profBtnHov.hovered ? Theme.accent : Theme.borderSubtle)
+                        Rectangle {
+                            width: btopLbl.implicitWidth + 24
+                            height: 36
+                            radius: 18
+                            color: btopHov.hovered ? Theme.accentLight : Theme.accent
+                            scale: btopHov.hovered ? 1.03 : 1.0
+                            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-                                Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    color: isAct ? "#090d16" : Theme.textPrimary
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 12
-                                    font.bold: true
+                            Text {
+                                id: btopLbl
+                                anchors.centerIn: parent
+                                text: "Monitor btop"
+                                color: "#090d16"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                            HoverHandler { id: btopHov }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Theme.hubOpen = false;
+                                    Quickshell.execDetached(["kitty", "-e", "btop"]);
                                 }
-                                HoverHandler { id: profBtnHov }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        Theme.powerProfile = modelData.id;
-                                        Theme.turboActive = (modelData.id === "performance");
-                                        Theme.settingsChanged();
-                                        Quickshell.execDetached(["bash", "-c", "powerprofilesctl set '" + modelData.id + "' 2>/dev/null || true"]);
-                                        Theme.notify("Rendimiento CPU", "Perfil: " + modelData.label, (modelData.id === "performance" && !Theme.hasPerformanceProfile) ? "Modo Turbo lógico activo (VM sin perfil performance de hardware)." : "Perfil de energía aplicado.");
-                                    }
+                            }
+                        }
+
+                        Rectangle {
+                            width: docLbl.implicitWidth + 24
+                            height: 36
+                            radius: 18
+                            color: docHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.cardBg
+                            border.width: 1
+                            border.color: docHov.hovered ? Theme.accent : Theme.borderSubtle
+                            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                            Text {
+                                id: docLbl
+                                anchors.centerIn: parent
+                                text: "Aphelio Doctor"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontSans
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                            HoverHandler { id: docHov }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Theme.hubOpen = false;
+                                    Quickshell.execDetached([
+                                        "kitty", "-e", "bash", "-c",
+                                        "sudo -n aphelio-hw-detect --status 2>/dev/null || (echo '=== Aphelio OS Hardware & Sistema ==='; uname -a; echo; lspci -k | grep -EA2 'VGA|3D|Network'); echo ''; read -p 'Presiona Enter para cerrar...'"
+                                    ]);
                                 }
                             }
                         }
