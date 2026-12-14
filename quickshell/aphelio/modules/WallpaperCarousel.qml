@@ -53,20 +53,34 @@ PanelWindow {
             }
         }
         currentIndex = found;
-        carouselList.currentIndex = found;
-        carouselList.positionViewAtIndex(found, ListView.Center);
     }
 
     function stepLeft() {
         if (!items || items.length === 0) return;
-        currentIndex = (currentIndex - 1 + items.length) % items.length;
-        carouselList.currentIndex = currentIndex;
+        if (Theme.wallpaperViewerStyle === "hexagon") {
+            currentIndex = (currentIndex - 3 + items.length) % items.length;
+        } else {
+            currentIndex = (currentIndex - 1 + items.length) % items.length;
+        }
     }
 
     function stepRight() {
         if (!items || items.length === 0) return;
+        if (Theme.wallpaperViewerStyle === "hexagon") {
+            currentIndex = (currentIndex + 3) % items.length;
+        } else {
+            currentIndex = (currentIndex + 1) % items.length;
+        }
+    }
+
+    function stepUp() {
+        if (!items || items.length === 0) return;
+        currentIndex = (currentIndex - 1 + items.length) % items.length;
+    }
+
+    function stepDown() {
+        if (!items || items.length === 0) return;
         currentIndex = (currentIndex + 1) % items.length;
-        carouselList.currentIndex = currentIndex;
     }
 
     function confirmCurrent() {
@@ -77,10 +91,6 @@ PanelWindow {
 
     onItemsChanged: {
         currentIndex = 0;
-        if (items.length > 0) {
-            carouselList.currentIndex = 0;
-            carouselList.positionViewAtIndex(0, ListView.Center);
-        }
     }
 
     Connections {
@@ -115,6 +125,8 @@ PanelWindow {
 
         Keys.onLeftPressed: carouselWin.stepLeft()
         Keys.onRightPressed: carouselWin.stepRight()
+        Keys.onUpPressed: if (Theme.wallpaperViewerStyle === "hexagon") carouselWin.stepUp(); else carouselWin.stepLeft()
+        Keys.onDownPressed: if (Theme.wallpaperViewerStyle === "hexagon") carouselWin.stepDown(); else carouselWin.stepRight()
         Keys.onReturnPressed: carouselWin.confirmCurrent()
         Keys.onEnterPressed: carouselWin.confirmCurrent()
         Keys.onEscapePressed: {
@@ -413,17 +425,17 @@ PanelWindow {
                 }
             }
 
-            // 3A. Coverflow 3D moderno (sin inclinación brusca)
+            // 3A. Coverflow 3D Circular con superposición simétrica y reflejo
             Item {
                 visible: Theme.wallpaperViewerStyle === "carousel"
                 width: parent.width
-                height: 320
+                height: 310
 
                 Rectangle {
                     id: leftArrowBtn
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    z: 10
+                    z: 30
                     width: 42
                     height: 42
                     radius: 21
@@ -447,50 +459,66 @@ PanelWindow {
                     }
                 }
 
-                ListView {
-                    id: carouselList
+                Item {
+                    id: coverflowStage
                     anchors.left: leftArrowBtn.right
                     anchors.right: rightArrowBtn.left
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: 320
-                    orientation: ListView.Horizontal
-                    spacing: 12
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     clip: true
-                    model: carouselWin.items
-                    currentIndex: carouselWin.currentIndex
-                    highlightMoveDuration: 240
-                    highlightFollowsCurrentItem: true
-                    preferredHighlightBegin: Math.max(0, (width - 236) / 2)
-                    preferredHighlightEnd: Math.min(width, (width + 236) / 2)
-                    highlightRangeMode: ListView.ApplyRange
 
-                    delegate: Item {
-                        required property var modelData
-                        required property int index
-                        readonly property bool isCur: carouselWin.currentIndex === index
-                        readonly property bool isActiveWp: Theme.currentWallpaper === modelData.path
-                        width: isCur ? 236 : 196
-                        height: 320
-                        z: isCur ? 10 : 1
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Repeater {
+                        model: carouselWin.items
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+                            readonly property int n: Math.max(1, carouselWin.items.length)
+                            readonly property int rawDiff: (index - carouselWin.currentIndex + n) % n
+                            readonly property int rel: rawDiff > n / 2 ? rawDiff - n : rawDiff
+                            readonly property int absRel: Math.abs(rel)
+                            readonly property bool isCur: rel === 0
+                            readonly property bool isActiveWp: Theme.currentWallpaper === modelData.path
+                            readonly property bool isVis: absRel <= 3
 
-                        Item {
-                            anchors.centerIn: parent
-                            width: parent.width - 8
-                            height: isCur ? 292 : 244
-                            opacity: isCur ? 1.0 : (cardMouseHov.hovered ? 0.92 : 0.68)
+                            visible: isVis
+                            width: 344
+                            height: 228
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -12
+                            x: (coverflowStage.width - width) / 2 + rel * 188
+                            scale: isCur ? 1.0 : (absRel === 1 ? 0.84 : (absRel === 2 ? 0.70 : 0.58))
+                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.86 : (absRel === 2 ? 0.62 : 0.35))
+                            z: 20 - absRel * 4
 
-                            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+                            // Reflejo sutil debajo de la tarjeta central
+                            Rectangle {
+                                visible: isCur
+                                anchors.top: cardFrame.bottom
+                                anchors.topMargin: 6
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: cardFrame.width * 0.94
+                                height: 34
+                                radius: 14
+                                opacity: 0.22
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Theme.accent }
+                                    GradientStop { position: 1.0; color: "transparent" }
+                                }
+                            }
 
                             ClippingRectangle {
+                                id: cardFrame
                                 anchors.fill: parent
                                 radius: 20
                                 color: "#0b1220"
-                                border.width: isCur ? 2 : 1
-                                border.color: isCur ? Theme.accent : (cardMouseHov.hovered ? Theme.accentLight : Theme.borderSubtle)
+                                border.width: isCur ? 2.5 : 1
+                                border.color: isCur ? Theme.accent : (cardMouseHov.hovered ? Theme.accentLight : Qt.rgba(1, 1, 1, 0.16))
 
                                 Rectangle {
                                     visible: modelData.isVideo
@@ -504,14 +532,14 @@ PanelWindow {
                                         text: "󰕧"
                                         color: Qt.rgba(1, 1, 1, 0.88)
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 36
+                                        font.pixelSize: 40
                                     }
                                 }
 
                                 Image {
                                     visible: !modelData.isVideo
                                     anchors.fill: parent
-                                    sourceSize: Qt.size(420, 560)
+                                    sourceSize: Qt.size(560, 380)
                                     source: modelData.isVideo ? "" : ("file://" + modelData.path)
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
@@ -521,22 +549,22 @@ PanelWindow {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
-                                    height: 58
+                                    height: 54
                                     gradient: Gradient {
                                         GradientStop { position: 0.0; color: "transparent" }
-                                        GradientStop { position: 1.0; color: Qt.rgba(5 / 255, 8 / 255, 16 / 255, 0.94) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(5 / 255, 8 / 255, 16 / 255, 0.90) }
                                     }
                                 }
 
                                 Rectangle {
                                     visible: modelData.isVideo || isActiveWp
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: 10
-                                    width: cBadgeTxt.implicitWidth + 14
-                                    height: 22
-                                    radius: 11
-                                    color: Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.84)
+                                    anchors.bottom: parent.bottom
+                                    anchors.left: parent.left
+                                    anchors.margins: 12
+                                    width: cBadgeTxt.implicitWidth + 16
+                                    height: 24
+                                    radius: 12
+                                    color: Qt.rgba(8 / 255, 13 / 255, 24 / 255, 0.86)
                                     border.width: 1
                                     border.color: isActiveWp ? Theme.accent : Theme.borderSubtle
 
@@ -552,16 +580,15 @@ PanelWindow {
                                 }
 
                                 Text {
-                                    anchors.left: parent.left
+                                    visible: isCur
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
-                                    anchors.margins: 12
-                                    horizontalAlignment: Text.AlignHCenter
+                                    anchors.margins: 14
                                     text: modelData.name
                                     color: Theme.textPrimary
                                     font.family: Theme.fontSans
                                     font.pixelSize: 11
-                                    font.weight: isCur ? Font.Bold : Font.Medium
+                                    font.bold: true
                                     elide: Text.ElideRight
                                 }
                             }
@@ -571,9 +598,11 @@ PanelWindow {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    carouselWin.currentIndex = index;
-                                    carouselList.currentIndex = index;
-                                    Theme.applyWallpaper(modelData.path);
+                                    if (isCur) {
+                                        Theme.applyWallpaper(modelData.path);
+                                    } else {
+                                        carouselWin.currentIndex = index;
+                                    }
                                 }
                             }
                         }
@@ -584,7 +613,7 @@ PanelWindow {
                     id: rightArrowBtn
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    z: 10
+                    z: 30
                     width: 42
                     height: 42
                     radius: 21
@@ -628,7 +657,7 @@ PanelWindow {
                     HoverHandler { id: hexLHov }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: hexFlick.contentX = Math.max(0, hexFlick.contentX - 240)
+                        onClicked: carouselWin.stepLeft()
                     }
                 }
 
@@ -808,7 +837,7 @@ PanelWindow {
                     HoverHandler { id: hexRHov }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: hexFlick.contentX = Math.min(Math.max(0, hexFlick.contentWidth - hexFlick.width), hexFlick.contentX + 240)
+                        onClicked: carouselWin.stepRight()
                     }
                 }
             }
