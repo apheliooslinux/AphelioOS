@@ -13,13 +13,20 @@ PanelWindow {
     visible: (rootContainer.opacity > 0.01 || Theme.carouselOpen) && !Theme.folderPickerActive
 
     anchors {
-        top: !isCompactMode
+        top: true
         bottom: true
         left: true
         right: true
     }
 
-    implicitHeight: isCompactMode ? 316 : 0
+    mask: Region {
+        regions: carouselWin.isCompactMode
+            ? [ compactMainReg, compactPresetReg ]
+            : [ fullReg ]
+        Region { id: fullReg; item: rootContainer }
+        Region { id: compactMainReg; item: mainCol }
+        Region { id: compactPresetReg; item: presetPopup }
+    }
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -153,6 +160,7 @@ PanelWindow {
 
         // Columna principal: centrada en 3D/Hex, anclada abajo en modo Pequeño
         Column {
+            id: mainCol
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: carouselWin.isCompactMode ? undefined : parent.verticalCenter
             anchors.bottom: carouselWin.isCompactMode ? parent.bottom : undefined
@@ -488,16 +496,9 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: -12
                             x: (coverflowStage.width - width) / 2 + rel * 204
-                            scale: isCur ? 1.0 : (absRel === 1 ? 0.84 : (absRel === 2 ? 0.70 : 0.58))
-                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.88 : (absRel === 2 ? 0.62 : 0.35))
+                            scale: isCur ? 1.0 : (absRel === 1 ? 0.85 : (absRel === 2 ? 0.70 : 0.56))
+                            opacity: isCur ? 1.0 : (absRel === 1 ? 0.88 : (absRel === 2 ? 0.64 : 0.36))
                             z: 20 - absRel * 4
-
-                            transform: Rotation {
-                                origin.x: 190
-                                origin.y: 121
-                                axis { x: 0; y: 1; z: 0 }
-                                angle: Math.max(-18, Math.min(18, rel * -7))
-                            }
 
                             Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                             Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
@@ -978,9 +979,10 @@ PanelWindow {
 
         // Menú desplegable de carpetas predefinidas dentro del carrusel
         Rectangle {
+            id: presetPopup
             visible: carouselWin.presetOpen
             anchors.horizontalCenter: parent.horizontalCenter
-            y: carouselWin.isCompactMode ? 54 : Math.max(80, (parent.height - 480) / 2 + 52)
+            y: carouselWin.isCompactMode ? Math.max(40, mainCol.y - height - 8) : Math.max(80, (parent.height - 480) / 2 + 52)
             z: 30
             width: 248
             height: carPreCol.implicitHeight + 12
