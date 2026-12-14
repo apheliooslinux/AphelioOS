@@ -22,11 +22,24 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: (ccWin.activeDrawer === "wifi" && ccWin.selectedWifiSsid !== "")
+        ? WlrKeyboardFocus.OnDemand
+        : WlrKeyboardFocus.None
     WlrLayershell.namespace: "aphelio-control-center"
 
     required property ListModel notifModel
 
     property string activeDrawer: ""
+    property string selectedWifiSsid: ""
+    property string selectedWifiSec: ""
+    property string wifiAuthTab: "personal"
+    property string wifiPassText: ""
+    property string wifiUserText: ""
+    property string wifiEapMethod: "peap"
+    property bool wifiShowPass: false
+    property bool wifiConnecting: false
+    property string wifiConnectMsg: ""
+    property bool btScanning: false
     property bool ufwTargetState: Theme.ufwActive
     property int eqPhase: 0
     property bool clearingAllNotifs: false
@@ -166,10 +179,38 @@ PanelWindow {
         id: wifiScanProc
         command: [
             "bash", "-c",
-            "if nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi; then "
-            + "nmcli -t -f IN-USE,SSID,SIGNAL dev wifi list 2>/dev/null | head -n 5 | awk -F: 'NF>=3 && $2!=\"\" {printf \"WIFI|%s|%s|%s%%\\n\", ($1==\"*\"?\"1\":\"0\"), $2, $3}'; "
-            + "fi; "
-            + "nmcli -t -f ACTIVE,NAME,TYPE connection show 2>/dev/null | grep -v ':loopback$' | head -n 4 | awk -F: '{printf \"CONN|%s|%s|%s\\n\", ($1==\"yes\"?\"1\":\"0\"), $2, ($3 ~ /wireless|wifi/ ? \"Wi-Fi\" : ($3 ~ /ethernet/ ? \"LAN\" : $3))}'"
+            "python3 - <<'PY'\n"
+            + "import subprocess\n"
+            + "def run(cmd):\n"
+            + "    try:\n"
+            + "        return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=4)\n"
+            + "    except Exception:\n"
+            + "        return ''\n"
+            + "devs = run(['nmcli', '-t', '-f', 'TYPE', 'device'])\n"
+            + "if 'wifi' in devs.splitlines():\n"
+            + "    out = run(['nmcli', '-t', '-e', 'no', '-f', 'IN-USE,SSID,SIGNAL,SECURITY', 'dev', 'wifi', 'list'])\n"
+            + "    seen = set()\n"
+            + "    for ln in out.splitlines():\n"
+            + "        parts = ln.split(':')\n"
+            + "        if len(parts) < 4:\n"
+            + "            continue\n"
+            + "        in_use = '1' if parts[0].strip() == '*' else '0'\n"
+            + "        sec = parts[-1].strip() or '--'\n"
+            + "        sig = parts[-2].strip() or '0'\n"
+            + "        ssid = ':'.join(parts[1:-2]).strip()\n"
+            + "        if not ssid or ssid in seen:\n"
+            + "            continue\n"
+            + "        seen.add(ssid)\n"
+            + "        print(f'WIFI|{in_use}|{ssid}|{sig}|{sec}')\n"
+            + "        if len(seen) >= 7:\n"
+            + "            break\n"
+            + "conns = run(['nmcli', '-t', '-f', 'ACTIVE,NAME,TYPE', 'connection', 'show'])\n"
+            + "for ln in conns.splitlines():\n"
+            + "    parts = ln.split(':')\n"
+            + "    if len(parts) >= 3 and 'ethernet' in parts[2]:\n"
+            + "        act = '1' if parts[0] == 'yes' else '0'\n"
+            + "        print(f'CONN|{act}|{parts[1]}|LAN|Ethernet')\n"
+            + "PY"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -179,48 +220,150 @@ PanelWindow {
                     const ln = lines[i].trim();
                     if (!ln) continue;
                     const p = ln.split("|");
-                    if (p.length >= 4 && p[2]) {
+                    if (p.length >= 5 && p[2]) {
+                        const sec = p[4].trim();
+                        const isEnt = sec.indexOf("802.1X") >= 0 || sec.indexOf("EAP") >= 0;
+                        const isSec = sec !== "" && sec !== "--";
                         wifiListModel.append({
                             inUse: (p[1] === "1"),
                             ssid: p[2],
-                            sig: p[3],
+                            sig: p[3] + (p[0] === "WIFI" ? "%" : ""),
+                            sec: sec,
+                            isEnterprise: isEnt,
+                            isSecured: isSec,
                             action: (p[0] === "WIFI" ? "wifi" : "conn")
                         });
                     }
                 }
-                wifiListModel.append({
-                    inUse: false,
-                    ssid: "Configurar Red...",
-                    sig: "GUI",
-                    action: "editor"
-                });
             }
         }
     }
 
     Process {
+        id: wifiConnectProc
+        onExited: function(exitCode) {
+            ccWin.wifiConnecting = false;
+            if (exitCode === 0) {
+                ccWin.wifiConnectMsg = "";
+                const targetSsid = ccWin.selectedWifiSsid;
+                ccWin.selectedWifiSsid = "";
+                ccWin.wifiPassText = "";
+                Theme.notify("Red Wi-Fi", "Conectado a " + targetSsid, "Conexión inalámbrica establecida.");
+                wifiScanProc.running = true;
+            } else {
+                ccWin.wifiConnectMsg = "No se pudo conectar. Verifica tus credenciales.";
+                Theme.notify("Error Wi-Fi", "Error al conectar", "Revisa la contraseña o usuario 802.1X.");
+            }
+        }
+    }
+
+    function submitWifiConnect() {
+        const ssid = selectedWifiSsid;
+        if (!ssid || wifiConnecting) return;
+        wifiConnecting = true;
+        wifiConnectMsg = "";
+        if (wifiAuthTab === "enterprise") {
+            const user = wifiUserText.trim();
+            const pwd = wifiPassText;
+            const eap = wifiEapMethod;
+            if (!user || !pwd) {
+                wifiConnecting = false;
+                wifiConnectMsg = "Ingresa usuario y contraseña.";
+                return;
+            }
+            const qSsid = "'" + ssid.replace(/'/g, "'\\''") + "'";
+            const qUser = "'" + user.replace(/'/g, "'\\''") + "'";
+            const qPwd = "'" + pwd.replace(/'/g, "'\\''") + "'";
+            const script = "IFACE=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2==\"wifi\"{print $1; exit}'); "
+                + "[ -n \"$IFACE\" ] || exit 1; "
+                + "nmcli connection delete " + qSsid + " >/dev/null 2>&1 || true; "
+                + "nmcli connection add type wifi ifname \"$IFACE\" con-name " + qSsid + " ssid " + qSsid
+                + " wifi-sec.key-mgmt wpa-eap 802-1x.eap " + eap
+                + " 802-1x.phase2-auth mschapv2 802-1x.identity " + qUser
+                + " 802-1x.password " + qPwd + " >/dev/null && nmcli connection up " + qSsid;
+            wifiConnectProc.command = ["bash", "-c", script];
+            wifiConnectProc.running = true;
+        } else {
+            const pwd = wifiPassText;
+            if (!pwd) {
+                wifiConnecting = false;
+                wifiConnectMsg = "Ingresa la contraseña de la red.";
+                return;
+            }
+            wifiConnectProc.command = ["nmcli", "dev", "wifi", "connect", ssid, "password", pwd];
+            wifiConnectProc.running = true;
+        }
+    }
+
+    Process {
         id: btScanProc
-        command: ["bash", "-c", "if [ -n \"$(ls -A /sys/class/bluetooth 2>/dev/null)\" ]; then timeout 2 bluetoothctl devices 2>/dev/null | head -n 6; else echo 'NO_ADAPTER'; fi"]
+        command: [
+            "bash", "-c",
+            "python3 - <<'PY'\n"
+            + "import os, subprocess\n"
+            + "if not os.path.exists('/sys/class/bluetooth') or not os.listdir('/sys/class/bluetooth'):\n"
+            + "    print('NO_ADAPTER')\n"
+            + "    raise SystemExit(0)\n"
+            + "try:\n"
+            + "    out = subprocess.check_output(['timeout', '2', 'bluetoothctl', 'devices'], text=True, stderr=subprocess.DEVNULL)\n"
+            + "except Exception:\n"
+            + "    out = ''\n"
+            + "for ln in out.splitlines():\n"
+            + "    if not ln.startswith('Device '):\n"
+            + "        continue\n"
+            + "    parts = ln[7:].split(' ', 1)\n"
+            + "    if len(parts) < 2:\n"
+            + "        continue\n"
+            + "    mac, name = parts[0].strip(), parts[1].strip()\n"
+            + "    info = ''\n"
+            + "    try:\n"
+            + "        info = subprocess.check_output(['timeout', '1', 'bluetoothctl', 'info', mac], text=True, stderr=subprocess.DEVNULL)\n"
+            + "    except Exception:\n"
+            + "        pass\n"
+            + "    conn = '1' if 'Connected: yes' in info else '0'\n"
+            + "    paired = '1' if 'Paired: yes' in info else '0'\n"
+            + "    batt = ''\n"
+            + "    icon = 'generic'\n"
+            + "    for il in info.splitlines():\n"
+            + "        s = il.strip()\n"
+            + "        if s.startswith('Battery Percentage:') and '(' in s:\n"
+            + "            batt = s.split('(')[-1].split(')')[0] + '%'\n"
+            + "        elif s.startswith('Icon:'):\n"
+            + "            ic = s.lower()\n"
+            + "            if 'head' in ic or 'audio' in ic: icon = 'audio'\n"
+            + "            elif 'mouse' in ic: icon = 'mouse'\n"
+            + "            elif 'keyboard' in ic: icon = 'keyboard'\n"
+            + "            elif 'phone' in ic: icon = 'phone'\n"
+            + "    print(f'DEV|{mac}|{name}|{conn}|{paired}|{batt}|{icon}')\n"
+            + "PY"
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
+                ccWin.btScanning = false;
                 btListModel.clear();
                 const lines = text.trim().split("\n");
                 for (let i = 0; i < lines.length; i++) {
                     const ln = lines[i].trim();
                     if (ln === "NO_ADAPTER") {
-                        btListModel.append({ mac: "", devName: "Sin adaptador Bluetooth detectado" });
+                        btListModel.append({ mac: "", devName: "Sin adaptador Bluetooth detectado", connected: false, paired: false, batt: "", kind: "none" });
                         return;
                     }
-                    if (ln.startsWith("Device ")) {
-                        const rest = ln.slice(7);
-                        const sp = rest.indexOf(" ");
-                        if (sp > 0) {
-                            btListModel.append({ mac: rest.slice(0, sp), devName: rest.slice(sp + 1) });
+                    if (ln.startsWith("DEV|")) {
+                        const p = ln.split("|");
+                        if (p.length >= 7) {
+                            btListModel.append({
+                                mac: p[1],
+                                devName: p[2],
+                                connected: (p[3] === "1"),
+                                paired: (p[4] === "1"),
+                                batt: p[5],
+                                kind: p[6]
+                            });
                         }
                     }
                 }
                 if (btListModel.count === 0) {
-                    btListModel.append({ mac: "", devName: "Sin dispositivos emparejados" });
+                    btListModel.append({ mac: "", devName: "Sin dispositivos Bluetooth encontrados", connected: false, paired: false, batt: "", kind: "empty" });
                 }
             }
         }
@@ -229,6 +372,9 @@ PanelWindow {
     onVisibleChanged: {
         if (!visible) {
             activeDrawer = "";
+            selectedWifiSsid = "";
+            wifiPassText = "";
+            wifiConnectMsg = "";
             clearingAllNotifs = false;
         }
     }
@@ -1125,110 +1271,415 @@ PanelWindow {
                     }
                 }
 
-                // TARJETA DE INFORMACIÓN DEL EQUIPO (CPU / RAM / GPU / TEMP)
+                // PANEL MODERNO DESPLEGABLE: REDES WI-FI (CON SOPORTE WPA2/3 Y 802.1X EMPRESA)
                 Rectangle {
+                    id: wifiDrawerCard
+                    readonly property bool isOpen: ccWin.activeDrawer === "wifi"
+                    readonly property int formH: ccWin.selectedWifiSsid !== "" ? (ccWin.wifiAuthTab === "enterprise" ? 214 : 146) : 0
+                    readonly property int listH: Math.min(148, Math.max(52, wifiListModel.count * 38))
+                    visible: height > 2 || isOpen
                     width: parent.width
-                    height: 82
-                    radius: 22
-                    color: Theme.cardBg
+                    height: isOpen ? (52 + listH + formH + (formH > 0 ? 10 : 0)) : 0
+                    opacity: isOpen ? 1.0 : 0.0
+                    radius: 20
+                    color: Qt.rgba(0.05, 0.06, 0.10, 0.72)
                     border.width: 1
-                    border.color: Theme.borderSubtle
+                    border.color: ccWin.selectedWifiSsid !== "" ? Theme.accent : Theme.borderSubtle
+                    clip: true
+
+                    Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                     Column {
                         anchors.fill: parent
-                        anchors.margins: 12
+                        anchors.margins: 11
                         spacing: 8
 
+                        // Cabecera Wi-Fi: Título + Refrescar + Avanzado + Switch
                         Row {
                             width: parent.width
+                            height: 28
                             spacing: 6
+
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "󰍛"
+                                text: "󰤨"
                                 color: Theme.accent
                                 font.family: Theme.fontMono
-                                font.pixelSize: 13
+                                font.pixelSize: 15
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 78
-                                text: Theme.cpuModel + "  ·  " + Theme.gpuModel
-                                color: Theme.textSecondary
+                                width: parent.width - 134
+                                text: "Redes Wi-Fi"
+                                color: Theme.textPrimary
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
-                                elide: Text.ElideRight
                             }
-                            Text {
+
+                            // Botón Refrescar escaneo
+                            Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "Sistema ›"
-                                color: Theme.accentLight
-                                font.family: Theme.fontSans
-                                font.pixelSize: 10
-                                font.bold: true
+                                width: 26; height: 26; radius: 13
+                                color: wifiRefH.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1; border.color: Theme.borderSubtle
+                                HoverHandler { id: wifiRefH }
+                                Text { anchors.centerIn: parent; text: "󰑐"; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 12 }
                                 MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        Theme.ccOpen = false;
-                                        ccWin.runCmd(["aphelio-doctor"]);
+                                        ccWin.runCmd(["bash", "-c", "nmcli dev wifi rescan 2>/dev/null || true"]);
+                                        wifiScanProc.running = true;
+                                    }
+                                }
+                            }
+
+                            // Botón Configuración avanzada (nm-connection-editor)
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 26; height: 26; radius: 13
+                                color: wifiAdvH.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1; border.color: Theme.borderSubtle
+                                HoverHandler { id: wifiAdvH }
+                                Text { anchors.centerIn: parent; text: "󰒓"; color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccWin.runCmd(["nm-connection-editor"])
+                                }
+                            }
+
+                            // Switch Wi-Fi ON/OFF
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 42; height: 22; radius: 11
+                                color: Theme.wifiEnabled ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Rectangle {
+                                    width: 16; height: 16; radius: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Theme.wifiEnabled ? parent.width - 19 : 3
+                                    color: Theme.wifiEnabled ? "#090d16" : Theme.textSecondary
+                                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        Theme.wifiEnabled = !Theme.wifiEnabled;
+                                        if (Theme.hasWifi) {
+                                            ccWin.runCmd(["nmcli", "radio", "wifi", Theme.wifiEnabled ? "on" : "off"]);
+                                        } else {
+                                            ccWin.runCmd(["nmcli", "networking", Theme.wifiEnabled ? "on" : "off"]);
+                                        }
+                                        wifiScanProc.running = true;
                                     }
                                 }
                             }
                         }
 
-                        Row {
+                        // Lista de redes disponibles
+                        ListView {
                             width: parent.width
-                            spacing: 8
+                            height: wifiDrawerCard.listH
+                            clip: true
+                            spacing: 4
+                            model: wifiListModel
 
-                            Repeater {
-                                model: [
-                                    { label: "CPU", val: Theme.cpuPct + "%", pct: Theme.cpuPct / 100.0, col: Theme.accent },
-                                    { label: "RAM", val: Theme.ramUsed, pct: Theme.ramPct / 100.0, col: Theme.accentLight },
-                                    { label: "GPU", val: Theme.gpuPct + "%", pct: Theme.gpuPct / 100.0, col: "#34d399" }
-                                ]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: (parent.width - 16) / 3
-                                    height: 36
-                                    radius: 12
-                                    color: Qt.rgba(1, 1, 1, 0.04)
-                                    border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                            delegate: Rectangle {
+                                readonly property bool isSel: ccWin.selectedWifiSsid === ssid
+                                width: ListView.view.width
+                                height: 34
+                                radius: 11
+                                color: isSel ? Theme.accentSoft : (wRowH.hovered ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04))
+                                border.width: 1
+                                border.color: isSel ? Theme.accent : (inUse ? Qt.rgba(0.20, 0.83, 0.60, 0.40) : Qt.rgba(1, 1, 1, 0.05))
+                                HoverHandler { id: wRowH }
 
-                                    Column {
-                                        anchors.fill: parent
-                                        anchors.margins: 7
-                                        spacing: 4
-                                        Row {
-                                            width: parent.width
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: action === "conn" ? "󰈀" : (isSecured ? "󰤪" : "󰤨")
+                                        color: inUse ? "#34d399" : Theme.textSecondary
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 13
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 118
+                                        text: ssid
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 11
+                                        font.bold: inUse || isSel
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: badgeTxt.implicitWidth + 14
+                                        height: 20
+                                        radius: 10
+                                        color: inUse
+                                            ? Qt.rgba(0.20, 0.83, 0.60, 0.16)
+                                            : (isEnterprise ? Qt.rgba(0.56, 0.58, 0.98, 0.18) : Qt.rgba(1, 1, 1, 0.07))
+                                        border.width: 1
+                                        border.color: inUse
+                                            ? Qt.rgba(0.20, 0.83, 0.60, 0.45)
+                                            : (isEnterprise ? Theme.accent : Qt.rgba(1, 1, 1, 0.10))
+
+                                        Text {
+                                            id: badgeTxt
+                                            anchors.centerIn: parent
+                                            text: inUse ? "Conectado" : (isEnterprise ? "802.1X" : (action === "conn" ? "LAN" : sig))
+                                            color: inUse ? "#34d399" : (isEnterprise ? Theme.accentLight : Theme.textSecondary)
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (action === "conn") {
+                                            ccWin.runCmd(["nmcli", "connection", inUse ? "down" : "up", ssid]);
+                                            Theme.notify("Red Cableada", (inUse ? "Desconectando " : "Conectando ") + ssid, "Aplicando perfil de red...");
+                                            return;
+                                        }
+                                        if (inUse) {
+                                            ccWin.selectedWifiSsid = "";
+                                            ccWin.runCmd(["nmcli", "connection", "down", ssid]);
+                                            Theme.notify("Red Wi-Fi", "Desconectado de " + ssid, "Conexión cerrada.");
+                                            wifiScanProc.running = true;
+                                            return;
+                                        }
+                                        if (!isSecured) {
+                                            ccWin.selectedWifiSsid = "";
+                                            ccWin.runCmd(["nmcli", "dev", "wifi", "connect", ssid]);
+                                            Theme.notify("Red Wi-Fi", "Conectando a " + ssid, "Red abierta...");
+                                            return;
+                                        }
+                                        ccWin.selectedWifiSsid = ssid;
+                                        ccWin.selectedWifiSec = sec;
+                                        ccWin.wifiAuthTab = isEnterprise ? "enterprise" : "personal";
+                                        ccWin.wifiPassText = "";
+                                        ccWin.wifiConnectMsg = "";
+                                    }
+                                }
+                            }
+                        }
+
+                        // Formulario inline Personal (WPA2/3) o Empresa (Usuario / 802.1X)
+                        Rectangle {
+                            visible: ccWin.selectedWifiSsid !== ""
+                            width: parent.width
+                            height: visible ? (ccWin.wifiAuthTab === "enterprise" ? 208 : 140) : 0
+                            radius: 14
+                            color: Qt.rgba(1, 1, 1, 0.04)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.09)
+
+                            Column {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 8
+
+                                // Pestañas Personal / Empresa 802.1X
+                                Row {
+                                    width: parent.width
+                                    height: 28
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: [
+                                            { id: "personal", label: "Personal (WPA2/3)" },
+                                            { id: "enterprise", label: "Empresa (802.1X)" }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property bool activeTab: ccWin.wifiAuthTab === modelData.id
+                                            width: (parent.width - 34) / 2
+                                            height: 28
+                                            radius: 9
+                                            color: activeTab ? Theme.accentSoft : Qt.rgba(1, 1, 1, 0.04)
+                                            border.width: 1
+                                            border.color: activeTab ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+
                                             Text {
+                                                anchors.centerIn: parent
                                                 text: modelData.label
-                                                color: Theme.textMuted
-                                                font.family: Theme.fontMono
+                                                color: activeTab ? Theme.textPrimary : Theme.textMuted
+                                                font.family: Theme.fontSans
                                                 font.pixelSize: 10
+                                                font.bold: activeTab
                                             }
-                                            Item { width: parent.width - 52; height: 1 }
-                                            Text {
-                                                text: modelData.val
-                                                color: Theme.textPrimary
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: 10
-                                                font.bold: true
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    ccWin.wifiAuthTab = modelData.id;
+                                                    ccWin.wifiConnectMsg = "";
+                                                }
                                             }
                                         }
-                                        Rectangle {
-                                            width: parent.width
-                                            height: 3.5
-                                            radius: 2
-                                            color: Qt.rgba(1, 1, 1, 0.09)
-                                            Rectangle {
-                                                width: Math.max(4, parent.width * Math.max(0.0, Math.min(1.0, modelData.pct)))
-                                                height: parent.height
-                                                radius: 2
-                                                color: modelData.col
-                                                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                                            }
+                                    }
+
+                                    // Botón cerrar formulario
+                                    Rectangle {
+                                        width: 22; height: 28; radius: 9
+                                        color: Qt.rgba(1, 1, 1, 0.05)
+                                        Text { anchors.centerIn: parent; text: "✕"; color: Theme.textMuted; font.pixelSize: 10 }
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: { ccWin.selectedWifiSsid = ""; ccWin.wifiConnectMsg = ""; }
+                                        }
+                                    }
+                                }
+
+                                // Usuario / Identidad + Protocolo (solo en 802.1X)
+                                Row {
+                                    visible: ccWin.wifiAuthTab === "enterprise"
+                                    width: parent.width
+                                    height: 30
+                                    spacing: 6
+
+                                    Rectangle {
+                                        width: parent.width - 92
+                                        height: 30
+                                        radius: 9
+                                        color: Qt.rgba(0, 0, 0, 0.35)
+                                        border.width: 1
+                                        border.color: userInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+
+                                        Text {
+                                            anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                            text: "Usuario / Identidad"
+                                            color: Theme.textMuted
+                                            font.family: Theme.fontSans; font.pixelSize: 10
+                                            visible: userInput.text.length === 0
+                                        }
+                                        TextInput {
+                                            id: userInput
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            color: Theme.textPrimary
+                                            font.family: Theme.fontSans; font.pixelSize: 11
+                                            text: ccWin.wifiUserText
+                                            clip: true
+                                            onTextChanged: ccWin.wifiUserText = text
+                                            Keys.onReturnPressed: ccWin.submitWifiConnect()
+                                        }
+                                    }
+
+                                    // Selector PEAP / TTLS
+                                    Rectangle {
+                                        width: 86; height: 30; radius: 9
+                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: ccWin.wifiEapMethod.toUpperCase() + " ▾"
+                                            color: Theme.accentLight
+                                            font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccWin.wifiEapMethod = (ccWin.wifiEapMethod === "peap" ? "ttls" : "peap")
+                                        }
+                                    }
+                                }
+
+                                // Campo Contraseña + Mostrar/Ocultar
+                                Rectangle {
+                                    width: parent.width
+                                    height: 30
+                                    radius: 9
+                                    color: Qt.rgba(0, 0, 0, 0.35)
+                                    border.width: 1
+                                    border.color: passInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+
+                                    Text {
+                                        anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                        text: "Contraseña de " + ccWin.selectedWifiSsid
+                                        color: Theme.textMuted
+                                        font.family: Theme.fontSans; font.pixelSize: 10
+                                        visible: passInput.text.length === 0
+                                    }
+                                    TextInput {
+                                        id: passInput
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 34
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans; font.pixelSize: 11
+                                        echoMode: ccWin.wifiShowPass ? TextInput.Normal : TextInput.Password
+                                        text: ccWin.wifiPassText
+                                        clip: true
+                                        onTextChanged: ccWin.wifiPassText = text
+                                        Keys.onReturnPressed: ccWin.submitWifiConnect()
+                                    }
+                                    Text {
+                                        anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                        text: ccWin.wifiShowPass ? "󰈉" : "󰈈"
+                                        color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 13
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccWin.wifiShowPass = !ccWin.wifiShowPass
+                                        }
+                                    }
+                                }
+
+                                // Mensaje de error si falla
+                                Text {
+                                    visible: ccWin.wifiConnectMsg !== ""
+                                    width: parent.width
+                                    text: ccWin.wifiConnectMsg
+                                    color: "#fb7185"
+                                    font.family: Theme.fontSans; font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                }
+
+                                // Botón Conectar (estilo limpio y sobrio, sin degradado artificial)
+                                Row {
+                                    width: parent.width
+                                    height: 30
+                                    spacing: 8
+
+                                    Rectangle {
+                                        width: parent.width - 82
+                                        height: 30
+                                        radius: 10
+                                        color: connBtnH.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.92) : Theme.accent
+                                        border.width: 1
+                                        border.color: Theme.accentLight
+                                        HoverHandler { id: connBtnH }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: ccWin.wifiConnecting ? "Conectando..." : "Conectar"
+                                            color: "#090d16"
+                                            font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccWin.submitWifiConnect()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 74; height: 30; radius: 10
+                                        color: Qt.rgba(1, 1, 1, 0.06)
+                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+                                        Text { anchors.centerIn: parent; text: "Cancelar"; color: Theme.textSecondary; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: { ccWin.selectedWifiSsid = ""; ccWin.wifiConnectMsg = ""; }
                                         }
                                     }
                                 }
@@ -1237,70 +1688,199 @@ PanelWindow {
                     }
                 }
 
-                // DRAWER DESPLEGABLE RED / BLUETOOTH
+                // PANEL MODERNO DESPLEGABLE: BLUETOOTH
                 Rectangle {
-                    readonly property bool drawerOpen: ccWin.activeDrawer === "wifi" || ccWin.activeDrawer === "bt"
-                    visible: height > 1 || drawerOpen
+                    id: btDrawerCard
+                    readonly property bool isOpen: ccWin.activeDrawer === "bt"
+                    readonly property int listH: Math.min(148, Math.max(66, btListModel.count * 40))
+                    visible: height > 2 || isOpen
                     width: parent.width
-                    height: drawerOpen ? 120 : 0
-                    opacity: drawerOpen ? 1.0 : 0.0
-                    radius: 18
-                    color: Qt.rgba(0, 0, 0, 0.42)
+                    height: isOpen ? (52 + listH) : 0
+                    opacity: isOpen ? 1.0 : 0.0
+                    radius: 20
+                    color: Qt.rgba(0.05, 0.06, 0.10, 0.72)
                     border.width: 1
                     border.color: Theme.borderSubtle
                     clip: true
 
-                    Behavior on height {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                    }
-                    Behavior on opacity {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                    }
+                    Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-                    ListView {
+                    Column {
                         anchors.fill: parent
-                        anchors.margins: 8
-                        model: ccWin.activeDrawer === "wifi" ? wifiListModel : btListModel
-                        spacing: 4
-                        delegate: Rectangle {
-                            width: ListView.view.width
+                        anchors.margins: 11
+                        spacing: 8
+
+                        Row {
+                            width: parent.width
                             height: 28
-                            radius: 10
-                            color: rowHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                            spacing: 6
 
                             Text {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: ccWin.activeDrawer === "wifi"
-                                    ? ((inUse ? "● " : "") + ssid + " (" + sig + ")")
-                                    : devName
-                                color: Theme.textPrimary
+                                text: Theme.btEnabled ? "󰂯" : "󰂲"
+                                color: Theme.accent
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
-                                elide: Text.ElideRight
+                                font.pixelSize: 15
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 134
+                                text: "Bluetooth"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontSans
+                                font.pixelSize: 12
+                                font.bold: true
                             }
 
-                            HoverHandler { id: rowHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (ccWin.activeDrawer === "wifi") {
-                                        if (action === "editor") {
-                                            ccWin.runCmd(["nm-connection-editor"]);
-                                        } else if (action === "wifi") {
-                                            ccWin.runCmd(["nmcli", "dev", "wifi", "connect", ssid]);
-                                            Theme.notify("Red Wi-Fi", "Conectando a " + ssid, "Solicitando conexión inalámbrica...");
-                                        } else if (action === "conn") {
-                                            ccWin.runCmd(["nmcli", "connection", inUse ? "down" : "up", ssid]);
-                                            Theme.notify("Red", (inUse ? "Desconectando " : "Conectando ") + ssid, "Aplicando perfil de red...");
+                            // Botón Buscar dispositivos
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 64; height: 22; radius: 11
+                                color: btScanH.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1; border.color: Theme.borderSubtle
+                                HoverHandler { id: btScanH }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: ccWin.btScanning ? "Buscando" : "Buscar"
+                                    color: Theme.textSecondary
+                                    font.family: Theme.fontSans; font.pixelSize: 10; font.bold: true
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ccWin.btScanning = true;
+                                        ccWin.runCmd(["bash", "-c", "timeout 6 bluetoothctl scan on >/dev/null 2>&1 || true"]);
+                                        btScanProc.running = true;
+                                    }
+                                }
+                            }
+
+                            // Switch Bluetooth ON/OFF
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 42; height: 22; radius: 11
+                                color: Theme.btEnabled ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Rectangle {
+                                    width: 16; height: 16; radius: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Theme.btEnabled ? parent.width - 19 : 3
+                                    color: Theme.btEnabled ? "#090d16" : Theme.textSecondary
+                                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (!Theme.hasBluetooth) {
+                                            Theme.notify("Bluetooth", "Sin adaptador", "No hay hardware Bluetooth disponible.");
+                                            return;
                                         }
-                                    } else if (mac.length > 0) {
-                                        ccWin.runCmd(["bash", "-c", "timeout 4 bluetoothctl connect '" + mac.replace(/'/g, "'\\''") + "' 2>/dev/null || true"]);
-                                        Theme.notify("Bluetooth", "Conectando dispositivo", devName);
+                                        Theme.btEnabled = !Theme.btEnabled;
+                                        Theme.btStatus = Theme.btEnabled ? "Activo" : "Apagado";
+                                        ccWin.runCmd(["bash", "-c", "timeout 3 bluetoothctl power " + (Theme.btEnabled ? "on" : "off") + " 2>/dev/null || true"]);
+                                        btScanProc.running = true;
+                                    }
+                                }
+                            }
+                        }
+
+                        ListView {
+                            width: parent.width
+                            height: btDrawerCard.listH
+                            clip: true
+                            spacing: 5
+                            model: btListModel
+
+                            delegate: Rectangle {
+                                width: ListView.view.width
+                                height: mac === "" ? 56 : 36
+                                radius: 12
+                                color: mac === ""
+                                    ? Qt.rgba(1, 1, 1, 0.025)
+                                    : (btRowH.hovered ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04))
+                                border.width: 1
+                                border.color: connected ? Qt.rgba(0.20, 0.83, 0.60, 0.40) : Qt.rgba(1, 1, 1, 0.06)
+                                HoverHandler { id: btRowH }
+
+                                // Estado vacío / sin adaptador con diseño limpio
+                                Column {
+                                    visible: mac === ""
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: kind === "none" ? "󰂲" : "󰂯"
+                                        color: Theme.textMuted
+                                        font.family: Theme.fontMono; font.pixelSize: 16
+                                    }
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: devName
+                                        color: Theme.textMuted
+                                        font.family: Theme.fontSans; font.pixelSize: 10
+                                    }
+                                }
+
+                                // Fila de dispositivo Bluetooth real
+                                Row {
+                                    visible: mac !== ""
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: kind === "audio" ? "󰋋" : (kind === "mouse" ? "󰍽" : (kind === "keyboard" ? "󰌌" : (kind === "phone" ? "󰏲" : "󰂯")))
+                                        color: connected ? "#34d399" : Theme.textSecondary
+                                        font.family: Theme.fontMono; font.pixelSize: 14
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 118
+                                        text: batt !== "" ? (devName + " · " + batt) : devName
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans; font.pixelSize: 11; font.bold: connected
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: btActTxt.implicitWidth + 14
+                                        height: 22
+                                        radius: 11
+                                        color: connected ? Qt.rgba(0.20, 0.83, 0.60, 0.16) : Qt.rgba(1, 1, 1, 0.07)
+                                        border.width: 1
+                                        border.color: connected ? Qt.rgba(0.20, 0.83, 0.60, 0.45) : Qt.rgba(1, 1, 1, 0.12)
+
+                                        Text {
+                                            id: btActTxt
+                                            anchors.centerIn: parent
+                                            text: connected ? "Conectado" : (paired ? "Conectar" : "Emparejar")
+                                            color: connected ? "#34d399" : Theme.textSecondary
+                                            font.family: Theme.fontSans; font.pixelSize: 9; font.bold: true
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    enabled: mac !== ""
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        const qMac = "'" + mac.replace(/'/g, "'\\''") + "'";
+                                        if (connected) {
+                                            ccWin.runCmd(["bash", "-c", "timeout 4 bluetoothctl disconnect " + qMac + " 2>/dev/null || true"]);
+                                            Theme.notify("Bluetooth", "Desconectando", devName);
+                                        } else if (paired) {
+                                            ccWin.runCmd(["bash", "-c", "timeout 5 bluetoothctl connect " + qMac + " 2>/dev/null || true"]);
+                                            Theme.notify("Bluetooth", "Conectando dispositivo", devName);
+                                        } else {
+                                            ccWin.runCmd(["bash", "-c", "timeout 6 bluetoothctl pair " + qMac + " && timeout 4 bluetoothctl trust " + qMac + " && timeout 5 bluetoothctl connect " + qMac + " 2>/dev/null || true"]);
+                                            Theme.notify("Bluetooth", "Emparejando dispositivo", devName);
+                                        }
+                                        btScanProc.running = true;
                                     }
                                 }
                             }
