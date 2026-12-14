@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.27
+pkgver=1.0.28
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -59,5 +59,9 @@ package() {
   if [[ -d "$root/grub-theme/aphelio" ]]; then
     install -dm755 "$pkgdir/usr/share/aphelio/grub-theme"
     cp -a "$root/grub-theme/aphelio/." "$pkgdir/usr/share/aphelio/grub-theme/"
+  fi
+  if [[ -d "$root/assets/wallpapers" ]]; then
+    install -dm755 "$pkgdir/usr/share/aphelio/assets/wallpapers"
+    cp -a "$root/assets/wallpapers/." "$pkgdir/usr/share/aphelio/assets/wallpapers/"
   fi
 }
