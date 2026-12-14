@@ -1,5 +1,8 @@
 #!/bin/sh
 export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
+# Evita que Qt cargue libKF6IconThemes (KIconLoader), que hace segfault en IconImageProvider de Quickshell
+unset QT_QPA_PLATFORMTHEME
+export QT_ICON_THEME="${QT_ICON_THEME:-Papirus-Dark}"
 TARGET="/etc/xdg/quickshell/aphelio"
 [ "${APHELIO_DEV_SHELL:-0}" = "1" ] && [ -f "$HOME/.config/quickshell/aphelio/shell.qml" ] && TARGET="$HOME/.config/quickshell/aphelio"
 [ -f "$TARGET/shell.qml" ] || TARGET="$HOME/.config/quickshell/aphelio"
