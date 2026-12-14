@@ -1,8 +1,10 @@
 #!/bin/sh
 export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
-# Evita que Qt cargue libKF6IconThemes (KIconLoader), que hace segfault en IconImageProvider de Quickshell
-unset QT_QPA_PLATFORMTHEME
-export QT_ICON_THEME="${QT_ICON_THEME:-Papirus-Dark}"
+# Usa gtk3 en vez de kde para evitar segfault en libKF6IconThemes (KIconLoader) y mantener iconos Papirus-Dark
+export QT_QPA_PLATFORMTHEME=gtk3
+if [ -d /usr/share/icons/Papirus-Dark ] && command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+fi
 TARGET="/etc/xdg/quickshell/aphelio"
 [ "${APHELIO_DEV_SHELL:-0}" = "1" ] && [ -f "$HOME/.config/quickshell/aphelio/shell.qml" ] && TARGET="$HOME/.config/quickshell/aphelio"
 [ -f "$TARGET/shell.qml" ] || TARGET="$HOME/.config/quickshell/aphelio"
