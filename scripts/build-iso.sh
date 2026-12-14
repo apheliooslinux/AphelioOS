@@ -325,7 +325,17 @@ EOF
     rm -f "$OUT_DIR"/aphelioos-lite-*.iso
 fi
 
-# 8. Evitar conflictos de archivos entre airootfs pre-copiado y aphelio-core (instalado vía pacman)
+# 8. Copiar pacman.conf con repo [aphelio] OTA al sistema destino (sin [aphelio-local]) y evitar conflictos con aphelio-core
+python3 - "$PROFILE_DIR/pacman.conf" "$AIROOT/etc/pacman.conf" <<'PY'
+import re, sys
+from pathlib import Path
+txt = Path(sys.argv[1]).read_text(encoding="utf-8")
+txt = re.sub(r"\[aphelio-local\][^\[]*", "", txt, flags=re.S)
+out = Path(sys.argv[2])
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(txt, encoding="utf-8")
+PY
+
 APHELIO_PKG="$(ls -t "$ROOT_DIR/docs/repo/aphelio-core-"*.pkg.tar.zst 2>/dev/null | head -n1 || true)"
 if [[ -n "$APHELIO_PKG" ]] && grep -qx "aphelio-core" "$PROFILE_DIR/packages.x86_64"; then
     while IFS= read -r entry; do
