@@ -847,6 +847,14 @@ ShellRoot {
             shotDelayTimer.restart();
         }
 
+        function onSwitchCompositorRequested(targetComp) {
+            const c = String(targetComp || "").trim();
+            if (!c || c === Theme.activeCompositor) return;
+            Theme.pendingCompositor = c;
+            Theme.closePopovers();
+            Theme.bigBangPhase = "implode";
+        }
+
         function onSettingsLoadedChanged() {
             if (Theme.settingsLoaded && !Theme.firstBootDone && !Theme.locked) {
                 Theme.welcomeOpen = true;
@@ -1293,6 +1301,33 @@ ShellRoot {
         interval: 260
         repeat: false
         onTriggered: Theme.screenshotFlash = false
+    }
+
+    // Detectar compositor activo y explosión Big Bang si venimos de un cambio
+    Process {
+        id: detectCompositorProc
+        command: ["bash", "-c", "if [ -n \"$NIRI_SOCKET\" ]; then echo COMP:niri; elif [ -n \"$HYPRLAND_INSTANCE_SIGNATURE\" ]; then echo COMP:hyprland; else echo COMP:labwc; fi; if [ -f /tmp/.aphelio_bigbang_in ]; then rm -f /tmp/.aphelio_bigbang_in; echo BIGBANG:1; fi"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = String(text || "").trim().split("\n");
+                for (let i = 0; i < lines.length; i++) {
+                    const l = lines[i].trim();
+                    if (l.indexOf("COMP:") === 0) Theme.activeCompositor = l.slice(5);
+                    else if (l === "BIGBANG:1") Theme.bigBangPhase = "explode";
+                }
+            }
+        }
+    }
+
+    Loader {
+        active: Theme.bigBangPhase !== "none"
+        sourceComponent: BigBangOverlay {
+            onImplosionCompleted: {
+                const tc = Theme.pendingCompositor || "labwc";
+                Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/aphelio\"; echo '" + tc + "' > \"$HOME/.config/aphelio/compositor\"; touch /tmp/.aphelio_bigbang_in; pkill -TERM -x labwc niri Hyprland 2>/dev/null || true"]);
+            }
+        }
     }
 
     // Flash cinemático de obturador al capturar pantalla

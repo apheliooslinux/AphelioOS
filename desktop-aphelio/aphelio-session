@@ -408,4 +408,118 @@ fi
 EOF
 chmod +x "${LABWC_DIR}/autostart"
 
+TARGET_COMP="labwc"
+if [[ -f "${CONF_DIR}/compositor" ]]; then
+    CANDIDATE="$(tr -d ' \n\r' < "${CONF_DIR}/compositor")"
+    case "$CANDIDATE" in
+        labwc|niri|hyprland) TARGET_COMP="$CANDIDATE" ;;
+    esac
+fi
+
+if [[ "$TARGET_COMP" == "niri" ]] && command -v niri >/dev/null 2>&1; then
+    NIRI_DIR="${CONF_DIR}/niri"
+    mkdir -p "${NIRI_DIR}"
+    cat > "${NIRI_DIR}/config.kdl" <<EOF
+input {
+    keyboard {
+        xkb {
+            layout "${XKB_DEFAULT_LAYOUT:-latam}"
+        }
+    }
+}
+
+layout {
+    gaps 12
+    center-focused-column "never"
+    default-column-width { proportion 0.5; }
+    focus-ring {
+        width 2
+        active-color "#38bdf8"
+        inactive-color "#1e293b"
+    }
+}
+
+window-rule {
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+
+prefer-no-csd
+
+spawn-at-startup "bash" "-c" "systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX; dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP; systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true"
+spawn-at-startup "bash" "-c" "if [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then /usr/lib/polkit-kde-authentication-agent-1 & elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then /usr/lib/hyprpolkitagent/hyprpolkitagent & fi"
+spawn-at-startup "aphelio-shell"
+
+binds {
+    Mod+Return { spawn "kitty"; }
+    Mod+D { spawn "aphelio-shell" "--launcher"; }
+    Mod+W { spawn "aphelio-shell" "--carousel"; }
+    Mod+L { spawn "aphelio-shell" "--lock"; }
+    Mod+E { spawn "dolphin"; }
+    Mod+Q { close-window; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+Tab repeat=false { toggle-overview; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+H { focus-column-left; }
+    Mod+Up { focus-workspace-up; }
+    Mod+Down { focus-workspace-down; }
+    Mod+K { focus-workspace-up; }
+    Mod+J { focus-workspace-down; }
+    Mod+Shift+Left { move-column-left; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+Up { move-column-to-workspace-up; }
+    Mod+Shift+Down { move-column-to-workspace-down; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+V { toggle-window-floating; }
+    Print { spawn "aphelio-shell" "--shot"; }
+}
+EOF
+    export XDG_CURRENT_DESKTOP=niri
+    exec niri -c "${NIRI_DIR}/config.kdl"
+fi
+
+if [[ "$TARGET_COMP" == "hyprland" ]] && command -v Hyprland >/dev/null 2>&1; then
+    HYPR_DIR="${CONF_DIR}/hypr"
+    mkdir -p "${HYPR_DIR}"
+    cat > "${HYPR_DIR}/hyprland.conf" <<EOF
+monitor=,preferred,auto,1
+input {
+    kb_layout = ${XKB_DEFAULT_LAYOUT:-latam}
+    follow_mouse = 1
+}
+general {
+    gaps_in = 6
+    gaps_out = 12
+    border_size = 2
+    col.active_border = rgba(38bdf8ee)
+    col.inactive_border = rgba(1e293baa)
+    layout = dwindle
+}
+decoration {
+    rounding = 14
+}
+exec-once = systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX
+exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
+exec-once = aphelio-shell
+\$mainMod = SUPER
+bind = \$mainMod, Return, exec, kitty
+bind = \$mainMod, D, exec, aphelio-shell --launcher
+bind = \$mainMod, W, exec, aphelio-shell --carousel
+bind = \$mainMod, L, exec, aphelio-shell --lock
+bind = \$mainMod, E, exec, dolphin
+bind = \$mainMod, Q, killactive,
+bind = \$mainMod, V, togglefloating,
+bind = \$mainMod, F, fullscreen, 0
+bind = \$mainMod, left, movefocus, l
+bind = \$mainMod, right, movefocus, r
+bind = \$mainMod, up, movefocus, u
+bind = \$mainMod, down, movefocus, d
+bind = , Print, exec, aphelio-shell --shot
+EOF
+    export XDG_CURRENT_DESKTOP=Hyprland
+    exec Hyprland -c "${HYPR_DIR}/hyprland.conf"
+fi
+
 exec labwc -C "${LABWC_DIR}"

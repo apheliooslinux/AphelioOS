@@ -72,6 +72,9 @@ QtObject {
     property bool screenshotEditorOpen: false
     property string screenshotPath: ""
     property bool screenshotFlash: false
+    property string activeCompositor: "labwc"
+    property string bigBangPhase: "none"   // "none" | "implode" | "explode"
+    property string pendingCompositor: ""
     property bool taskMgrOpen: false
     property bool ctxMenuOpen: false
     property real ctxMenuX: 0
@@ -149,6 +152,7 @@ QtObject {
     property bool lockOnBoot: true
     signal idleConfigChanged()
     signal screenshotRequested()
+    signal switchCompositorRequested(string targetComp)
     property int idleScreenOffMin: 0
     property int idleSleepMin: 0
     property bool lockBeforeSleep: true

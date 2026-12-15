@@ -5667,6 +5667,63 @@ FloatingWindow {
                                 font.bold: true
                             }
 
+                            // Selector de Compositor Wayland con transición Big Bang
+                            Rectangle {
+                                width: parent.width
+                                height: 126
+                                radius: 18
+                                color: Theme.cardBg
+                                border.width: 1
+                                border.color: Theme.borderSubtle
+
+                                Column {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 10
+
+                                    Item {
+                                        width: parent.width; height: 20
+                                        Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "󰕮  Modo de Escritorio (Compositor Wayland)"; color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 13; font.bold: true }
+                                        Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "Activo: " + Theme.activeCompositor.toUpperCase(); color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                    }
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: 10
+                                        Repeater {
+                                            model: [
+                                                { id: "labwc",    title: "Estilo Windows (Labwc)", sub: "Ventanas flotantes y acople" },
+                                                { id: "niri",     title: "Carrusel 2D (Niri)",     sub: "Lados + arriba/abajo 2D" },
+                                                { id: "hyprland", title: "Mosaico (Hyprland)",     sub: "Cuadrícula dinámica rápida" }
+                                            ]
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool act: Theme.activeCompositor === modelData.id
+                                                width: (parent.width - 20) / 3
+                                                height: 64
+                                                radius: 14
+                                                color: act ? Theme.accentSoft : Qt.rgba(1, 1, 1, 0.04)
+                                                border.width: act ? 1.5 : 1
+                                                border.color: act ? Theme.accent : Theme.borderSubtle
+
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    width: parent.width - 14
+                                                    spacing: 3
+                                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.title; color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true }
+                                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.sub; color: Theme.textSecondary; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: Theme.switchCompositorRequested(modelData.id)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             Row {
                                 width: parent.width
                                 spacing: 10
