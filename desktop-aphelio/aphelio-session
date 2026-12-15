@@ -558,9 +558,7 @@ hl.config({
         rounding = 14,
     },
     dwindle = {
-        pseudotile = true,
         preserve_split = true,
-        smart_split = true,
     },
     misc = {
         disable_hyprland_logo = true,
