@@ -174,7 +174,7 @@ PanelWindow {
 
     Timer {
         id: lockIntroTimer
-        interval: 420
+        interval: 520
         repeat: false
         onTriggered: if (lockWin.animPhase === "locking") lockWin.animPhase = "idle"
     }
@@ -462,8 +462,8 @@ PanelWindow {
         anchors.leftMargin: 32
         anchors.rightMargin: 32
         height: 32
-        opacity: ((Theme.locked && lockWin.animPhase !== "unlocking") || Theme.lockEditMode) ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        opacity: ((Theme.locked && lockWin.animPhase === "idle") || Theme.lockEditMode) ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
 
         Rectangle {
             anchors.left: parent.left
@@ -597,13 +597,13 @@ PanelWindow {
             id: bentoRow
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: lockWin.animPhase === "unlocking" ? -10 : 24
+            anchors.verticalCenterOffset: lockWin.animPhase === "unlocking" ? -10 : (lockWin.animPhase === "locking" ? 44 : 24)
             spacing: 22
-            scale: lockWin.animPhase === "unlocking" ? 0.94 : (lockWin.animPhase === "locking" ? 0.96 : 1.0)
+            scale: lockWin.animPhase === "unlocking" ? 0.94 : (lockWin.animPhase === "locking" ? 0.95 : 1.0)
             opacity: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
-            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
+            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
 
             // ─── COLUMNA IZQUIERDA: Clima + apheliofetch + Now Playing ───
             Column {
@@ -1257,8 +1257,8 @@ PanelWindow {
         anchors.leftMargin: 32
         anchors.rightMargin: 32
         height: 20
-        opacity: ((Theme.locked && lockWin.animPhase !== "unlocking") || Theme.lockEditMode) ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        opacity: ((Theme.locked && lockWin.animPhase === "idle") || Theme.lockEditMode) ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
         Text { anchors.left: parent.left; text: "Wayland Compositor · labwc"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
         Text { anchors.right: parent.right; text: (Quickshell.env("USER") || "aphelio") + "@wayland"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
     }
