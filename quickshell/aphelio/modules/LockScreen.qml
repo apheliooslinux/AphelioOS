@@ -64,6 +64,11 @@ PanelWindow {
         }
     }
 
+    FontLoader {
+        id: anuratiFont
+        source: Qt.resolvedUrl("../assets/fonts/Anurati-Regular.otf")
+    }
+
     Timer {
         interval: 30000
         repeat: true
@@ -81,10 +86,10 @@ PanelWindow {
         hourMinText = String(h).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
         secText = String(n.getSeconds()).padStart(2, "0");
         const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+        const daysAscii = ["DOMINGO", "LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO"];
         const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
         const monthsFull = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
-        const dayUpper = days[n.getDay()].toUpperCase();
-        daySpacedText = dayUpper.split("").join(" ");
+        daySpacedText = daysAscii[n.getDay()].split("").join(" ");
         fullDateText = n.getDate() + " " + monthsFull[n.getMonth()] + ", " + n.getFullYear();
         dateText = days[n.getDay()] + ", " + n.getDate() + " " + months[n.getMonth()];
         const tm = parseInt(String(Theme.tempStr).replace(/[^0-9]/g, ""));
@@ -774,10 +779,9 @@ PanelWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: lockWin.daySpacedText
                         color: "#f4f4f5"
-                        font.family: Theme.fontSans
-                        font.pixelSize: 28
-                        font.bold: true
-                        font.letterSpacing: 6
+                        font.family: anuratiFont.status === FontLoader.Ready ? anuratiFont.name : Theme.fontSans
+                        font.pixelSize: 40
+                        font.letterSpacing: 10
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -870,7 +874,11 @@ PanelWindow {
                                 anchors.top: parent.top; anchors.bottom: parent.bottom
                                 verticalAlignment: Text.AlignVCenter
                                 echoMode: TextInput.Password
-                                color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 12
+                                color: "transparent"
+                                cursorVisible: false
+                                selectionColor: "transparent"
+                                selectedTextColor: "transparent"
+                                font.family: Theme.fontSans; font.pixelSize: 12
                                 focus: true; clip: true
                                 onAccepted: lockWin.submitPassword()
 
@@ -879,6 +887,91 @@ PanelWindow {
                                     text: "Contraseña..."
                                     color: "#71717a"; font.family: Theme.fontSans; font.pixelSize: 12
                                     visible: pwdInput.text.length === 0
+                                }
+                            }
+
+                            // Estrellas animadas por cada carácter escrito
+                            Row {
+                                id: starDotsRow
+                                anchors.left: lockGlyph.right; anchors.leftMargin: 10
+                                anchors.right: enterBtn.left; anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                clip: true
+
+                                Repeater {
+                                    model: pwdInput.text.length
+                                    delegate: Item {
+                                        id: starDot
+                                        required property int index
+                                        width: 14; height: 18
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        Canvas {
+                                            id: starCanvas
+                                            anchors.centerIn: parent
+                                            width: 14; height: 14
+                                            property real morph: 0.0
+                                            property color starColor: Theme.accentLight
+                                            onMorphChanged: requestPaint()
+                                            onStarColorChanged: requestPaint()
+
+                                            Component.onCompleted: {
+                                                spawnAnim.start();
+                                            }
+
+                                            ParallelAnimation {
+                                                id: spawnAnim
+                                                NumberAnimation { target: starCanvas; property: "morph"; from: 0.0; to: 1.0; duration: 340; easing.type: Easing.OutBack }
+                                                NumberAnimation { target: starCanvas; property: "rotation"; from: -45; to: 0; duration: 360; easing.type: Easing.OutCubic }
+                                                SequentialAnimation {
+                                                    NumberAnimation { target: starCanvas; property: "scale"; from: 0.5; to: 1.32; duration: 170; easing.type: Easing.OutQuad }
+                                                    NumberAnimation { target: starCanvas; property: "scale"; from: 1.32; to: 1.0; duration: 190; easing.type: Easing.OutCubic }
+                                                }
+                                            }
+
+                                            SequentialAnimation on opacity {
+                                                running: lockWin.visible
+                                                loops: Animation.Infinite
+                                                NumberAnimation { from: 1.0; to: 0.65; duration: 900 + (starDot.index % 4) * 180; easing.type: Easing.InOutSine }
+                                                NumberAnimation { from: 0.65; to: 1.0; duration: 900 + (starDot.index % 4) * 180; easing.type: Easing.InOutSine }
+                                            }
+
+                                            onPaint: {
+                                                var ctx = getContext("2d");
+                                                ctx.clearRect(0, 0, width, height);
+                                                var cx = width / 2;
+                                                var cy = height / 2;
+                                                var outerR = 3.2 + morph * 3.3;
+                                                var innerR = 3.2 - morph * 1.9;
+                                                ctx.fillStyle = String(starColor);
+                                                ctx.beginPath();
+                                                for (var i = 0; i < 8; i++) {
+                                                    var r = (i % 2 === 0) ? outerR : innerR;
+                                                    var a = (i * Math.PI / 4) - Math.PI / 2;
+                                                    var px = cx + Math.cos(a) * r;
+                                                    var py = cy + Math.sin(a) * r;
+                                                    if (i === 0) ctx.moveTo(px, py);
+                                                    else ctx.lineTo(px, py);
+                                                }
+                                                ctx.closePath();
+                                                ctx.fill();
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 2; height: 15; radius: 1
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: Theme.accentLight
+                                    visible: pwdInput.activeFocus
+                                    SequentialAnimation on opacity {
+                                        running: pwdInput.activeFocus && lockWin.visible
+                                        loops: Animation.Infinite
+                                        NumberAnimation { from: 1.0; to: 0.1; duration: 500 }
+                                        NumberAnimation { from: 0.1; to: 1.0; duration: 500 }
+                                    }
                                 }
                             }
 
