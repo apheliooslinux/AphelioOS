@@ -410,7 +410,7 @@ if [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then
 elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then
     /usr/lib/hyprpolkitagent/hyprpolkitagent &
 fi
-if [[ "${APHELIO_START_LOCKED:-0}" != "1" ]]; then
+if [[ "${APHELIO_START_LOCKED:-0}" != "1" && "${APHELIO_BIGBANG_IN:-0}" != "1" ]]; then
     swaybg -i "${WP_PATH}" -m fill &
 else
     swaybg -c "#04060c" &
@@ -437,6 +437,14 @@ if [[ -f "${CONF_DIR}/compositor" ]]; then
     case "$CANDIDATE" in
         labwc|niri|hyprland) TARGET_COMP="$CANDIDATE" ;;
     esac
+fi
+
+if [[ "${APHELIO_START_LOCKED:-0}" != "1" && "${APHELIO_BIGBANG_IN:-0}" != "1" ]]; then
+    NIRI_SWAYBG="spawn-at-startup \"swaybg\" \"-i\" \"${WP_PATH}\" \"-m\" \"fill\""
+    HYPR_SWAYBG="swaybg -i '${WP_PATH}' -m fill"
+else
+    NIRI_SWAYBG="spawn-at-startup \"swaybg\" \"-c\" \"#04060c\""
+    HYPR_SWAYBG="swaybg -c '#04060c'"
 fi
 
 if [[ "$TARGET_COMP" == "niri" ]] && command -v niri >/dev/null 2>&1; then
@@ -484,7 +492,7 @@ layer-rule {
 
 prefer-no-csd
 
-spawn-at-startup "swaybg" "-i" "${WP_PATH}" "-m" "fill"
+${NIRI_SWAYBG}
 spawn-at-startup "bash" "-c" "systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX; dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP; systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true"
 spawn-at-startup "bash" "-c" "if [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then /usr/lib/polkit-kde-authentication-agent-1 & elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then /usr/lib/hyprpolkitagent/hyprpolkitagent & fi"
 spawn-at-startup "aphelio-shell"
@@ -529,7 +537,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP")
     hl.exec_cmd("systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true")
-    hl.exec_cmd("swaybg -i '${WP_PATH}' -m fill")
+    hl.exec_cmd("${HYPR_SWAYBG}")
     hl.exec_cmd("aphelio-shell")
 end)
 
