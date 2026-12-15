@@ -83,7 +83,7 @@ QtObject {
     property bool overviewOpen: false
     property bool snapOpen: false
     property bool folderPickerActive: false
-    property bool locked: false
+    property bool locked: Quickshell.env("APHELIO_START_LOCKED") === "1"
 
     // Configuración de Barra, Dock, Ventanas, Pantalla y Bloqueo
     property string layoutProfile: "aphelio" // aphelio | windows
