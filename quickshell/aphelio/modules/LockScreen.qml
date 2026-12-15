@@ -47,6 +47,11 @@ PanelWindow {
     readonly property string mediaLabel: activePlayer ? (activePlayer.trackTitle || "Reproduciendo") : "Sin reproducción activa"
     readonly property string mediaArtist: activePlayer ? (activePlayer.trackArtist || "MPRIS Wayland") : "Ningún reproductor"
 
+    // Paleta suavizada derivada del tema actual (sin saturación excesiva)
+    readonly property color softAccent: Qt.rgba(Theme.accentLight.r * 0.45 + 0.88 * 0.55, Theme.accentLight.g * 0.45 + 0.89 * 0.55, Theme.accentLight.b * 0.45 + 0.92 * 0.55, 1.0)
+    readonly property color softAccentDim: Qt.rgba(Theme.accent.r * 0.50 + 0.45 * 0.50, Theme.accent.g * 0.50 + 0.46 * 0.50, Theme.accent.b * 0.50 + 0.50 * 0.50, 0.65)
+    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
+
     Process {
         id: sysLockProc
         command: ["sh", "-c", "uptime -p | sed 's/^up //'; echo '---'; uname -r; echo '---'; df -h / | awk 'NR==2 {gsub(\"%\",\"\",$5); print $5}'"]
@@ -269,7 +274,7 @@ PanelWindow {
         }
     }
 
-    // Fondo espacial profundo #020305 + Nebulosas + Campo de Estrellas 60fps
+    // Fondo con wallpaper activo de la sesión difuminado + velo oscuro + estrellas sutiles
     Item {
         id: lockBackdrop
         anchors.fill: parent
@@ -279,6 +284,33 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             color: "#020305"
+        }
+
+        Image {
+            id: lockWpImg
+            anchors.fill: parent
+            readonly property string wpPath: Theme.currentWallpaper || ""
+            readonly property bool isVideo: /\.(mp4|webm|mkv|mov)$/i.test(wpPath)
+            source: (!isVideo && wpPath.length > 0) ? (wpPath.indexOf("file://") === 0 ? wpPath : ("file://" + wpPath)) : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+            visible: false
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: lockWpImg
+            visible: lockWpImg.status === Image.Ready
+            blurEnabled: true
+            blur: 0.78
+            blurMax: 56
+            saturation: -0.18
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(5/255, 7/255, 12/255, 0.56)
         }
 
         // Nebulosas sutiles en azul cósmico oscuro
@@ -586,15 +618,15 @@ PanelWindow {
                         Rectangle {
                             width: 44; height: 44; radius: 14
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                            border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                            Text { anchors.centerIn: parent; text: "󰖐"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 20 }
+                            color: lockWin.softGlowBg
+                            border.width: 1; border.color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.22)
+                            Text { anchors.centerIn: parent; text: "󰖐"; color: lockWin.softAccent; font.family: Theme.fontMono; font.pixelSize: 20 }
                         }
 
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
-                            Text { text: "Clima · Wayland"; color: Theme.accentLight; font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true }
+                            Text { text: "Clima · Wayland"; color: lockWin.softAccent; font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true }
                             Text { text: Theme.tempStr + " · Sensores"; color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 14; font.bold: true }
                             Text { text: "Perfil: " + Theme.powerProfile; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 10 }
                         }
@@ -731,11 +763,12 @@ PanelWindow {
                                 }
                                 Rectangle {
                                     width: 30; height: 30; radius: 15
-                                    color: Theme.accentLight
+                                    color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.20)
+                                    border.width: 1; border.color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.36)
                                     Text {
                                         anchors.centerIn: parent
                                         text: (lockWin.activePlayer && lockWin.activePlayer.playbackState === MprisPlaybackState.Playing) ? "󰏤" : "󰐊"
-                                        color: "#090d16"; font.family: Theme.fontMono; font.pixelSize: 13; font.bold: true
+                                        color: "#f4f4f5"; font.family: Theme.fontMono; font.pixelSize: 13; font.bold: true
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (lockWin.activePlayer) lockWin.activePlayer.togglePlaying() }
                                 }
@@ -827,7 +860,7 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: lockWin.animPhase === "unlocking" ? "SESIÓN DESBLOQUEADA" : "SESIÓN WAYLAND BLOQUEADA"
-                                color: lockWin.animPhase === "unlocking" ? "#34d399" : Theme.accentLight
+                                color: lockWin.animPhase === "unlocking" ? "#6ee7b7" : lockWin.softAccent
                                 font.family: Theme.fontMono
                                 font.pixelSize: 10
                                 font.letterSpacing: 2
@@ -859,7 +892,9 @@ PanelWindow {
                             radius: 22
                             color: Qt.rgba(1, 1, 1, 0.04)
                             border.width: 1
-                            border.color: pwdInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+                            border.color: pwdInput.activeFocus
+                                ? Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.42)
+                                : Qt.rgba(1, 1, 1, 0.10)
 
                             Text {
                                 id: lockGlyph
@@ -912,7 +947,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             width: 14; height: 14
                                             property real morph: 0.0
-                                            property color starColor: Theme.accentLight
+                                            property color starColor: lockWin.softAccent
                                             onMorphChanged: requestPaint()
                                             onStarColorChanged: requestPaint()
 
@@ -979,8 +1014,10 @@ PanelWindow {
                                 id: enterBtn
                                 anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
                                 width: 34; height: 34; radius: 17
-                                color: Theme.accentLight
-                                Text { anchors.centerIn: parent; text: "›"; color: "#090d16"; font.pixelSize: 18; font.bold: true }
+                                color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.18)
+                                border.width: 1
+                                border.color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.36)
+                                Text { anchors.centerIn: parent; text: "›"; color: "#f4f4f5"; font.pixelSize: 18; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lockWin.submitPassword() }
                             }
                         }
@@ -1042,10 +1079,10 @@ PanelWindow {
 
                     Repeater {
                         model: [
-                            { label: "CPU", valStr: Theme.cpuPct + "%", pct: Math.max(0, Math.min(100, Theme.cpuPct)) / 100.0, icon: "󰍛", col: Theme.accentLight },
-                            { label: "Temp", valStr: Theme.tempStr, pct: Math.max(0.1, Math.min(100, lockWin.sysTempVal)) / 100.0, icon: "󰔏", col: "#f4f4f5" },
-                            { label: "RAM", valStr: Theme.ramPct + "%", pct: Math.max(0, Math.min(100, Theme.ramPct)) / 100.0, icon: "󰘚", col: Theme.accent },
-                            { label: "Disco", valStr: lockWin.sysDiskPct + "%", pct: Math.max(0, Math.min(100, lockWin.sysDiskPct)) / 100.0, icon: "󰋊", col: "#34d399" }
+                            { label: "CPU", valStr: Theme.cpuPct + "%", pct: Math.max(0, Math.min(100, Theme.cpuPct)) / 100.0, icon: "󰍛", col: lockWin.softAccent },
+                            { label: "Temp", valStr: Theme.tempStr, pct: Math.max(0.1, Math.min(100, lockWin.sysTempVal)) / 100.0, icon: "󰔏", col: "#e4e4e7" },
+                            { label: "RAM", valStr: Theme.ramPct + "%", pct: Math.max(0, Math.min(100, Theme.ramPct)) / 100.0, icon: "󰘚", col: lockWin.softAccentDim },
+                            { label: "Disco", valStr: lockWin.sysDiskPct + "%", pct: Math.max(0, Math.min(100, lockWin.sysDiskPct)) / 100.0, icon: "󰋊", col: "#6ee7b7" }
                         ]
                         delegate: Rectangle {
                             required property var modelData
