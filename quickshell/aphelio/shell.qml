@@ -1325,7 +1325,7 @@ ShellRoot {
         sourceComponent: BigBangOverlay {
             onImplosionCompleted: {
                 const tc = Theme.pendingCompositor || "labwc";
-                Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/aphelio\"; echo '" + tc + "' > \"$HOME/.config/aphelio/compositor\"; touch /tmp/.aphelio_bigbang_in; pkill -TERM -x labwc niri Hyprland 2>/dev/null || true"]);
+                Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/aphelio\"; echo '" + tc + "' > \"$HOME/.config/aphelio/compositor\"; touch /tmp/.aphelio_bigbang_in; pkill -TERM -x labwc 2>/dev/null; pkill -TERM -x niri 2>/dev/null; pkill -TERM -x Hyprland 2>/dev/null; true"]);
             }
         }
     }

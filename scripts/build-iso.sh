@@ -241,7 +241,7 @@ cat > "$AIROOT/etc/sddm.conf.d/aphelio.conf" <<'EOF'
 [Autologin]
 User=aphelio
 Session=aphelio-desktop
-Relogin=false
+Relogin=true
 
 [General]
 DisplayServer=wayland

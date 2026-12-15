@@ -379,7 +379,7 @@ arch-chroot /mnt /bin/bash -c "
     printf '[Seat:*]\\nautologin-user={user}\\nautologin-user-timeout=0\\nautologin-session=xfce\\ngreeter-session=lightdm-gtk-greeter\\n' > /etc/lightdm/lightdm.conf.d/aphelio-autologin.conf
   else
     mkdir -p /etc/sddm.conf.d
-    printf '[Autologin]\\nUser={user}\\nSession={sddm_session}\\nRelogin=false\\n\\n[General]\\nDisplayServer=wayland\\n' > /etc/sddm.conf.d/aphelio.conf
+    printf '[Autologin]\\nUser={user}\\nSession={sddm_session}\\nRelogin=true\\n\\n[General]\\nDisplayServer=wayland\\n' > /etc/sddm.conf.d/aphelio.conf
   fi
   mkdir -p /home/{user}/.config/aphelio
   echo '{shell}' > /home/{user}/.config/aphelio/selected-shell
