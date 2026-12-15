@@ -460,7 +460,7 @@ input {
 }
 
 layout {
-    gaps 12
+    gaps 6
     center-focused-column "never"
     default-column-width { proportion 0.5; }
     background-color "#04060b"
@@ -493,8 +493,6 @@ overview {
         color "#000000b0"
     }
 }
-
-prefer-no-csd
 
 ${NIRI_SWAYBG}
 spawn-at-startup "bash" "-c" "systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX; dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP; systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true"
@@ -547,8 +545,8 @@ end)
 
 hl.config({
     general = {
-        gaps_in = 6,
-        gaps_out = 12,
+        gaps_in = 4,
+        gaps_out = 6,
         border_size = 2,
         col = {
             active_border = "rgba(38bdf8ee)",
