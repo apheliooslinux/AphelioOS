@@ -483,43 +483,56 @@ fi
 if [[ "$TARGET_COMP" == "hyprland" ]] && command -v Hyprland >/dev/null 2>&1; then
     HYPR_DIR="${CONF_DIR}/hypr"
     mkdir -p "${HYPR_DIR}"
-    cat > "${HYPR_DIR}/hyprland.conf" <<EOF
-monitor=,preferred,auto,1
-input {
-    kb_layout = ${XKB_DEFAULT_LAYOUT:-latam}
-    follow_mouse = 1
-}
-general {
-    gaps_in = 6
-    gaps_out = 12
-    border_size = 2
-    col.active_border = rgba(38bdf8ee)
-    col.inactive_border = rgba(1e293baa)
-    layout = dwindle
-}
-decoration {
-    rounding = 14
-}
-exec-once = systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX
-exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
-exec-once = aphelio-shell
-\$mainMod = SUPER
-bind = \$mainMod, Return, exec, kitty
-bind = \$mainMod, D, exec, aphelio-shell --launcher
-bind = \$mainMod, W, exec, aphelio-shell --carousel
-bind = \$mainMod, L, exec, aphelio-shell --lock
-bind = \$mainMod, E, exec, dolphin
-bind = \$mainMod, Q, killactive,
-bind = \$mainMod, V, togglefloating,
-bind = \$mainMod, F, fullscreen, 0
-bind = \$mainMod, left, movefocus, l
-bind = \$mainMod, right, movefocus, r
-bind = \$mainMod, up, movefocus, u
-bind = \$mainMod, down, movefocus, d
-bind = , Print, exec, aphelio-shell --shot
+    cat > "${HYPR_DIR}/hyprland.lua" <<EOF
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP")
+    hl.exec_cmd("systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true")
+    hl.exec_cmd("aphelio-shell")
+end)
+
+hl.config({
+    general = {
+        gaps_in = 6,
+        gaps_out = 12,
+        border_size = 2,
+        col = {
+            active_border = "rgba(38bdf8ee)",
+            inactive_border = "rgba(1e293baa)",
+        },
+        layout = "dwindle",
+    },
+    decoration = {
+        rounding = 14,
+    },
+    input = {
+        kb_layout = "${XKB_DEFAULT_LAYOUT:-latam}",
+        follow_mouse = 1,
+    },
+})
+
+local mainMod = "SUPER"
+hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
+hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd("aphelio-shell --launcher"))
+hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd("aphelio-shell --carousel"))
+hl.bind(mainMod .. " + L",      hl.dsp.exec_cmd("aphelio-shell --lock"))
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd("dolphin"))
+hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
+hl.bind(mainMod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + left",   hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + right",  hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + up",     hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + down",   hl.dsp.focus({ direction = "down" }))
+for i = 1, 5 do
+    hl.bind(mainMod .. " + " .. tostring(i),             hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. tostring(i),     hl.dsp.window.move({ workspace = i }))
+end
+hl.bind("Print", hl.dsp.exec_cmd("aphelio-shell --shot"))
 EOF
     export XDG_CURRENT_DESKTOP=Hyprland
-    exec Hyprland -c "${HYPR_DIR}/hyprland.conf"
+    exec Hyprland -c "${HYPR_DIR}/hyprland.lua"
 fi
 
 exec labwc -C "${LABWC_DIR}"
