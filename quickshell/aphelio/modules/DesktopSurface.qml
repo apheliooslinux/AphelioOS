@@ -28,21 +28,41 @@ Scope {
         property bool useA: true
         property string srcA: ""
         property string srcB: ""
+        property int wpAnimMode: 0
+        property real wpProgress: 1.0
         readonly property bool isVideo: Theme.currentWallpaper.toLowerCase().endsWith(".mp4")
         readonly property real minWidgetY: (Theme.barPosition !== "bottom") ? (Theme.barHeight + 8) : 12
         readonly property real minWidgetBottomPad: (Theme.barPosition === "bottom") ? (Theme.barHeight + 8) : 12
+
+        NumberAnimation {
+            id: wpTransAnim
+            target: desktopWin
+            property: "wpProgress"
+            from: 0.0
+            to: 1.0
+            duration: 720
+            easing.type: Easing.OutCubic
+        }
 
         function updateWallpaper(wp) {
             if (!wp || wp.toLowerCase().endsWith(".mp4")) return;
             const uri = "file://" + wp;
             if (useA && srcA === uri) return;
             if (!useA && srcB === uri) return;
+            const hadPrev = (srcA !== "" || srcB !== "");
             if (useA) {
                 srcB = uri;
                 useA = false;
             } else {
                 srcA = uri;
                 useA = true;
+            }
+            if (hadPrev) {
+                wpAnimMode = (wpAnimMode + 1) % 5;
+                wpProgress = 0.0;
+                wpTransAnim.restart();
+            } else {
+                wpProgress = 1.0;
             }
         }
 
@@ -165,41 +185,73 @@ Scope {
 
             Image {
                 id: imgA
-                anchors.fill: parent
+                width: parent.width; height: parent.height
+                readonly property bool isIncoming: desktopWin.useA
+                readonly property real p: desktopWin.wpProgress
+                z: isIncoming ? 2 : 1
                 visible: !desktopWin.isVideo && opacity > 0.005
                 source: desktopWin.srcA
                 sourceSize: Qt.size(Math.max(1, desktopWin.width), Math.max(1, desktopWin.height))
                 cache: false
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                opacity: desktopWin.useA ? 1.0 : 0.0
-                scale: desktopWin.useA ? 1.0 : 1.04
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 580; easing.type: Easing.OutCubic }
-                }
-                Behavior on scale {
-                    NumberAnimation { duration: 680; easing.type: Easing.OutCubic }
+                opacity: isIncoming ? p : (1.0 - p * 0.65)
+                x: desktopWin.wpAnimMode === 1
+                    ? (isIncoming ? (1.0 - p) * parent.width * 0.18 : -p * parent.width * 0.12)
+                    : 0
+                y: desktopWin.wpAnimMode === 2
+                    ? (isIncoming ? (1.0 - p) * parent.height * 0.14 : -p * parent.height * 0.08)
+                    : 0
+                scale: {
+                    if (desktopWin.wpAnimMode === 0) return isIncoming ? (1.08 - 0.08 * p) : (1.0 - 0.03 * p);
+                    if (desktopWin.wpAnimMode === 1) return isIncoming ? (1.03 - 0.03 * p) : (1.0 - 0.03 * p);
+                    if (desktopWin.wpAnimMode === 2) return isIncoming ? (1.04 - 0.04 * p) : (1.0 - 0.02 * p);
+                    if (desktopWin.wpAnimMode === 3) return isIncoming ? (1.12 - 0.12 * p) : (1.0 + 0.04 * p);
+                    return isIncoming ? (1.05 - 0.05 * p) : 1.0;
                 }
             }
 
             Image {
                 id: imgB
-                anchors.fill: parent
+                width: parent.width; height: parent.height
+                readonly property bool isIncoming: !desktopWin.useA
+                readonly property real p: desktopWin.wpProgress
+                z: isIncoming ? 2 : 1
                 visible: !desktopWin.isVideo && opacity > 0.005
                 source: desktopWin.srcB
                 sourceSize: Qt.size(Math.max(1, desktopWin.width), Math.max(1, desktopWin.height))
                 cache: false
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                opacity: !desktopWin.useA ? 1.0 : 0.0
-                scale: !desktopWin.useA ? 1.0 : 1.04
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 580; easing.type: Easing.OutCubic }
+                opacity: isIncoming ? p : (1.0 - p * 0.65)
+                x: desktopWin.wpAnimMode === 1
+                    ? (isIncoming ? (1.0 - p) * parent.width * 0.18 : -p * parent.width * 0.12)
+                    : 0
+                y: desktopWin.wpAnimMode === 2
+                    ? (isIncoming ? (1.0 - p) * parent.height * 0.14 : -p * parent.height * 0.08)
+                    : 0
+                scale: {
+                    if (desktopWin.wpAnimMode === 0) return isIncoming ? (1.08 - 0.08 * p) : (1.0 - 0.03 * p);
+                    if (desktopWin.wpAnimMode === 1) return isIncoming ? (1.03 - 0.03 * p) : (1.0 - 0.03 * p);
+                    if (desktopWin.wpAnimMode === 2) return isIncoming ? (1.04 - 0.04 * p) : (1.0 - 0.02 * p);
+                    if (desktopWin.wpAnimMode === 3) return isIncoming ? (1.12 - 0.12 * p) : (1.0 + 0.04 * p);
+                    return isIncoming ? (1.05 - 0.05 * p) : 1.0;
                 }
-                Behavior on scale {
-                    NumberAnimation { duration: 680; easing.type: Easing.OutCubic }
+            }
+
+            // Destello aurora sutil durante las transiciones de wallpaper
+            Rectangle {
+                z: 3
+                width: parent.width * 0.65
+                height: parent.height
+                visible: desktopWin.wpProgress < 0.99 && (desktopWin.wpAnimMode === 0 || desktopWin.wpAnimMode === 4)
+                x: -width + (parent.width + width * 2) * desktopWin.wpProgress
+                opacity: Math.sin(desktopWin.wpProgress * Math.PI) * 0.22
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.accentLight }
+                    GradientStop { position: 1.0; color: "transparent" }
                 }
             }
 
