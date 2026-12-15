@@ -67,6 +67,8 @@ QtObject {
     property string leftDrawerTab: "draw"
     property bool launcherOpen: false
     property bool settingsOpen: false
+    property bool welcomeOpen: false
+    property bool firstBootDone: false
     property bool taskMgrOpen: false
     property bool ctxMenuOpen: false
     property real ctxMenuX: 0

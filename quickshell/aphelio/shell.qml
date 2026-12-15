@@ -137,6 +137,11 @@ ShellRoot {
         function unlock(): void {
             Theme.locked = false;
         }
+
+        function openWelcome(): void {
+            Theme.closePopovers();
+            Theme.welcomeOpen = true;
+        }
     }
 
     Process {
@@ -351,6 +356,7 @@ ShellRoot {
                         if (typeof cfg.widgetQuoteX === "number") Theme.widgetQuoteX = cfg.widgetQuoteX;
                         if (typeof cfg.widgetQuoteY === "number") Theme.widgetQuoteY = cfg.widgetQuoteY;
                         if (typeof cfg.widgetQuoteScale === "number") Theme.widgetQuoteScale = cfg.widgetQuoteScale;
+                        if (typeof cfg.firstBootDone === "boolean") Theme.firstBootDone = cfg.firstBootDone;
                         if (Array.isArray(cfg.recentWallpapers)) {
                             Theme.recentWallpapers = cfg.recentWallpapers
                                 .map(x => String(x || "").trim())
@@ -794,6 +800,7 @@ ShellRoot {
                 widgetQuoteY: Theme.widgetQuoteY,
                 widgetQuoteScale: Theme.widgetQuoteScale,
                 recentWallpapers: Theme.recentWallpapers,
+                firstBootDone: Theme.firstBootDone,
                 powerProfile: Theme.powerProfile,
                 accent: Theme.accent.toString(),
                 accentLight: Theme.accentLight.toString(),
@@ -809,6 +816,18 @@ ShellRoot {
 
         function onIdleConfigChanged() {
             root.applyIdleConfig();
+        }
+
+        function onSettingsLoadedChanged() {
+            if (Theme.settingsLoaded && !Theme.firstBootDone && !Theme.locked) {
+                Theme.welcomeOpen = true;
+            }
+        }
+
+        function onLockedChanged() {
+            if (!Theme.locked && Theme.settingsLoaded && !Theme.firstBootDone) {
+                Theme.welcomeOpen = true;
+            }
         }
 
         function onNotifyRequested(appName, summary, body) {
@@ -1204,6 +1223,11 @@ ShellRoot {
         active: Theme.taskMgrOpen
         onActiveChanged: if (!active) gcTimer.restart()
         source: "modules/TaskManager.qml"
+    }
+    Loader {
+        active: Theme.welcomeOpen
+        onActiveChanged: if (!active) gcTimer.restart()
+        source: "modules/WelcomeWizard.qml"
     }
     Loader {
         active: Theme.locked

@@ -20,5 +20,6 @@ case "${1:-}" in
   --overview) exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleOverview ;;
   --snap)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleSnap ;;
   --lock)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio lock ;;
-  *)          echo "Usage: $0 [--launcher|--cc|--hub|--hub-tab <tab>|--settings|--carousel|--overview|--snap|--lock]" ; exit 1 ;;
+  --welcome)  exec quickshell ipc --any-display -p "${TARGET}" call aphelio openWelcome ;;
+  *)          echo "Usage: $0 [--launcher|--cc|--hub|--hub-tab <tab>|--settings|--carousel|--overview|--snap|--lock|--welcome]" ; exit 1 ;;
 esac
