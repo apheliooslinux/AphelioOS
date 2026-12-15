@@ -1228,7 +1228,7 @@ ShellRoot {
                         || Theme.draggingWidgetId !== ""
                         || Theme.hubOpen || Theme.ccOpen || Theme.launcherOpen
                         || Theme.carouselOpen || Theme.overviewOpen;
-                    if (hasActiveWin && !busyUi && !Theme.snapOpen && !Theme.locked) {
+                    if (Theme.activeCompositor === "labwc" && hasActiveWin && !busyUi && !Theme.snapOpen && !Theme.locked) {
                         Theme.closePopovers();
                         Theme.snapOpen = true;
                     }
