@@ -230,9 +230,9 @@ FloatingWindow {
                         width: parent.width
                         spacing: 16
                         AphelioEmblem {
-                            width: 110; height: 120
-                            emblemScale: 0.48
-                            showWordmark: true
+                            width: 110; height: 100
+                            emblemScale: 0.50
+                            showWordmark: false
                         }
                         Column {
                             width: parent.width - 126
