@@ -88,7 +88,7 @@ PanelWindow {
     }
 
     function launchCmd(cmdArgs) {
-        Quickshell.execDetached(cmdArgs);
+        Quickshell.execDetached(["env", "-u", "QT_WAYLAND_DISABLE_WINDOWDECORATION"].concat(cmdArgs));
     }
 
     function switchWorkspace(idx) {

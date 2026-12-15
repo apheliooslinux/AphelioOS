@@ -182,7 +182,7 @@ PanelWindow {
                         if (!it) return;
                         if (it.act === "launcher") { Theme.closePopovers(); Theme.launcherOpen = true; }
                         else if (it.act === "settings") { Theme.closePopovers(); Theme.settingsOpen = true; }
-                        else if (it.cmd) { Theme.closePopovers(); Quickshell.execDetached(it.cmd); }
+                        else if (it.cmd) { Theme.closePopovers(); Quickshell.execDetached(["env", "-u", "QT_WAYLAND_DISABLE_WINDOWDECORATION"].concat(it.cmd)); }
                     }
                 }
             }
@@ -471,7 +471,7 @@ PanelWindow {
                                 dockDelegate.openWins[0].activate();
                             } else if (modelData.cmd) {
                                 Theme.closePopovers();
-                                Quickshell.execDetached(modelData.cmd);
+                                Quickshell.execDetached(["env", "-u", "QT_WAYLAND_DISABLE_WINDOWDECORATION"].concat(modelData.cmd));
                             }
                         }
                     }

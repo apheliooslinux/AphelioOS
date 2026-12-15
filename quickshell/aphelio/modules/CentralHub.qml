@@ -2404,7 +2404,7 @@ PanelWindow {
                                     onClicked: {
                                         Theme.hubOpen = false;
                                         const raw = String(Theme.wallpaperFolder || "/usr/share/aphelio/assets/wallpapers").replace(/'/g, "'\\''");
-                                        Quickshell.execDetached(["bash", "-c", "F='" + raw + "'; case \"$F\" in \"~\"|\"~\"/*) F=\"${HOME}${F#\\~}\" ;; esac; [ -d \"$F\" ] || F=\"$HOME\"; QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=Breeze exec dolphin \"$F\""]);
+                                        Quickshell.execDetached(["bash", "-c", "F='" + raw + "'; case \"$F\" in \"~\"|\"~\"/*) F=\"${HOME}${F#\\~}\" ;; esac; [ -d \"$F\" ] || F=\"$HOME\"; env -u QT_WAYLAND_DISABLE_WINDOWDECORATION QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=Breeze exec dolphin \"$F\""]);
                                     }
                                 }
                             }
