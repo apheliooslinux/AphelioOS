@@ -477,7 +477,13 @@ PanelWindow {
                                 Theme.settingsOpen = next;
                             } else if (dockDelegate.winCount > 0) {
                                 Theme.closePopovers();
-                                dockDelegate.openWins[0].activate();
+                                const wins = dockDelegate.openWins;
+                                let nextIdx = 0;
+                                for (let wi = 0; wi < wins.length; wi++) {
+                                    if (wins[wi].activated) { nextIdx = (wi + 1) % wins.length; break; }
+                                }
+                                wins[nextIdx].minimized = false;
+                                wins[nextIdx].activate();
                             } else if (modelData.cmd) {
                                 Theme.closePopovers();
                                 Quickshell.execDetached(["env", "-u", "QT_WAYLAND_DISABLE_WINDOWDECORATION"].concat(modelData.cmd));
