@@ -47,7 +47,7 @@ Scope {
         }
 
         Component.onCompleted: {
-            if (!isVideo && Theme.currentWallpaper) {
+            if (Theme.settingsLoaded && !isVideo && Theme.currentWallpaper) {
                 srcA = "file://" + Theme.currentWallpaper;
                 useA = true;
             }
@@ -55,8 +55,14 @@ Scope {
 
         Connections {
             target: Theme
+            function onSettingsLoadedChanged() {
+                if (Theme.settingsLoaded && !desktopWin.isVideo && Theme.currentWallpaper && desktopWin.srcA === "" && desktopWin.srcB === "") {
+                    desktopWin.srcA = "file://" + Theme.currentWallpaper;
+                    desktopWin.useA = true;
+                }
+            }
             function onCurrentWallpaperChanged() {
-                desktopWin.updateWallpaper(Theme.currentWallpaper);
+                if (Theme.settingsLoaded) desktopWin.updateWallpaper(Theme.currentWallpaper);
             }
         }
 
@@ -72,6 +78,36 @@ Scope {
         function snap20(v) {
             const nearest = Math.round(v / 40) * 40;
             return Math.abs(v - nearest) <= 12 ? nearest : Math.round(v);
+        }
+
+        function persistWidgetPos(tgt) {
+            if (!tgt) return;
+            const nx = Math.round(tgt.x);
+            const ny = Math.round(tgt.y);
+            if (tgt === wClock) { Theme.widgetClockX = nx; Theme.widgetClockY = ny; }
+            else if (tgt === wTelemetry) { Theme.widgetTelemetryX = nx; Theme.widgetTelemetryY = ny; }
+            else if (tgt === wWeather) { Theme.widgetWeatherX = nx; Theme.widgetWeatherY = ny; }
+            else if (tgt === wDate) { Theme.widgetDateX = nx; Theme.widgetDateY = ny; }
+            else if (tgt === wMedia) { Theme.widgetMediaX = nx; Theme.widgetMediaY = ny; }
+            else if (tgt === wCalendar) { Theme.widgetCalendarX = nx; Theme.widgetCalendarY = ny; }
+            else if (tgt === wNetwork) { Theme.widgetNetworkX = nx; Theme.widgetNetworkY = ny; }
+            else if (tgt === wAudio) { Theme.widgetAudioX = nx; Theme.widgetAudioY = ny; }
+            else if (tgt === wNotes) { Theme.widgetNotesX = nx; Theme.widgetNotesY = ny; }
+            else if (tgt === wGpu) { Theme.widgetGpuX = nx; Theme.widgetGpuY = ny; }
+            else if (tgt === wShortcuts) { Theme.widgetShortcutsX = nx; Theme.widgetShortcutsY = ny; }
+            else if (tgt === wGame) { Theme.widgetGameX = nx; Theme.widgetGameY = ny; }
+            else if (tgt === wPomodoro) { Theme.widgetPomodoroX = nx; Theme.widgetPomodoroY = ny; }
+            else if (tgt === wGallery) { Theme.widgetGalleryX = nx; Theme.widgetGalleryY = ny; }
+            else if (tgt === wVisualizer) { Theme.widgetVisualizerX = nx; Theme.widgetVisualizerY = ny; }
+            else if (tgt === wOrb) { Theme.widgetOrbX = nx; Theme.widgetOrbY = ny; }
+            else if (tgt === wCompass) { Theme.widgetCompassX = nx; Theme.widgetCompassY = ny; }
+            else if (tgt === wQuote) { Theme.widgetQuoteX = nx; Theme.widgetQuoteY = ny; }
+            else if (tgt === wTodo) { Theme.widgetTodoX = nx; Theme.widgetTodoY = ny; }
+            else if (tgt === wTimeProg) { Theme.widgetTimeProgX = nx; Theme.widgetTimeProgY = ny; }
+            else if (tgt === wGauge) { Theme.widgetGaugeX = nx; Theme.widgetGaugeY = ny; }
+            else if (tgt === wWeatherPill) { Theme.widgetWeatherPillX = nx; Theme.widgetWeatherPillY = ny; }
+            else if (tgt === wCircleVis) { Theme.widgetCircleVisX = nx; Theme.widgetCircleVisY = ny; }
+            else if (tgt === wAphelioDisc) { Theme.widgetAphelioDiscX = nx; Theme.widgetAphelioDiscY = ny; }
         }
 
         Connections {
@@ -118,7 +154,7 @@ Scope {
             x: Theme.widgetEditMode ? (368 + Math.max(12, ((desktopWin.width - 368) - width * editScale) / 2)) : 0
             y: Theme.widgetEditMode ? (112 + Math.max(8, ((desktopWin.height - 130) - height * editScale) / 2)) : 0
             radius: Theme.widgetEditMode ? 24 : 0
-            color: "#05070d"
+            color: (Theme.widgetEditMode || desktopWin.srcA !== "" || desktopWin.srcB !== "") ? "#05070d" : "transparent"
             border.width: Theme.widgetEditMode ? 2 : 0
             border.color: Theme.accent
             clip: true
@@ -260,7 +296,10 @@ Scope {
                         tgt.x = Math.abs(rawX - nearX) <= 12 ? nearX : Math.round(rawX);
                         tgt.y = Math.max(desktopWin.minWidgetY, Math.abs(rawY - nearY) <= 12 ? nearY : Math.round(rawY));
                     }
-                    onReleased: Theme.settingsChanged()
+                    onReleased: {
+                        desktopWin.persistWidgetPos(chromeRoot.parent);
+                        Theme.settingsChanged();
+                    }
                 }
 
                 Rectangle {
@@ -394,7 +433,10 @@ Scope {
                             const ns = Math.max(0.65, Math.min(1.85, startScale + delta));
                             chromeRoot.resized(ns);
                         }
-                        onReleased: Theme.settingsChanged()
+                        onReleased: {
+                        desktopWin.persistWidgetPos(chromeRoot.parent);
+                        Theme.settingsChanged();
+                    }
                     }
                 }
             }

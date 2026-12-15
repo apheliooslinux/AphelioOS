@@ -378,6 +378,7 @@ ShellRoot {
                         root.applyDynamicTheme(Theme.currentWallpaper);
                     }
                 } catch (e) {}
+                Theme.settingsLoaded = true;
                 root.scanWallpapers();
             }
         }

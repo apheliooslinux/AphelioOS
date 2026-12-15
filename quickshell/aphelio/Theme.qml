@@ -297,6 +297,7 @@ QtObject {
     property int pendingUpdates: 0
 
     property string currentWallpaper: "/usr/share/aphelio/assets/wallpapers/aphelio-eclipse.jpg"
+    property bool settingsLoaded: false
     property string wallpaperFolder: "/usr/share/aphelio/assets/wallpapers"
     property string colorScheme: "vibrant"
     property string wallpaperViewerStyle: "carousel" // "carousel" | "hexagon" | "compact"
