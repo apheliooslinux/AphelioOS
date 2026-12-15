@@ -1,5 +1,6 @@
 #!/bin/sh
 export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 # Usa gtk3 en vez de kde para evitar segfault en libKF6IconThemes (KIconLoader) y mantener iconos Papirus-Dark
 export QT_QPA_PLATFORMTHEME=gtk3
 if [ -d /usr/share/icons/Papirus-Dark ] && command -v gsettings >/dev/null 2>&1; then
