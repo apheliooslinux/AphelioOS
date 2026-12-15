@@ -48,9 +48,11 @@ PanelWindow {
     readonly property string mediaArtist: activePlayer ? (activePlayer.trackArtist || "MPRIS Wayland") : "Ningún reproductor"
 
     // Paleta suavizada derivada del tema actual (sin saturación excesiva)
-    readonly property color softAccent: Qt.rgba(Theme.accentLight.r * 0.45 + 0.88 * 0.55, Theme.accentLight.g * 0.45 + 0.89 * 0.55, Theme.accentLight.b * 0.45 + 0.92 * 0.55, 1.0)
-    readonly property color softAccentDim: Qt.rgba(Theme.accent.r * 0.50 + 0.45 * 0.50, Theme.accent.g * 0.50 + 0.46 * 0.50, Theme.accent.b * 0.50 + 0.50 * 0.50, 0.65)
-    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10)
+    readonly property color softAccent: Qt.rgba(Theme.accentLight.r * 0.28 + 0.88 * 0.72, Theme.accentLight.g * 0.28 + 0.89 * 0.72, Theme.accentLight.b * 0.28 + 0.92 * 0.72, 1.0)
+    readonly property color softAccentDim: Qt.rgba(Theme.accent.r * 0.38 + 0.45 * 0.62, Theme.accent.g * 0.38 + 0.46 * 0.62, Theme.accent.b * 0.38 + 0.50 * 0.62, 0.65)
+    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+    readonly property color cardGlassBg: Qt.rgba(10/255 + Theme.accent.r * 0.05, 12/255 + Theme.accent.g * 0.05, 18/255 + Theme.accent.b * 0.06, 0.76)
+    readonly property color cardGlassBorder: Qt.rgba(softAccent.r, softAccent.g, softAccent.b, 0.18)
 
     Process {
         id: sysLockProc
@@ -606,9 +608,9 @@ PanelWindow {
                     width: parent.width
                     height: 76
                     radius: 20
-                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    color: lockWin.cardGlassBg
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.color: lockWin.cardGlassBorder
 
                     Row {
                         anchors.fill: parent
@@ -638,9 +640,9 @@ PanelWindow {
                     width: parent.width
                     height: 174
                     radius: 20
-                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    color: lockWin.cardGlassBg
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.color: lockWin.cardGlassBorder
 
                     Column {
                         anchors.fill: parent
@@ -723,9 +725,9 @@ PanelWindow {
                     width: parent.width
                     height: 94
                     radius: 20
-                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    color: lockWin.cardGlassBg
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.color: lockWin.cardGlassBorder
 
                     Column {
                         anchors.fill: parent
@@ -842,11 +844,11 @@ PanelWindow {
                     scale: Theme.lockAuthScale
                     transform: Translate { id: authShakeX; x: 0 }
                     radius: 26
-                    color: Qt.rgba(10/255, 12/255, 16/255, 0.88)
+                    color: lockWin.cardGlassBg
                     border.width: 1
                     border.color: lockWin.errorMsg.length > 0 && !lockWin.authenticating && lockWin.animPhase !== "unlocking"
                         ? "#f43f5e"
-                        : Qt.rgba(1, 1, 1, 0.10)
+                        : lockWin.cardGlassBorder
 
                     Column {
                         anchors.fill: parent
@@ -893,7 +895,7 @@ PanelWindow {
                             color: Qt.rgba(1, 1, 1, 0.04)
                             border.width: 1
                             border.color: pwdInput.activeFocus
-                                ? Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.42)
+                                ? Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.26)
                                 : Qt.rgba(1, 1, 1, 0.10)
 
                             Text {
@@ -911,6 +913,7 @@ PanelWindow {
                                 echoMode: TextInput.Password
                                 color: "transparent"
                                 cursorVisible: false
+                                cursorDelegate: Item { width: 0; height: 0 }
                                 selectionColor: "transparent"
                                 selectedTextColor: "transparent"
                                 font.family: Theme.fontSans; font.pixelSize: 12
@@ -1014,9 +1017,9 @@ PanelWindow {
                                 id: enterBtn
                                 anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
                                 width: 34; height: 34; radius: 17
-                                color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.18)
+                                color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.14)
                                 border.width: 1
-                                border.color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.36)
+                                border.color: Qt.rgba(lockWin.softAccent.r, lockWin.softAccent.g, lockWin.softAccent.b, 0.28)
                                 Text { anchors.centerIn: parent; text: "›"; color: "#f4f4f5"; font.pixelSize: 18; font.bold: true }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lockWin.submitPassword() }
                             }
@@ -1089,9 +1092,9 @@ PanelWindow {
                             width: 145
                             height: 108
                             radius: 20
-                            color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                            color: lockWin.cardGlassBg
                             border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.08)
+                            border.color: lockWin.cardGlassBorder
 
                             Column {
                                 anchors.centerIn: parent
@@ -1154,9 +1157,9 @@ PanelWindow {
                     width: parent.width
                     height: 140
                     radius: 20
-                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    color: lockWin.cardGlassBg
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.08)
+                    border.color: lockWin.cardGlassBorder
 
                     Column {
                         anchors.fill: parent
