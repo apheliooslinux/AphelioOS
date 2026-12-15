@@ -29,6 +29,12 @@ if [[ ! -d /run/archiso/bootmnt && ! -f /tmp/.aphelio_session_unlocked ]]; then
     export APHELIO_START_LOCKED=1
 fi
 
+# Transición síncrona al cambiar de compositor (evita mostrar el escritorio antes de la animación)
+if [[ -f /tmp/.aphelio_bigbang_in ]]; then
+    rm -f /tmp/.aphelio_bigbang_in
+    export APHELIO_BIGBANG_IN=1
+fi
+
 CONF_DIR="${HOME}/.config/aphelio"
 LABWC_DIR="${CONF_DIR}/labwc"
 mkdir -p "${LABWC_DIR}"
@@ -464,6 +470,16 @@ hotkey-overlay {
 window-rule {
     geometry-corner-radius 14
     clip-to-geometry true
+}
+
+layer-rule {
+    match namespace="^wallpaper$"
+    place-within-backdrop true
+}
+
+layer-rule {
+    match namespace="^aphelio-desktop-surface$"
+    place-within-backdrop true
 }
 
 prefer-no-csd

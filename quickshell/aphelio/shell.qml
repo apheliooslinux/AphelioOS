@@ -1303,10 +1303,10 @@ ShellRoot {
         onTriggered: Theme.screenshotFlash = false
     }
 
-    // Detectar compositor activo y explosión Big Bang si venimos de un cambio
+    // Detectar compositor activo
     Process {
         id: detectCompositorProc
-        command: ["bash", "-c", "if [ -n \"$NIRI_SOCKET\" ]; then echo COMP:niri; elif [ -n \"$HYPRLAND_INSTANCE_SIGNATURE\" ]; then echo COMP:hyprland; else echo COMP:labwc; fi; if [ -f /tmp/.aphelio_bigbang_in ]; then rm -f /tmp/.aphelio_bigbang_in; echo BIGBANG:1; fi"]
+        command: ["bash", "-c", "if [ -n \"$NIRI_SOCKET\" ]; then echo COMP:niri; elif [ -n \"$HYPRLAND_INSTANCE_SIGNATURE\" ]; then echo COMP:hyprland; else echo COMP:labwc; fi"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -1314,7 +1314,6 @@ ShellRoot {
                 for (let i = 0; i < lines.length; i++) {
                     const l = lines[i].trim();
                     if (l.indexOf("COMP:") === 0) Theme.activeCompositor = l.slice(5);
-                    else if (l === "BIGBANG:1") Theme.bigBangPhase = "explode";
                 }
             }
         }

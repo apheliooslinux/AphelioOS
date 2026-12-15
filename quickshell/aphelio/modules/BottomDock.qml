@@ -8,7 +8,7 @@ import "../components"
 PanelWindow {
     id: bottomDockWin
 
-    visible: Theme.dockEnabled
+    visible: Theme.dockEnabled && !Theme.locked
 
     anchors {
         bottom: true

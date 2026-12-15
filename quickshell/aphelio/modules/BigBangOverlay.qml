@@ -21,26 +21,82 @@ PanelWindow {
     WlrLayershell.namespace: "aphelio-bigbang"
 
     property real progress: 0.0
-    property var particles: []
+    property var stars: []
     signal implosionCompleted()
 
-    function initParticles() {
+    function initStars() {
         const list = [];
-        for (let i = 0; i < 84; i++) {
-            const ang = (i / 84) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-            const dist = 0.35 + Math.random() * 0.75;
-            const sz = 1.4 + Math.random() * 2.8;
-            const kind = i % 3;
-            list.push({ a: ang, d: dist, s: sz, k: kind, spin: (Math.random() - 0.5) * 2.4 });
+        for (let i = 0; i < 90; i++) {
+            list.push({
+                x: Math.random(),
+                y: Math.random(),
+                r: 0.7 + Math.random() * 1.9,
+                a: 0.25 + Math.random() * 0.65,
+                tint: i % 4
+            });
         }
-        particles = list;
+        stars = list;
+    }
+
+    function drawGear(ctx, cx, cy, rOuter, rInner, teeth, rot, strokeCol, fillCol, spokeCount) {
+        const step = (Math.PI * 2) / teeth;
+        const toothDepth = Math.max(6, (rOuter - rInner) * 0.22);
+        const rBase = rOuter - toothDepth;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+
+        // Dientes del engranaje
+        ctx.beginPath();
+        for (let i = 0; i < teeth; i++) {
+            const a0 = i * step;
+            const a1 = a0 + step * 0.22;
+            const a2 = a0 + step * 0.34;
+            const a3 = a0 + step * 0.66;
+            const a4 = a0 + step * 0.78;
+            if (i === 0) ctx.moveTo(Math.cos(a0) * rBase, Math.sin(a0) * rBase);
+            else ctx.lineTo(Math.cos(a0) * rBase, Math.sin(a0) * rBase);
+            ctx.lineTo(Math.cos(a1) * rBase, Math.sin(a1) * rBase);
+            ctx.lineTo(Math.cos(a2) * rOuter, Math.sin(a2) * rOuter);
+            ctx.lineTo(Math.cos(a3) * rOuter, Math.sin(a3) * rOuter);
+            ctx.lineTo(Math.cos(a4) * rBase, Math.sin(a4) * rBase);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = strokeCol;
+        ctx.stroke();
+
+        // Aro interior recortado visualmente
+        ctx.beginPath();
+        ctx.arc(0, 0, rInner, 0, Math.PI * 2);
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Radios orbitales
+        if (spokeCount > 0) {
+            for (let s = 0; s < spokeCount; s++) {
+                const sa = (s / spokeCount) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(sa) * (rInner * 0.28), Math.sin(sa) * (rInner * 0.28));
+                ctx.lineTo(Math.cos(sa) * rInner, Math.sin(sa) * rInner);
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+            }
+        }
+
+        ctx.restore();
     }
 
     onProgressChanged: bbCanvas.requestPaint()
 
     onVisibleChanged: {
         if (visible) {
-            if (particles.length === 0) initParticles();
+            if (stars.length === 0) initStars();
             progress = 0.0;
             if (Theme.bigBangPhase === "implode") {
                 implodeAnim.restart();
@@ -56,7 +112,7 @@ PanelWindow {
         property: "progress"
         from: 0.0
         to: 1.0
-        duration: 680
+        duration: 720
         easing.type: Easing.InOutCubic
         onStopped: {
             if (Theme.bigBangPhase === "implode" && bbWin.progress >= 0.99) {
@@ -68,14 +124,14 @@ PanelWindow {
     SequentialAnimation {
         id: explodeAnim
         PropertyAction { target: bbWin; property: "progress"; value: 0.0 }
-        // Breve pausa opaca para que el nuevo compositor y el wallpaper terminen su primer frame sin flash
-        PauseAnimation { duration: 220 }
+        // Pausa opaca inicial para que compositor + wallpaper terminen su primer frame sin flash
+        PauseAnimation { duration: 240 }
         NumberAnimation {
             target: bbWin
             property: "progress"
             from: 0.0
             to: 1.0
-            duration: 860
+            duration: 920
             easing.type: Easing.OutQuart
         }
         onStopped: {
@@ -85,13 +141,13 @@ PanelWindow {
         }
     }
 
-    // Velo cósmico profundo sin destellos blancos agresivos
+    // Velo de universo profundo (#04060c)
     Rectangle {
         anchors.fill: parent
         color: "#04060c"
         opacity: Theme.bigBangPhase === "implode"
-            ? Math.min(1.0, Math.pow(bbWin.progress, 0.8))
-            : (Theme.bigBangPhase === "explode" ? Math.max(0.0, 1.0 - Math.pow(bbWin.progress, 1.15)) : 0.0)
+            ? Math.min(1.0, Math.pow(bbWin.progress, 0.72))
+            : (Theme.bigBangPhase === "explode" ? Math.max(0.0, 1.0 - Math.pow(bbWin.progress, 1.25)) : 0.0)
     }
 
     Canvas {
@@ -105,7 +161,6 @@ PanelWindow {
 
             const cx = width / 2;
             const cy = height / 2;
-            const maxR = Math.hypot(cx, cy);
             const p = bbWin.progress;
             const isImp = (Theme.bigBangPhase === "implode");
 
@@ -114,62 +169,92 @@ PanelWindow {
             const colA = "rgba(" + Math.round(acc.r * 255) + "," + Math.round(acc.g * 255) + "," + Math.round(acc.b * 255) + ",";
             const colL = "rgba(" + Math.round(accL.r * 255) + "," + Math.round(accL.g * 255) + "," + Math.round(accL.b * 255) + ",";
 
-            // 1. Portal orbital suave (sin flash blanco)
-            const t = isImp ? (1.0 - p) : p;
-            const ringR = Math.max(8, maxR * Math.pow(t, 0.78));
-            const ringAlpha = isImp ? (0.55 * Math.sin(p * Math.PI)) : ((1.0 - p) * 0.65);
+            const uiAlpha = isImp
+                ? Math.min(1.0, Math.sin(p * Math.PI * 0.5) * 1.15)
+                : Math.max(0.0, 1.0 - Math.pow(p, 0.95));
 
-            const halo = ctx.createRadialGradient(cx, cy, Math.max(1, ringR * 0.65), cx, cy, ringR * 1.25);
-            halo.addColorStop(0.0, "rgba(0,0,0,0)");
-            halo.addColorStop(0.5, colA + (ringAlpha * 0.45) + ")");
-            halo.addColorStop(0.85, colL + (ringAlpha * 0.75) + ")");
-            halo.addColorStop(1.0, "rgba(0,0,0,0)");
-            ctx.fillStyle = halo;
+            // 1. Campo estelar profundo
+            const st = bbWin.stars;
+            for (let i = 0; i < st.length; i++) {
+                const s = st[i];
+                const alpha = s.a * uiAlpha;
+                ctx.fillStyle = s.tint === 0
+                    ? ("rgba(241,245,249," + alpha + ")")
+                    : (s.tint === 1 ? (colL + alpha + ")") : (colA + alpha + ")"));
+                ctx.beginPath();
+                ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. Nebulosa central suave
+            const baseR = Math.min(width, height) * 0.34;
+            const gearScale = isImp ? (1.28 - 0.28 * p) : (1.0 + 0.42 * p);
+            const nebR = baseR * gearScale * 1.45;
+            const neb = ctx.createRadialGradient(cx, cy, 4, cx, cy, nebR);
+            neb.addColorStop(0.0, colL + (0.24 * uiAlpha) + ")");
+            neb.addColorStop(0.5, colA + (0.14 * uiAlpha) + ")");
+            neb.addColorStop(1.0, "rgba(0,0,0,0)");
+            ctx.fillStyle = neb;
             ctx.beginPath();
-            ctx.arc(cx, cy, ringR * 1.25, 0, Math.PI * 2);
+            ctx.arc(cx, cy, nebR, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.strokeStyle = colL + ringAlpha + ")";
-            ctx.lineWidth = Math.max(1.5, isImp ? (2 + 6 * p) : (10 * (1.0 - p)));
-            ctx.beginPath();
-            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-            ctx.stroke();
+            // 3. Engranajes cósmicos entrelazados (Astrolabio del Universo)
+            const spin = isImp ? (p * Math.PI * 0.75) : (Math.PI * 0.75 + p * Math.PI * 0.95);
 
-            // Segundo anillo orbital interno
-            const innerR = Math.max(4, ringR * 0.52);
-            ctx.strokeStyle = colA + (ringAlpha * 0.6) + ")";
+            // Anillo exterior graduado
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-spin * 0.35);
+            const ringR = baseR * 1.18 * gearScale;
+            ctx.strokeStyle = colA + (0.45 * uiAlpha) + ")";
             ctx.lineWidth = 1.5;
+            ctx.setLineDash([8, 10]);
             ctx.beginPath();
-            ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+            ctx.arc(0, 0, ringR, 0, Math.PI * 2);
             ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
 
-            // 2. Estelas estelares suaves (warp streaks)
-            const pts = bbWin.particles;
-            for (let i = 0; i < pts.length; i++) {
-                const st = pts[i];
-                const r = isImp
-                    ? maxR * st.d * Math.pow(1.0 - p, 1.25)
-                    : maxR * st.d * Math.pow(p, 0.75);
-                const rTail = isImp
-                    ? Math.min(maxR, r + 28 * p)
-                    : Math.max(0, r - 36 * (1.0 - p));
-                const ang = st.a + (isImp ? p * st.spin * 0.35 : (1.0 - p) * st.spin * 0.25);
-                const x1 = cx + Math.cos(ang) * r;
-                const y1 = cy + Math.sin(ang) * r;
-                const x2 = cx + Math.cos(ang) * rTail;
-                const y2 = cy + Math.sin(ang) * rTail;
-                const alpha = isImp ? (0.75 * Math.sin(p * Math.PI * 0.92)) : (0.85 * (1.0 - p));
+            // Engranaje Mayor (24 dientes, horario)
+            drawGear(
+                ctx, cx, cy,
+                baseR * 0.98 * gearScale,
+                baseR * 0.72 * gearScale,
+                24, spin,
+                colL + (0.78 * uiAlpha) + ")",
+                colA + (0.08 * uiAlpha) + ")",
+                6
+            );
 
-                ctx.strokeStyle = st.k === 0
-                    ? ("rgba(226,232,240," + alpha + ")")
-                    : (st.k === 1 ? (colL + alpha + ")") : (colA + alpha + ")"));
-                ctx.lineWidth = st.s * 0.85;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.moveTo(x1, y1);
-                ctx.lineTo(x2, y2);
-                ctx.stroke();
-            }
+            // Engranaje Planetario Medio (16 dientes, antihorario)
+            drawGear(
+                ctx, cx, cy,
+                baseR * 0.64 * gearScale,
+                baseR * 0.44 * gearScale,
+                16, -spin * 1.5,
+                colA + (0.85 * uiAlpha) + ")",
+                colL + (0.12 * uiAlpha) + ")",
+                4
+            );
+
+            // Engranaje Núcleo (10 dientes, horario rápido)
+            drawGear(
+                ctx, cx, cy,
+                baseR * 0.36 * gearScale,
+                baseR * 0.20 * gearScale,
+                10, spin * 2.2,
+                "rgba(241,245,249," + (0.9 * uiAlpha) + ")",
+                colL + (0.22 * uiAlpha) + ")",
+                3
+            );
+
+            // Núcleo luminoso central
+            const coreR = Math.max(4, baseR * 0.08 * gearScale);
+            ctx.fillStyle = "rgba(248,250,252," + (0.92 * uiAlpha) + ")";
+            ctx.beginPath();
+            ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+            ctx.fill();
         }
     }
 }
