@@ -152,7 +152,9 @@ PanelWindow {
             animPhase = "locking";
             backdropVisible = true;
             heroEmblem.playIntroDraw();
-            lockIntroTimer.restart();
+            heroEmblem.runPlanetOrbit(680, function() {
+                if (lockWin.animPhase === "locking") lockWin.animPhase = "idle";
+            });
             focusTimer.restart();
         } else if (visible && Theme.lockEditMode) {
             tickLock();
@@ -436,18 +438,18 @@ PanelWindow {
         onClicked: pwdInput.forceActiveFocus()
     }
 
-    // Emblema Orbital Hero (Entrada unificada suave -> Órbita al desbloquear)
+    // Emblema Orbital Hero (Bloqueo = espejo exacto del desbloqueo)
     AphelioEmblem {
         id: heroEmblem
         z: 35
         anchors.horizontalCenter: parent.horizontalCenter
-        y: lockWin.animPhase === "unlocking"
+        y: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking")
             ? (parent.height * 0.45 - height / 2)
             : Math.max(48, bentoRow.y - height * 0.82)
-        emblemScale: lockWin.animPhase === "locking" ? 0.72 : (lockWin.animPhase === "unlocking" ? 1.12 : 0.58)
-        opacity: (lockWin.backdropVisible && lockWin.animPhase !== "locking") ? 1.0 : 0.0
+        emblemScale: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 1.12 : 0.58
+        opacity: lockWin.backdropVisible ? 1.0 : 0.0
         Behavior on y { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
-        Behavior on emblemScale { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
+        Behavior on emblemScale { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
     }
 
@@ -486,37 +488,58 @@ PanelWindow {
             }
         }
 
-        Rectangle {
+        Row {
             visible: Theme.lockShowPower
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            height: 30
-            width: topPwrRow.implicitWidth + 20
-            radius: 15
-            color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
-            border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            spacing: 8
 
-            Row {
-                id: topPwrRow
-                anchors.centerIn: parent
-                spacing: 6
-                Repeater {
-                    model: [
-                        { icon: "󰤄", cmd: "systemctl suspend", tip: "Suspender" },
-                        { icon: "󰜉", cmd: "systemctl reboot", tip: "Reiniciar" },
-                        { icon: "󰐥", cmd: "systemctl poweroff", tip: "Apagar" }
-                    ]
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: 24; height: 24; radius: 12
-                        color: pwrHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-                        Text { anchors.centerIn: parent; text: modelData.icon; color: pwrHov.hovered ? "#f4f4f5" : "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 12 }
-                        HoverHandler { id: pwrHov }
-                        MouseArea {
-                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["sh", "-c", modelData.cmd])
+            Repeater {
+                model: [
+                    { icon: "󰤄", label: "Suspender", cmd: "systemctl suspend", hovCol: "#38bdf8" },
+                    { icon: "󰜉", label: "Reiniciar", cmd: "systemctl reboot", hovCol: "#fbbf24" },
+                    { icon: "󰐥", label: "Apagar", cmd: "systemctl poweroff", hovCol: "#fb7185" }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    height: 30
+                    width: pwrLblRow.implicitWidth + 20
+                    radius: 15
+                    color: pwrHov.hovered
+                        ? Qt.rgba(1, 1, 1, 0.14)
+                        : lockWin.cardGlassBg
+                    border.width: 1
+                    border.color: pwrHov.hovered ? modelData.hovCol : lockWin.cardGlassBorder
+                    scale: pwrHov.hovered ? 1.03 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                    Row {
+                        id: pwrLblRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.icon
+                            color: pwrHov.hovered ? modelData.hovCol : lockWin.softAccent
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
                         }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: pwrHov.hovered ? "#ffffff" : "#d4d4d8"
+                            font.family: Theme.fontSans
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+                    }
+
+                    HoverHandler { id: pwrHov }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["sh", "-c", modelData.cmd])
                     }
                 }
             }
@@ -597,13 +620,13 @@ PanelWindow {
             id: bentoRow
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: lockWin.animPhase === "unlocking" ? -10 : (lockWin.animPhase === "locking" ? 10 : 24)
+            anchors.verticalCenterOffset: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? -10 : 24
             spacing: 22
-            scale: lockWin.animPhase === "unlocking" ? 0.94 : (lockWin.animPhase === "locking" ? 1.05 : 1.0)
+            scale: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.94 : 1.0
             opacity: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
-            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
 
             // ─── COLUMNA IZQUIERDA: Clima + apheliofetch + Now Playing ───
             Column {

@@ -2463,9 +2463,21 @@ PanelWindow {
                         spacing: 10
 
                         Repeater {
-                            model: (Theme.folderWallpapers && Theme.folderWallpapers.length > 0)
-                                ? Theme.folderWallpapers.map(x => x.path)
-                                : Theme.recentWallpapers
+                            model: {
+                                const rec = [];
+                                const seen = {};
+                                const list = Theme.recentWallpapers || [];
+                                for (let i = 0; i < list.length && rec.length < 5; i++) {
+                                    const p = String(list[i] || "").trim();
+                                    if (p && !seen[p]) { seen[p] = true; rec.push(p); }
+                                }
+                                const fld = Theme.folderWallpapers || [];
+                                for (let j = 0; j < fld.length && rec.length < 5; j++) {
+                                    const p = String(fld[j].path || "").trim();
+                                    if (p && !seen[p]) { seen[p] = true; rec.push(p); }
+                                }
+                                return rec;
+                            }
 
                             delegate: ClippingRectangle {
                                 required property string modelData

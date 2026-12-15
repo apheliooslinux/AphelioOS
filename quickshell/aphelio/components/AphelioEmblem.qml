@@ -216,20 +216,25 @@ Item {
         }
     }
 
+    FontLoader {
+        id: emblemAnurati
+        source: Qt.resolvedUrl("../assets/fonts/Anurati-Regular.otf")
+    }
+
     Column {
         visible: root.showWordmark
         anchors.top: emblemCanvas.bottom
-        anchors.topMargin: -4
+        anchors.topMargin: 2
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 6
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "aphelio"
+            text: "APHELIO"
             color: "#ffffff"
-            font.family: Theme.fontSans
-            font.pixelSize: 34
-            font.weight: Font.Light
+            font.family: emblemAnurati.status === FontLoader.Ready ? emblemAnurati.name : Theme.fontSans
+            font.pixelSize: 28
+            font.letterSpacing: 7
         }
 
         Text {
@@ -237,8 +242,8 @@ Item {
             text: "O S"
             color: "#cbd5e1"
             font.family: Theme.fontMono
-            font.pixelSize: 11
-            font.letterSpacing: 4.5
+            font.pixelSize: 10
+            font.letterSpacing: 6
         }
     }
 }
