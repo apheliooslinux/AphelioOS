@@ -56,8 +56,8 @@ PanelWindow {
         property: "progress"
         from: 0.0
         to: 1.0
-        duration: 780
-        easing.type: Easing.InCubic
+        duration: 680
+        easing.type: Easing.InOutCubic
         onStopped: {
             if (Theme.bigBangPhase === "implode" && bbWin.progress >= 0.99) {
                 bbWin.implosionCompleted();
@@ -65,14 +65,19 @@ PanelWindow {
         }
     }
 
-    NumberAnimation {
+    SequentialAnimation {
         id: explodeAnim
-        target: bbWin
-        property: "progress"
-        from: 0.0
-        to: 1.0
-        duration: 960
-        easing.type: Easing.OutExpo
+        PropertyAction { target: bbWin; property: "progress"; value: 0.0 }
+        // Breve pausa opaca para que el nuevo compositor y el wallpaper terminen su primer frame sin flash
+        PauseAnimation { duration: 220 }
+        NumberAnimation {
+            target: bbWin
+            property: "progress"
+            from: 0.0
+            to: 1.0
+            duration: 860
+            easing.type: Easing.OutQuart
+        }
         onStopped: {
             if (Theme.bigBangPhase === "explode" && bbWin.progress >= 0.99) {
                 Theme.bigBangPhase = "none";
@@ -80,13 +85,13 @@ PanelWindow {
         }
     }
 
-    // Fondo cósmico que se cierra a negro en implosión o se disuelve en explosión
+    // Velo cósmico profundo sin destellos blancos agresivos
     Rectangle {
         anchors.fill: parent
-        color: "#020305"
+        color: "#04060c"
         opacity: Theme.bigBangPhase === "implode"
-            ? Math.min(1.0, bbWin.progress * 1.15)
-            : (Theme.bigBangPhase === "explode" ? Math.max(0.0, 1.0 - Math.pow(bbWin.progress, 0.75)) : 0.0)
+            ? Math.min(1.0, Math.pow(bbWin.progress, 0.8))
+            : (Theme.bigBangPhase === "explode" ? Math.max(0.0, 1.0 - Math.pow(bbWin.progress, 1.15)) : 0.0)
     }
 
     Canvas {
@@ -109,61 +114,61 @@ PanelWindow {
             const colA = "rgba(" + Math.round(acc.r * 255) + "," + Math.round(acc.g * 255) + "," + Math.round(acc.b * 255) + ",";
             const colL = "rgba(" + Math.round(accL.r * 255) + "," + Math.round(accL.g * 255) + "," + Math.round(accL.b * 255) + ",";
 
-            // 1. Onda de choque / singularidad central
-            if (isImp) {
-                const ringR = maxR * (1.0 - p);
-                ctx.strokeStyle = colL + (0.65 * Math.sin(p * Math.PI)) + ")";
-                ctx.lineWidth = 3 + 10 * p;
-                ctx.beginPath();
-                ctx.arc(cx, cy, Math.max(2, ringR), 0, Math.PI * 2);
-                ctx.stroke();
+            // 1. Portal orbital suave (sin flash blanco)
+            const t = isImp ? (1.0 - p) : p;
+            const ringR = Math.max(8, maxR * Math.pow(t, 0.78));
+            const ringAlpha = isImp ? (0.55 * Math.sin(p * Math.PI)) : ((1.0 - p) * 0.65);
 
-                const coreR = 6 + 48 * Math.pow(p, 2.2);
-                const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * 2.4);
-                grad.addColorStop(0.0, "rgba(255,255,255," + Math.min(1.0, p * 1.2) + ")");
-                grad.addColorStop(0.4, colL + (0.75 * p) + ")");
-                grad.addColorStop(1.0, "rgba(0,0,0,0)");
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(cx, cy, coreR * 2.4, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                const waveR = maxR * Math.pow(p, 0.72);
-                const waveAlpha = Math.max(0.0, (1.0 - p) * 0.88);
-                ctx.strokeStyle = colL + waveAlpha + ")";
-                ctx.lineWidth = Math.max(1.5, 22 * (1.0 - p));
-                ctx.beginPath();
-                ctx.arc(cx, cy, Math.max(4, waveR), 0, Math.PI * 2);
-                ctx.stroke();
+            const halo = ctx.createRadialGradient(cx, cy, Math.max(1, ringR * 0.65), cx, cy, ringR * 1.25);
+            halo.addColorStop(0.0, "rgba(0,0,0,0)");
+            halo.addColorStop(0.5, colA + (ringAlpha * 0.45) + ")");
+            halo.addColorStop(0.85, colL + (ringAlpha * 0.75) + ")");
+            halo.addColorStop(1.0, "rgba(0,0,0,0)");
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(cx, cy, ringR * 1.25, 0, Math.PI * 2);
+            ctx.fill();
 
-                const flashR = 140 * (1.0 - p) + 12;
-                const fGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR * 2);
-                fGrad.addColorStop(0.0, "rgba(255,255,255," + (1.0 - p) + ")");
-                fGrad.addColorStop(0.45, colA + ((1.0 - p) * 0.7) + ")");
-                fGrad.addColorStop(1.0, "rgba(0,0,0,0)");
-                ctx.fillStyle = fGrad;
-                ctx.beginPath();
-                ctx.arc(cx, cy, flashR * 2, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            ctx.strokeStyle = colL + ringAlpha + ")";
+            ctx.lineWidth = Math.max(1.5, isImp ? (2 + 6 * p) : (10 * (1.0 - p)));
+            ctx.beginPath();
+            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            ctx.stroke();
 
-            // 2. Partículas estelares en espiral / estallido
+            // Segundo anillo orbital interno
+            const innerR = Math.max(4, ringR * 0.52);
+            ctx.strokeStyle = colA + (ringAlpha * 0.6) + ")";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 2. Estelas estelares suaves (warp streaks)
             const pts = bbWin.particles;
             for (let i = 0; i < pts.length; i++) {
                 const st = pts[i];
                 const r = isImp
-                    ? maxR * st.d * Math.pow(1.0 - p, 1.35)
-                    : maxR * st.d * Math.pow(p, 0.68);
-                const ang = st.a + (isImp ? p * st.spin : (1.0 - p) * st.spin * 0.5);
-                const x = cx + Math.cos(ang) * r;
-                const y = cy + Math.sin(ang) * r;
-                const alpha = isImp ? Math.sin(p * Math.PI * 0.9) : (1.0 - p);
-                ctx.fillStyle = st.k === 0
-                    ? ("rgba(255,255,255," + alpha + ")")
+                    ? maxR * st.d * Math.pow(1.0 - p, 1.25)
+                    : maxR * st.d * Math.pow(p, 0.75);
+                const rTail = isImp
+                    ? Math.min(maxR, r + 28 * p)
+                    : Math.max(0, r - 36 * (1.0 - p));
+                const ang = st.a + (isImp ? p * st.spin * 0.35 : (1.0 - p) * st.spin * 0.25);
+                const x1 = cx + Math.cos(ang) * r;
+                const y1 = cy + Math.sin(ang) * r;
+                const x2 = cx + Math.cos(ang) * rTail;
+                const y2 = cy + Math.sin(ang) * rTail;
+                const alpha = isImp ? (0.75 * Math.sin(p * Math.PI * 0.92)) : (0.85 * (1.0 - p));
+
+                ctx.strokeStyle = st.k === 0
+                    ? ("rgba(226,232,240," + alpha + ")")
                     : (st.k === 1 ? (colL + alpha + ")") : (colA + alpha + ")"));
+                ctx.lineWidth = st.s * 0.85;
+                ctx.lineCap = "round";
                 ctx.beginPath();
-                ctx.arc(x, y, st.s * (isImp ? (1.0 + p * 0.6) : (1.3 - p * 0.5)), 0, Math.PI * 2);
-                ctx.fill();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
             }
         }
     }

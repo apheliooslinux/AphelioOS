@@ -10,7 +10,10 @@ TARGET="/etc/xdg/quickshell/aphelio"
 [ -f "$TARGET/shell.qml" ] || TARGET="$HOME/.config/quickshell/aphelio"
 
 case "${1:-}" in
-  "")         exec quickshell -p "${TARGET}" > /tmp/quickshell-aphelio.log 2>&1 ;;
+  "")
+    pkill -x quickshell 2>/dev/null || true
+    exec quickshell -p "${TARGET}" > /tmp/quickshell-aphelio.log 2>&1
+    ;;
   --launcher) exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleLauncher ;;
   --cc)       exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleControlCenter ;;
   --hub)      exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleHub ;;

@@ -17,6 +17,13 @@ export ELECTRON_OZONE_PLATFORM_HINT=auto
 export SDL_VIDEODRIVER=wayland,x11
 export XCURSOR_SIZE=24
 
+# Limpiar procesos huérfanos de sesiones/compositores anteriores
+pkill -f "labwc/autostart" 2>/dev/null || true
+pkill -x quickshell 2>/dev/null || true
+pkill -x swaybg 2>/dev/null || true
+pkill -x swayidle 2>/dev/null || true
+pkill -f "aphelio-snap-watch" 2>/dev/null || true
+
 CONF_DIR="${HOME}/.config/aphelio"
 LABWC_DIR="${CONF_DIR}/labwc"
 mkdir -p "${LABWC_DIR}"
@@ -394,10 +401,11 @@ elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then
 fi
 swaybg -i "${WP_PATH}" -m fill &
 (
-  while true; do
+  while pgrep -x labwc >/dev/null 2>&1; do
     ${SHELL_CMD}
     rc=\$?
     [ "\$rc" -eq 0 ] && break
+    pgrep -x labwc >/dev/null 2>&1 || break
     sleep 1
   done
 ) &
@@ -432,11 +440,16 @@ layout {
     gaps 12
     center-focused-column "never"
     default-column-width { proportion 0.5; }
+    background-color "#04060b"
     focus-ring {
         width 2
         active-color "#38bdf8"
         inactive-color "#1e293b"
     }
+}
+
+hotkey-overlay {
+    skip-at-startup
 }
 
 window-rule {
@@ -446,6 +459,7 @@ window-rule {
 
 prefer-no-csd
 
+spawn-at-startup "swaybg" "-i" "${WP_PATH}" "-m" "fill"
 spawn-at-startup "bash" "-c" "systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX; dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP; systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true"
 spawn-at-startup "bash" "-c" "if [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then /usr/lib/polkit-kde-authentication-agent-1 & elif [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ]; then /usr/lib/hyprpolkitagent/hyprpolkitagent & fi"
 spawn-at-startup "aphelio-shell"
@@ -490,6 +504,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE XDG_MENU_PREFIX")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP")
     hl.exec_cmd("systemctl --user start pipewire pipewire-pulse wireplumber >/dev/null 2>&1 || true")
+    hl.exec_cmd("swaybg -i '${WP_PATH}' -m fill")
     hl.exec_cmd("aphelio-shell")
 end)
 
@@ -506,6 +521,14 @@ hl.config({
     },
     decoration = {
         rounding = 14,
+    },
+    misc = {
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+    },
+    ecosystem = {
+        no_update_news = true,
+        no_donation_nag = true,
     },
     input = {
         kb_layout = "${XKB_DEFAULT_LAYOUT:-latam}",
@@ -532,7 +555,11 @@ end
 hl.bind("Print", hl.dsp.exec_cmd("aphelio-shell --shot"))
 EOF
     export XDG_CURRENT_DESKTOP=Hyprland
-    exec Hyprland -c "${HYPR_DIR}/hyprland.lua"
+    if command -v start-hyprland >/dev/null 2>&1; then
+        exec start-hyprland -- -c "${HYPR_DIR}/hyprland.lua"
+    else
+        exec Hyprland -c "${HYPR_DIR}/hyprland.lua"
+    fi
 fi
 
 exec labwc -C "${LABWC_DIR}"
