@@ -40,9 +40,9 @@ PanelWindow {
     property int sysTempVal: 24
     property bool showPassword: false
     property bool authenticating: false
-    property string animPhase: "idle"   // "idle" | "locking" | "unlocking"
+    property string animPhase: "locking"   // "idle" | "locking" | "unlocking"
     property bool backdropVisible: false
-    property bool emblemInCenter: false
+    property bool emblemInCenter: true
 
     readonly property var activePlayer: (Mpris.players.values.length > 0) ? Mpris.players.values[0] : null
     readonly property string mediaLabel: activePlayer ? (activePlayer.trackTitle || "Reproduciendo") : "Sin reproducción activa"
@@ -161,6 +161,7 @@ PanelWindow {
         } else if (visible && Theme.lockEditMode) {
             tickLock();
             animPhase = "idle";
+            emblemInCenter = false;
             backdropVisible = true;
             errorMsg = "";
             authenticating = false;
@@ -171,7 +172,8 @@ PanelWindow {
             authenticating = false;
             errorMsg = "";
             pwdInput.text = "";
-            animPhase = "idle";
+            animPhase = "locking";
+            emblemInCenter = true;
             backdropVisible = false;
         }
     }
