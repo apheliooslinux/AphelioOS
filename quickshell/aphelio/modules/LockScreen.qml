@@ -42,17 +42,19 @@ PanelWindow {
     property bool authenticating: false
     property string animPhase: "idle"   // "idle" | "locking" | "unlocking"
     property bool backdropVisible: false
+    property bool emblemInCenter: false
 
     readonly property var activePlayer: (Mpris.players.values.length > 0) ? Mpris.players.values[0] : null
     readonly property string mediaLabel: activePlayer ? (activePlayer.trackTitle || "Reproduciendo") : "Sin reproducción activa"
     readonly property string mediaArtist: activePlayer ? (activePlayer.trackArtist || "MPRIS Wayland") : "Ningún reproductor"
 
-    // Paleta suavizada derivada del tema actual (tarjetas con tinte del tema, entrada de clave calmada)
+    // Paleta suavizada derivada del tema actual (cristal translúcido suave, sin bordes rígidos)
     readonly property color softAccent: Qt.rgba(Theme.accentLight.r * 0.35 + 0.88 * 0.65, Theme.accentLight.g * 0.35 + 0.89 * 0.65, Theme.accentLight.b * 0.35 + 0.92 * 0.65, 1.0)
     readonly property color softAccentDim: Qt.rgba(Theme.accent.r * 0.50 + 0.45 * 0.50, Theme.accent.g * 0.50 + 0.46 * 0.50, Theme.accent.b * 0.50 + 0.50 * 0.50, 0.78)
-    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
-    readonly property color cardGlassBg: Qt.rgba(12/255 + Theme.accent.r * 0.16, 14/255 + Theme.accent.g * 0.16, 22/255 + Theme.accent.b * 0.19, 0.78)
-    readonly property color cardGlassBorder: Qt.rgba(Theme.accentLight.r * 0.55 + 0.45, Theme.accentLight.g * 0.55 + 0.45, Theme.accentLight.b * 0.55 + 0.45, 0.28)
+    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+    readonly property color cardGlassBg: Qt.rgba(14/255 + Theme.accent.r * 0.14, 16/255 + Theme.accent.g * 0.14, 24/255 + Theme.accent.b * 0.17, 0.58)
+    readonly property color cardGlassBgBot: Qt.rgba(8/255 + Theme.accent.r * 0.10, 10/255 + Theme.accent.g * 0.10, 16/255 + Theme.accent.b * 0.13, 0.44)
+    readonly property color cardGlassBorder: Qt.rgba(Theme.accentLight.r * 0.45 + 0.55, Theme.accentLight.g * 0.45 + 0.55, Theme.accentLight.b * 0.45 + 0.55, 0.14)
 
     Process {
         id: sysLockProc
@@ -119,10 +121,8 @@ PanelWindow {
         if (animPhase === "unlocking") return;
         lockWin.animPhase = "unlocking";
         lockWin.errorMsg = "Sesión desbloqueada";
-        heroEmblem.runPlanetOrbit(680, function() {
-            lockWin.backdropVisible = false;
-            unlockFinishTimer.restart();
-        });
+        // Primero desaparecen las tarjetas (240ms) para que el emblema nunca pase encima de las letras
+        unlockEmblemTimer.restart();
     }
 
     Connections {
@@ -150,10 +150,12 @@ PanelWindow {
             showPassword = false;
             pwdInput.text = "";
             animPhase = "locking";
+            emblemInCenter = true;
             backdropVisible = true;
             heroEmblem.playIntroDraw();
-            heroEmblem.runPlanetOrbit(680, function() {
-                if (lockWin.animPhase === "locking") lockWin.animPhase = "idle";
+            heroEmblem.runPlanetOrbit(560, function() {
+                lockWin.emblemInCenter = false;
+                lockIntroTimer.restart();
             });
             focusTimer.restart();
         } else if (visible && Theme.lockEditMode) {
@@ -176,17 +178,32 @@ PanelWindow {
 
     Timer {
         id: lockIntroTimer
-        interval: 60
+        interval: 240
         repeat: false
         onTriggered: if (lockWin.animPhase === "locking") lockWin.animPhase = "idle"
     }
 
     Timer {
+        id: unlockEmblemTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (lockWin.animPhase !== "unlocking") return;
+            lockWin.emblemInCenter = true;
+            heroEmblem.runPlanetOrbit(560, function() {
+                lockWin.backdropVisible = false;
+                unlockFinishTimer.restart();
+            });
+        }
+    }
+
+    Timer {
         id: unlockFinishTimer
-        interval: 520
+        interval: 460
         repeat: false
         onTriggered: {
             lockWin.animPhase = "idle";
+            lockWin.emblemInCenter = false;
             Theme.locked = false;
             Quickshell.execDetached(["touch", "/tmp/.aphelio_session_unlocked"]);
         }
@@ -438,19 +455,19 @@ PanelWindow {
         onClicked: pwdInput.forceActiveFocus()
     }
 
-    // Emblema Orbital Hero (Bloqueo = espejo exacto del desbloqueo)
+    // Emblema Orbital Hero (Se mueve al centro solo cuando las tarjetas ya están ocultas)
     AphelioEmblem {
         id: heroEmblem
         z: 35
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking")
+        y: lockWin.emblemInCenter
             ? (parent.height * 0.45 - height / 2)
             : Math.max(48, bentoRow.y - height * 0.82)
-        emblemScale: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 1.12 : 0.58
+        emblemScale: lockWin.emblemInCenter ? 1.12 : 0.58
         opacity: lockWin.backdropVisible ? 1.0 : 0.0
-        Behavior on y { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
-        Behavior on emblemScale { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+        Behavior on emblemScale { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 440; easing.type: Easing.OutCubic } }
     }
 
     // Cabecera superior estilo Bento (Pill Izquierda + Controles Energía Derecha)
@@ -620,13 +637,13 @@ PanelWindow {
             id: bentoRow
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? -10 : 24
+            anchors.verticalCenterOffset: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 8 : 24
             spacing: 22
-            scale: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.94 : 1.0
+            scale: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.96 : 1.0
             opacity: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
-            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
             // ─── COLUMNA IZQUIERDA: Clima + apheliofetch + Now Playing ───
             Column {
@@ -638,8 +655,11 @@ PanelWindow {
                 Rectangle {
                     width: parent.width
                     height: 76
-                    radius: 20
-                    color: lockWin.cardGlassBg
+                    radius: 24
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: lockWin.cardGlassBg }
+                        GradientStop { position: 1.0; color: lockWin.cardGlassBgBot }
+                    }
                     border.width: 1
                     border.color: lockWin.cardGlassBorder
 
@@ -670,8 +690,11 @@ PanelWindow {
                 Rectangle {
                     width: parent.width
                     height: 174
-                    radius: 20
-                    color: lockWin.cardGlassBg
+                    radius: 24
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: lockWin.cardGlassBg }
+                        GradientStop { position: 1.0; color: lockWin.cardGlassBgBot }
+                    }
                     border.width: 1
                     border.color: lockWin.cardGlassBorder
 
@@ -739,8 +762,11 @@ PanelWindow {
                     visible: Theme.lockShowMedia
                     width: parent.width
                     height: 94
-                    radius: 20
-                    color: lockWin.cardGlassBg
+                    radius: 24
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: lockWin.cardGlassBg }
+                        GradientStop { position: 1.0; color: lockWin.cardGlassBgBot }
+                    }
                     border.width: 1
                     border.color: lockWin.cardGlassBorder
 
@@ -858,8 +884,11 @@ PanelWindow {
                     height: 226
                     scale: Theme.lockAuthScale
                     transform: Translate { id: authShakeX; x: 0 }
-                    radius: 26
-                    color: lockWin.cardGlassBg
+                    radius: 28
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: lockWin.cardGlassBg }
+                        GradientStop { position: 1.0; color: lockWin.cardGlassBgBot }
+                    }
                     border.width: 1
                     border.color: lockWin.errorMsg.length > 0 && !lockWin.authenticating && lockWin.animPhase !== "unlocking"
                         ? "#f43f5e"
@@ -1106,8 +1135,11 @@ PanelWindow {
                             required property var modelData
                             width: 145
                             height: 108
-                            radius: 20
-                            color: lockWin.cardGlassBg
+                            radius: 24
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: lockWin.cardGlassBg }
+                                GradientStop { position: 1.0; color: lockWin.cardGlassBgBot }
+                            }
                             border.width: 1
                             border.color: lockWin.cardGlassBorder
 
@@ -1171,8 +1203,11 @@ PanelWindow {
                 Rectangle {
                     width: parent.width
                     height: 140
-                    radius: 20
-                    color: lockWin.cardGlassBg
+                    radius: 24
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: lockWin.cardGlassBg }
+                        GradientStop { position: 1.0; color: lockWin.cardGlassBgBot }
+                    }
                     border.width: 1
                     border.color: lockWin.cardGlassBorder
 
