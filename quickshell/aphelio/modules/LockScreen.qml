@@ -26,11 +26,18 @@ PanelWindow {
     WlrLayershell.keyboardFocus: Theme.locked ? WlrKeyboardFocus.Exclusive : (Theme.lockEditMode ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     WlrLayershell.namespace: "aphelio-lockscreen"
 
+    property var notifModel: null
     property string errorMsg: ""
     property string pendingPassword: ""
     property string hourMinText: ""
     property string secText: ""
     property string dateText: ""
+    property string daySpacedText: "M A R T E S"
+    property string fullDateText: ""
+    property string sysUptime: "activo"
+    property string sysKernel: "linux-aphelio"
+    property int sysDiskPct: 0
+    property int sysTempVal: 24
     property bool showPassword: false
     property bool authenticating: false
     property string animPhase: "idle"   // "idle" | "locking" | "unlocking"
@@ -39,6 +46,30 @@ PanelWindow {
     readonly property var activePlayer: (Mpris.players.values.length > 0) ? Mpris.players.values[0] : null
     readonly property string mediaLabel: activePlayer ? (activePlayer.trackTitle || "Reproduciendo") : "Sin reproducción activa"
     readonly property string mediaArtist: activePlayer ? (activePlayer.trackArtist || "MPRIS Wayland") : "Ningún reproductor"
+
+    Process {
+        id: sysLockProc
+        command: ["sh", "-c", "uptime -p | sed 's/^up //'; echo '---'; uname -r; echo '---'; df -h / | awk 'NR==2 {gsub(\"%\",\"\",$5); print $5}'"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = String(text || "").split("---");
+                if (parts.length >= 1 && parts[0].trim()) lockWin.sysUptime = parts[0].trim();
+                if (parts.length >= 2 && parts[1].trim()) lockWin.sysKernel = parts[1].trim();
+                if (parts.length >= 3) {
+                    const dp = parseInt(parts[2].trim());
+                    if (!isNaN(dp)) lockWin.sysDiskPct = dp;
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: lockWin.visible
+        onTriggered: sysLockProc.running = true
+    }
 
     function tickLock() {
         const n = new Date();
@@ -51,7 +82,13 @@ PanelWindow {
         secText = String(n.getSeconds()).padStart(2, "0");
         const days = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
         const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+        const monthsFull = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+        const dayUpper = days[n.getDay()].toUpperCase();
+        daySpacedText = dayUpper.split("").join(" ");
+        fullDateText = n.getDate() + " " + monthsFull[n.getMonth()] + ", " + n.getFullYear();
         dateText = days[n.getDay()] + ", " + n.getDate() + " " + months[n.getMonth()];
+        const tm = parseInt(String(Theme.tempStr).replace(/[^0-9]/g, ""));
+        if (!isNaN(tm)) sysTempVal = tm;
     }
 
     function submitPassword() {
@@ -92,6 +129,7 @@ PanelWindow {
     }
 
     onVisibleChanged: {
+        if (visible) sysLockProc.running = true;
         if (visible && Theme.locked) {
             Theme.lockEditMode = false;
             tickLock();
@@ -359,47 +397,85 @@ PanelWindow {
         onClicked: pwdInput.forceActiveFocus()
     }
 
-    // Emblema Orbital Hero (Arranque grande -> Reducción y anclaje superior)
+    // Emblema Orbital Hero (Arranque grande -> Anclaje limpio sobre la columna central)
     AphelioEmblem {
         id: heroEmblem
         z: 35
         anchors.horizontalCenter: parent.horizontalCenter
-        y: lockWin.animPhase === "locking" ? (parent.height * 0.46 - height / 2) : (parent.height * 0.16 - height / 2)
-        emblemScale: lockWin.animPhase === "locking" ? 1.32 : 0.88
+        y: lockWin.animPhase === "locking" ? (parent.height * 0.46 - height / 2) : Math.max(48, bentoRow.y - height * 0.82)
+        emblemScale: lockWin.animPhase === "locking" ? 1.28 : 0.58
         Behavior on y { NumberAnimation { duration: 1050; easing.type: Easing.OutCubic } }
     }
 
-    // Cabecera discreta superior
+    // Cabecera superior estilo Bento (Pill Izquierda + Controles Energía Derecha)
     Item {
         visible: Theme.lockShowTopPill
+        z: 40
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 28
-        anchors.leftMargin: 36
-        anchors.rightMargin: 36
-        height: 24
+        anchors.topMargin: 18
+        anchors.leftMargin: 32
+        anchors.rightMargin: 32
+        height: 32
         opacity: (Theme.locked || Theme.lockEditMode) ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 350 } }
 
-        Row {
+        Rectangle {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
-            Rectangle { width: 6; height: 6; radius: 3; color: "#34d399"; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "APHELIO OS"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 11; font.letterSpacing: 1.5; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "·"; color: "#52525b"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: lockWin.dateText; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+            height: 30
+            width: topLeftRow.implicitWidth + 24
+            radius: 15
+            color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+
+            Row {
+                id: topLeftRow
+                anchors.centerIn: parent
+                spacing: 8
+                Rectangle { width: 6; height: 6; radius: 3; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "APHELIO OS"; color: "#f4f4f5"; font.family: Theme.fontMono; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "·"; color: "#52525b"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Wayland Lock"; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+            }
         }
 
-        Text {
-            visible: Theme.lockShowClock
+        Rectangle {
+            visible: Theme.lockShowPower
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: Theme.lockShowSeconds ? (lockWin.hourMinText + ":" + lockWin.secText) : lockWin.hourMinText
-            color: "#e4e4e7"
-            font.family: Theme.fontMono
-            font.pixelSize: 12
+            height: 30
+            width: topPwrRow.implicitWidth + 20
+            radius: 15
+            color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.08)
+
+            Row {
+                id: topPwrRow
+                anchors.centerIn: parent
+                spacing: 6
+                Repeater {
+                    model: [
+                        { icon: "󰤄", cmd: "systemctl suspend", tip: "Suspender" },
+                        { icon: "󰜉", cmd: "systemctl reboot", tip: "Reiniciar" },
+                        { icon: "󰐥", cmd: "systemctl poweroff", tip: "Apagar" }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: 24; height: 24; radius: 12
+                        color: pwrHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        Text { anchors.centerIn: parent; text: modelData.icon; color: pwrHov.hovered ? "#f4f4f5" : "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 12 }
+                        HoverHandler { id: pwrHov }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["sh", "-c", modelData.cmd])
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -466,163 +542,557 @@ PanelWindow {
         }
     }
 
-    // Contenedor Principal (Tarjeta Minimalista Cristal Obsidiana debajo del emblema)
+    // Contenedor Principal Bento 3 Columnas (Cero solapamientos)
     Item {
         id: lockCanvas
         anchors.fill: parent
         focus: Theme.lockEditMode
         Keys.onEscapePressed: if (Theme.lockEditMode) { Theme.lockEditMode = false; Theme.settingsChanged(); }
 
-        // Tarjeta de Desbloqueo / Login (Cristal Obsidiana exacto del HTML)
-        Rectangle {
-            id: authCard
-            width: 336
-            height: 248
-            x: Math.max(16, Math.min(lockCanvas.width - width - 16, lockCanvas.width / 2 - width / 2 + Theme.lockAuthX))
-            y: Math.max(120, Math.min(lockCanvas.height - height - 54, lockCanvas.height * 0.56 + Theme.lockAuthY))
-            scale: Theme.lockAuthScale
-            transform: Translate { id: authShakeX; x: 0 }
-            radius: 28
-            color: Qt.rgba(10/255, 12/255, 16/255, 0.86)
-            border.width: 1
-            border.color: lockWin.errorMsg.length > 0 && !lockWin.authenticating && lockWin.animPhase !== "unlocking"
-                ? "#f43f5e"
-                : Qt.rgba(1, 1, 1, 0.08)
+        Row {
+            id: bentoRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 24
+            spacing: 22
             opacity: (lockWin.animPhase === "locking") ? 0.0 : 1.0
             Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
 
-            MouseArea {
-                anchors.fill: parent; enabled: Theme.lockEditMode; cursorShape: Qt.SizeAllCursor
-                property real lx: 0; property real ly: 0
-                onPressed: function(m) { const p = mapToItem(lockCanvas, m.x, m.y); lx = p.x; ly = p.y; }
-                onPositionChanged: function(m) {
-                    if (!pressed) return;
-                    const p = mapToItem(lockCanvas, m.x, m.y);
-                    Theme.lockAuthX += (p.x - lx); Theme.lockAuthY += (p.y - ly);
-                    lx = p.x; ly = p.y;
-                }
-                onReleased: Theme.settingsChanged()
-            }
-
+            // ─── COLUMNA IZQUIERDA: Clima + apheliofetch + Now Playing ───
             Column {
-                anchors.fill: parent
-                anchors.margins: 24
-                spacing: 14
+                width: 300
+                spacing: 12
+                anchors.verticalCenter: parent.verticalCenter
 
-                Column {
-                    width: parent.width; spacing: 3
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: Quickshell.env("USER") || "aphelio"
-                        color: "#f4f4f5"
-                        font.family: Theme.fontSans; font.pixelSize: 15; font.weight: Font.Medium
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: lockWin.errorMsg.length > 0 ? lockWin.errorMsg : "Completa la órbita para iniciar sesión"
-                        color: lockWin.animPhase === "unlocking" ? "#34d399" : (lockWin.errorMsg.length > 0 ? "#fda4af" : "#a1a1aa")
-                        font.family: Theme.fontMono; font.pixelSize: 10
-                    }
-                }
-
-                // Campo de contraseña pill
+                // 1) Tarjeta Clima / Sensores térmicos
                 Rectangle {
                     width: parent.width
-                    height: 44
-                    radius: 22
-                    color: Qt.rgba(1, 1, 1, 0.03)
+                    height: 76
+                    radius: 20
+                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
                     border.width: 1
-                    border.color: pwdInput.activeFocus ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.09)
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
 
-                    Text {
-                        id: lockGlyph
-                        anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                        text: "󰌆"; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 13
-                    }
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 12
 
-                    TextInput {
-                        id: pwdInput
-                        anchors.left: lockGlyph.right; anchors.leftMargin: 10
-                        anchors.right: enterBtn.left; anchors.rightMargin: 8
-                        anchors.top: parent.top; anchors.bottom: parent.bottom
-                        verticalAlignment: Text.AlignVCenter
-                        echoMode: TextInput.Password
-                        color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 12
-                        focus: true; clip: true
-                        onAccepted: lockWin.submitPassword()
-
-                        Text {
+                        Rectangle {
+                            width: 44; height: 44; radius: 14
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Contraseña..."
-                            color: "#71717a"; font.family: Theme.fontSans; font.pixelSize: 12
-                            visible: pwdInput.text.length === 0
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                            Text { anchors.centerIn: parent; text: "󰖐"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 20 }
                         }
-                    }
 
-                    Rectangle {
-                        id: enterBtn
-                        anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
-                        width: 34; height: 34; radius: 17
-                        color: "#f7f2e6"
-                        Text { anchors.centerIn: parent; text: "›"; color: "#090d16"; font.pixelSize: 18; font.bold: true }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lockWin.submitPassword() }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text { text: "Clima · Wayland"; color: Theme.accentLight; font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true }
+                            Text { text: Theme.tempStr + " · Sensores"; color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 14; font.bold: true }
+                            Text { text: "Perfil: " + Theme.powerProfile; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                        }
                     }
                 }
 
-                // Botón biométrico fprintd con línea de escaneo animada
-                Column {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
+                // 2) Tarjeta apheliofetch.sh + Selector de Acento en vivo
+                Rectangle {
+                    width: parent.width
+                    height: 174
+                    radius: 20
+                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
 
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 44; height: 44; radius: 22
-                        color: fpHov.hovered ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.03)
-                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1)
-                        clip: true
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 10
 
-                        Text { anchors.centerIn: parent; text: "󰈷"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 20 }
+                        // Cabecera fetch
+                        Item {
+                            width: parent.width; height: 18
+                            Row {
+                                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                Rectangle { width: 7; height: 7; radius: 4; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "apheliofetch.sh"; color: "#f4f4f5"; font.family: Theme.fontMono; font.pixelSize: 11; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "v1.0.45"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                        }
 
-                        Rectangle {
-                            width: parent.width - 8; height: 1.5; anchors.horizontalCenter: parent.horizontalCenter
-                            color: "#f7f2e6"; opacity: 0.85
-                            SequentialAnimation on y {
-                                running: lockWin.visible
-                                loops: Animation.Infinite
-                                NumberAnimation { from: 6; to: 36; duration: 950; easing.type: Easing.InOutQuad }
-                                NumberAnimation { from: 36; to: 6; duration: 950; easing.type: Easing.InOutQuad }
+                        // Cuerpo logo + stats reales
+                        Row {
+                            width: parent.width; spacing: 12
+                            Rectangle {
+                                width: 52; height: 52; radius: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Qt.rgba(1, 1, 1, 0.04)
+                                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.09)
+                                Text { anchors.centerIn: parent; text: "󰣇"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 24 }
+                            }
+
+                            Column {
+                                width: parent.width - 64
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 3
+                                Text { width: parent.width; elide: Text.ElideRight; text: "WM   : labwc Wayland"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                Text { width: parent.width; elide: Text.ElideRight; text: "USER : " + (Quickshell.env("USER") || "aphelio"); color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                Text { width: parent.width; elide: Text.ElideRight; text: "UP   : " + lockWin.sysUptime; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                Text { width: parent.width; elide: Text.ElideRight; text: "BATT : " + Theme.batteryPct + "%"; color: "#34d399"; font.family: Theme.fontMono; font.pixelSize: 10 }
                             }
                         }
 
-                        HoverHandler { id: fpHov }
-                        MouseArea {
-                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: if (!fpProc.running) { lockWin.errorMsg = "Coloca tu dedo en el lector..."; fpProc.running = true; }
+                        // Selector de acento en vivo
+                        Item {
+                            width: parent.width; height: 24
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "Acento:"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                            Row {
+                                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 7
+                                Repeater {
+                                    model: [
+                                        { c: "#f472b6", l: "#fbcfe8" },
+                                        { c: "#a855f7", l: "#e9d5ff" },
+                                        { c: "#38bdf8", l: "#bae6fd" },
+                                        { c: "#34d399", l: "#a7f3d0" },
+                                        { c: "#f59e0b", l: "#fde68a" },
+                                        { c: "#e4e4e7", l: "#ffffff" }
+                                    ]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool active: String(Theme.accent).toLowerCase() === modelData.c
+                                        width: 16; height: 16; radius: 8
+                                        color: modelData.c
+                                        border.width: active ? 2 : 0
+                                        border.color: "#ffffff"
+                                        MouseArea {
+                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                Theme.accent = modelData.c;
+                                                Theme.accentLight = modelData.l;
+                                                Theme.settingsChanged();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
+                }
 
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Enter o huella"
-                        color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10
+                // 3) Tarjeta Now Playing (MPRIS2 real)
+                Rectangle {
+                    visible: Theme.lockShowMedia
+                    width: parent.width
+                    height: 94
+                    radius: 20
+                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 10
+
+                        Row {
+                            width: parent.width; spacing: 10
+                            Rectangle {
+                                width: 42; height: 42; radius: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
+                                Text { anchors.centerIn: parent; text: "󰎈"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 18 }
+                            }
+
+                            Column {
+                                width: parent.width - 144
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+                                Text { text: "Now playing"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                Text { width: parent.width; elide: Text.ElideRight; text: lockWin.mediaLabel; color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 12; font.bold: true }
+                                Text { width: parent.width; elide: Text.ElideRight; text: lockWin.mediaArtist; color: "#a1a1aa"; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            }
+
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                Rectangle {
+                                    width: 26; height: 26; radius: 13
+                                    color: prevHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                                    Text { anchors.centerIn: parent; text: "󰒮"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                    HoverHandler { id: prevHov }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (lockWin.activePlayer) lockWin.activePlayer.previous() }
+                                }
+                                Rectangle {
+                                    width: 30; height: 30; radius: 15
+                                    color: Theme.accentLight
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: (lockWin.activePlayer && lockWin.activePlayer.playbackState === MprisPlaybackState.Playing) ? "󰏤" : "󰐊"
+                                        color: "#090d16"; font.family: Theme.fontMono; font.pixelSize: 13; font.bold: true
+                                    }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (lockWin.activePlayer) lockWin.activePlayer.togglePlaying() }
+                                }
+                                Rectangle {
+                                    width: 26; height: 26; radius: 13
+                                    color: nextHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                                    Text { anchors.centerIn: parent; text: "󰒭"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                    HoverHandler { id: nextHov }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (lockWin.activePlayer) lockWin.activePlayer.next() }
+                                }
+                            }
+                        }
+
+                        // Barra de progreso sutil
+                        Rectangle {
+                            width: parent.width; height: 3; radius: 2; color: Qt.rgba(1, 1, 1, 0.08)
+                            Rectangle {
+                                height: parent.height; radius: 2; color: Theme.accent
+                                width: (lockWin.activePlayer && lockWin.activePlayer.length > 0)
+                                    ? Math.min(parent.width, parent.width * (lockWin.activePlayer.position / lockWin.activePlayer.length))
+                                    : (lockWin.activePlayer ? parent.width * 0.35 : 0)
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // Tarjeta opcional Sistema (izquierda si lockShowTelemetry está activo)
-        Rectangle {
-            visible: Theme.lockShowTelemetry && Theme.lockEditMode
-            width: 210; height: 96
-            x: Math.max(16, lockCanvas.width / 2 - 410 + Theme.lockTelX)
-            y: Math.max(82, lockCanvas.height * 0.56 + Theme.lockTelY)
-            radius: 22
-            color: Qt.rgba(10/255, 12/255, 16/255, 0.80)
-            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.08)
+            // ─── COLUMNA CENTRAL: Día + Fecha + Reloj + Tarjeta Auth ───
             Column {
-                anchors.centerIn: parent; spacing: 4
-                Text { text: "CPU " + Theme.cpuPct + "%  •  RAM " + Theme.ramPct + "%"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 11 }
-                Text { text: Theme.tempStr + "  •  " + Theme.powerProfile; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                width: 400
+                spacing: 14
+                anchors.verticalCenter: parent.verticalCenter
+
+                // Bloque Día / Fecha / Hora (sin ningún solapamiento)
+                Column {
+                    visible: Theme.lockShowClock
+                    width: parent.width
+                    spacing: 4
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: lockWin.daySpacedText
+                        color: "#f4f4f5"
+                        font.family: Theme.fontSans
+                        font.pixelSize: 28
+                        font.bold: true
+                        font.letterSpacing: 6
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: lockWin.fullDateText
+                        color: "#a1a1aa"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                        font.letterSpacing: 1
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "—  " + (Theme.lockShowSeconds ? (lockWin.hourMinText + ":" + lockWin.secText) : lockWin.hourMinText) + "  —"
+                        color: "#f4f4f5"
+                        font.family: Theme.fontMono
+                        font.pixelSize: 24
+                        font.bold: true
+                    }
+                }
+
+                // Tarjeta Auth Cristal Obsidiana
+                Rectangle {
+                    id: authCard
+                    width: parent.width
+                    height: 226
+                    scale: Theme.lockAuthScale
+                    transform: Translate { id: authShakeX; x: 0 }
+                    radius: 26
+                    color: Qt.rgba(10/255, 12/255, 16/255, 0.88)
+                    border.width: 1
+                    border.color: lockWin.errorMsg.length > 0 && !lockWin.authenticating && lockWin.animPhase !== "unlocking"
+                        ? "#f43f5e"
+                        : Qt.rgba(1, 1, 1, 0.10)
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 22
+                        spacing: 12
+
+                        Column {
+                            width: parent.width
+                            spacing: 4
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: lockWin.animPhase === "unlocking" ? "SESIÓN DESBLOQUEADA" : "SESIÓN WAYLAND BLOQUEADA"
+                                color: lockWin.animPhase === "unlocking" ? "#34d399" : Theme.accentLight
+                                font.family: Theme.fontMono
+                                font.pixelSize: 10
+                                font.letterSpacing: 2
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "Bienvenido, " + (Quickshell.env("USER") || "aphelio")
+                                color: "#f4f4f5"
+                                font.family: Theme.fontSans
+                                font.pixelSize: 18
+                                font.bold: true
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                text: lockWin.errorMsg.length > 0 ? lockWin.errorMsg : ("Kernel " + lockWin.sysKernel + " · Wayland")
+                                color: lockWin.animPhase === "unlocking" ? "#34d399" : (lockWin.errorMsg.length > 0 ? "#fda4af" : "#a1a1aa")
+                                font.family: Theme.fontMono
+                                font.pixelSize: 10
+                            }
+                        }
+
+                        // Campo de contraseña pill
+                        Rectangle {
+                            width: parent.width
+                            height: 44
+                            radius: 22
+                            color: Qt.rgba(1, 1, 1, 0.04)
+                            border.width: 1
+                            border.color: pwdInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)
+
+                            Text {
+                                id: lockGlyph
+                                anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                                text: "󰌆"; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 13
+                            }
+
+                            TextInput {
+                                id: pwdInput
+                                anchors.left: lockGlyph.right; anchors.leftMargin: 10
+                                anchors.right: enterBtn.left; anchors.rightMargin: 8
+                                anchors.top: parent.top; anchors.bottom: parent.bottom
+                                verticalAlignment: Text.AlignVCenter
+                                echoMode: TextInput.Password
+                                color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 12
+                                focus: true; clip: true
+                                onAccepted: lockWin.submitPassword()
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Contraseña..."
+                                    color: "#71717a"; font.family: Theme.fontSans; font.pixelSize: 12
+                                    visible: pwdInput.text.length === 0
+                                }
+                            }
+
+                            Rectangle {
+                                id: enterBtn
+                                anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
+                                width: 34; height: 34; radius: 17
+                                color: Theme.accentLight
+                                Text { anchors.centerIn: parent; text: "›"; color: "#090d16"; font.pixelSize: 18; font.bold: true }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lockWin.submitPassword() }
+                            }
+                        }
+
+                        // Botón biométrico fprintd
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 10
+
+                            Rectangle {
+                                width: 38; height: 38; radius: 19
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: fpHov.hovered ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04)
+                                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12)
+                                clip: true
+
+                                Text { anchors.centerIn: parent; text: "󰈷"; color: "#e4e4e7"; font.family: Theme.fontMono; font.pixelSize: 18 }
+
+                                Rectangle {
+                                    width: parent.width - 8; height: 2; anchors.horizontalCenter: parent.horizontalCenter
+                                    color: Theme.accentLight; opacity: 0.85
+                                    SequentialAnimation on y {
+                                        running: lockWin.visible
+                                        loops: Animation.Infinite
+                                        NumberAnimation { from: 6; to: 30; duration: 950; easing.type: Easing.InOutQuad }
+                                        NumberAnimation { from: 30; to: 6; duration: 950; easing.type: Easing.InOutQuad }
+                                    }
+                                }
+
+                                HoverHandler { id: fpHov }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (!fpProc.running) { lockWin.errorMsg = "Coloca tu dedo en el lector..."; fpProc.running = true; }
+                                }
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Enter o huella"
+                                color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ─── COLUMNA DERECHA: Anillos 2x2 + Notificaciones ───
+            Column {
+                width: 300
+                spacing: 12
+                anchors.verticalCenter: parent.verticalCenter
+
+                // 1) Cuadrícula 2x2 de medidores circulares reales
+                Grid {
+                    visible: Theme.lockShowTelemetry
+                    width: parent.width
+                    columns: 2
+                    spacing: 10
+
+                    Repeater {
+                        model: [
+                            { label: "CPU", valStr: Theme.cpuPct + "%", pct: Math.max(0, Math.min(100, Theme.cpuPct)) / 100.0, icon: "󰍛", col: Theme.accentLight },
+                            { label: "Temp", valStr: Theme.tempStr, pct: Math.max(0.1, Math.min(100, lockWin.sysTempVal)) / 100.0, icon: "󰔏", col: "#f4f4f5" },
+                            { label: "RAM", valStr: Theme.ramPct + "%", pct: Math.max(0, Math.min(100, Theme.ramPct)) / 100.0, icon: "󰘚", col: Theme.accent },
+                            { label: "Disco", valStr: lockWin.sysDiskPct + "%", pct: Math.max(0, Math.min(100, lockWin.sysDiskPct)) / 100.0, icon: "󰋊", col: "#34d399" }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 145
+                            height: 108
+                            radius: 20
+                            color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.08)
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 8
+
+                                Item {
+                                    width: 50; height: 50
+                                    anchors.horizontalCenter: parent.horizontalCenter
+
+                                    Canvas {
+                                        id: ringCanvas
+                                        anchors.fill: parent
+                                        property real pctVal: modelData.pct
+                                        property string strokeCol: String(modelData.col)
+                                        onPctValChanged: requestPaint()
+                                        onStrokeColChanged: requestPaint()
+                                        onPaint: {
+                                            var ctx = getContext("2d");
+                                            ctx.clearRect(0, 0, width, height);
+                                            var cx = width / 2;
+                                            var cy = height / 2;
+                                            var r = 20;
+                                            ctx.lineWidth = 4;
+                                            ctx.lineCap = "round";
+                                            ctx.strokeStyle = "rgba(255,255,255,0.10)";
+                                            ctx.beginPath();
+                                            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                                            ctx.stroke();
+
+                                            ctx.strokeStyle = strokeCol;
+                                            ctx.beginPath();
+                                            ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, pctVal));
+                                            ctx.stroke();
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.icon
+                                        color: modelData.col
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 15
+                                    }
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: modelData.label + " · " + modelData.valStr
+                                    color: "#e4e4e7"
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 10
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 2) Tarjeta Notificaciones reales
+                Rectangle {
+                    width: parent.width
+                    height: 140
+                    radius: 20
+                    color: Qt.rgba(10/255, 12/255, 16/255, 0.84)
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.08)
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 8
+
+                        Item {
+                            width: parent.width; height: 18
+                            Row {
+                                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                Text { text: "󰂚"; color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "Notificaciones"; color: "#f4f4f5"; font.family: Theme.fontSans; font.pixelSize: 11; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            Text {
+                                visible: lockWin.notifModel && lockWin.notifModel.count > 0
+                                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                text: "Limpiar"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (lockWin.notifModel) lockWin.notifModel.clear() }
+                            }
+                        }
+
+                        Text {
+                            visible: !lockWin.notifModel || lockWin.notifModel.count === 0
+                            width: parent.width
+                            height: 82
+                            verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Sin notificaciones recientes"
+                            color: "#71717a"
+                            font.family: Theme.fontMono
+                            font.pixelSize: 10
+                        }
+
+                        Column {
+                            visible: lockWin.notifModel && lockWin.notifModel.count > 0
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: lockWin.notifModel ? Math.min(2, lockWin.notifModel.count) : 0
+                                delegate: Rectangle {
+                                    required property int index
+                                    readonly property var itemData: lockWin.notifModel.get(index)
+                                    width: parent.width
+                                    height: 40
+                                    radius: 12
+                                    color: Qt.rgba(1, 1, 1, 0.04)
+                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06)
+
+                                    Column {
+                                        anchors.fill: parent; anchors.margins: 7; spacing: 1
+                                        Text {
+                                            width: parent.width; elide: Text.ElideRight
+                                            text: (itemData && itemData.appName) ? itemData.appName : "Sistema"
+                                            color: Theme.accentLight; font.family: Theme.fontMono; font.pixelSize: 10; font.bold: true
+                                        }
+                                        Text {
+                                            width: parent.width; elide: Text.ElideRight
+                                            text: (itemData && itemData.summary) ? itemData.summary : ""
+                                            color: "#d4d4d8"; font.family: Theme.fontSans; font.pixelSize: 10
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -631,9 +1101,9 @@ PanelWindow {
             visible: Theme.lockShowQuote
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 52
+            anchors.bottomMargin: 42
             text: Theme.lockCustomText
-            color: "#a1a1aa"; font.family: Theme.fontSans; font.pixelSize: 12
+            color: "#a1a1aa"; font.family: Theme.fontSans; font.pixelSize: 11
         }
     }
 
@@ -642,11 +1112,11 @@ PanelWindow {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottomMargin: 22
-        anchors.leftMargin: 36
-        anchors.rightMargin: 36
+        anchors.bottomMargin: 16
+        anchors.leftMargin: 32
+        anchors.rightMargin: 32
         height: 20
-        Text { anchors.left: parent.left; text: "Wayland Compositor · 144Hz"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
+        Text { anchors.left: parent.left; text: "Wayland Compositor · labwc"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
         Text { anchors.right: parent.right; text: (Quickshell.env("USER") || "aphelio") + "@wayland"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
     }
 }

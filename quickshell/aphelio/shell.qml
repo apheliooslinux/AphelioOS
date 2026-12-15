@@ -1199,6 +1199,6 @@ ShellRoot {
     Loader {
         active: Theme.locked
         onActiveChanged: if (!active) gcTimer.restart()
-        source: "modules/LockScreen.qml"
+        sourceComponent: LockScreen { notifModel: notificationsList }
     }
 }
