@@ -39,6 +39,11 @@ CONF_DIR="${HOME}/.config/aphelio"
 LABWC_DIR="${CONF_DIR}/labwc"
 mkdir -p "${LABWC_DIR}"
 
+# Restaurar barra de título en Kitty si quedó oculta por versiones previas
+if [[ -f "${HOME}/.config/kitty/kitty.conf" ]]; then
+    sed -i 's/^hide_window_decorations yes/hide_window_decorations no/' "${HOME}/.config/kitty/kitty.conf" 2>/dev/null || true
+fi
+
 # Sincronizar distribución de teclado desde /etc/vconsole.conf para Labwc/Wayland
 KBD_LAYOUT="latam"
 if [[ -f /etc/vconsole.conf ]]; then
