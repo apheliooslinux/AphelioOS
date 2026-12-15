@@ -374,7 +374,9 @@ ShellRoot {
                             if (wp !== "/usr/share/aphelio/assets/aphelio-wallpaper.png") {
                                 const qwp = wp.replace(/'/g, "'\\''");
                                 if (Theme.isVideoFile(wp)) {
-                                    Quickshell.execDetached(["bash", "-c", "if [ -f '" + qwp + "' ]; then pkill -x mpvpaper 2>/dev/null; pkill -x swaybg 2>/dev/null; setsid mpvpaper -o 'no-audio loop' '*' '" + qwp + "' </dev/null >/dev/null 2>&1 & fi"]);
+                                    Quickshell.execDetached(["bash", "-c", "pkill -x mpvpaper 2>/dev/null; pkill -x swaybg 2>/dev/null || true"]);
+                                    videoThumbProc.targetVideo = wp;
+                                    videoThumbProc.running = true;
                                 } else {
                                     Quickshell.execDetached(["bash", "-c", "if [ -f '" + qwp + "' ]; then if command -v swww >/dev/null && pgrep -x swww-daemon >/dev/null; then swww img '" + qwp + "' --transition-type fade; else pkill -x mpvpaper 2>/dev/null; pkill -x swaybg 2>/dev/null; setsid swaybg -i '" + qwp + "' -m fill </dev/null >/dev/null 2>&1 & fi; fi"]);
                                 }
@@ -488,12 +490,30 @@ ShellRoot {
 
         const safePath = wp.replace(/'/g, "'\\''");
         if (Theme.isVideoFile(wp)) {
-            Quickshell.execDetached(["bash", "-c", "pkill -x mpvpaper 2>/dev/null; pkill -x swaybg 2>/dev/null; setsid mpvpaper -o 'no-audio loop' '*' '" + safePath + "' </dev/null >/dev/null 2>&1 &"]);
+            Quickshell.execDetached(["bash", "-c", "pkill -x mpvpaper 2>/dev/null; pkill -x swaybg 2>/dev/null || true"]);
+            videoThumbProc.targetVideo = wp;
+            videoThumbProc.running = true;
         } else {
             Quickshell.execDetached(["bash", "-c", "if command -v swww >/dev/null && pgrep -x swww-daemon >/dev/null; then swww img '" + safePath + "' --transition-type fade; else pkill -x mpvpaper 2>/dev/null; pkill -x swaybg 2>/dev/null; setsid swaybg -i '" + safePath + "' -m fill </dev/null >/dev/null 2>&1 & fi"]);
+            root.applyDynamicTheme(wp);
         }
-        root.applyDynamicTheme(wp);
         Theme.notify("Wallpaper", "Fondo y paleta actualizados", Theme.cleanWallName(wp));
+    }
+
+    Process {
+        id: videoThumbProc
+        property string targetVideo: ""
+        command: ["bash", "-c", "mkdir -p \"$HOME/.cache/aphelio\" && out=\"$HOME/.cache/aphelio/video_wall_thumb.jpg\" && ffmpeg -y -loglevel error -ss 00:00:01 -i '" + targetVideo.replace(/'/g, "'\\''") + "' -vframes 1 -vf 'scale=960:-1' \"$out\" 2>/dev/null && echo \"$out\" || true"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = String(text || "").trim();
+                if (out.length > 0) {
+                    Theme.videoThumbPath = out;
+                    root.applyDynamicTheme(out);
+                }
+            }
+        }
     }
 
     Process {

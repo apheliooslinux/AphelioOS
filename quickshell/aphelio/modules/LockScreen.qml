@@ -312,9 +312,8 @@ PanelWindow {
         Image {
             id: lockWpImg
             anchors.fill: parent
-            readonly property string wpPath: Theme.currentWallpaper || ""
-            readonly property bool isVideo: /\.(mp4|webm|mkv|mov)$/i.test(wpPath)
-            source: (!isVideo && wpPath.length > 0) ? (wpPath.indexOf("file://") === 0 ? wpPath : ("file://" + wpPath)) : ""
+            readonly property string wpPath: Theme.wallpaperImagePath || ""
+            source: wpPath.length > 0 ? (wpPath.indexOf("file://") === 0 ? wpPath : ("file://" + wpPath)) : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true

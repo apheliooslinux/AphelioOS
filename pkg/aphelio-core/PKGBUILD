@@ -1,6 +1,6 @@
 # Maintainer: Aphelio OS Team <apheliooslinux@github>
 pkgname=aphelio-core
-pkgver=1.0.61
+pkgver=1.0.62
 pkgrel=1
 pkgdesc='Aphelio OS Core Shell, Control Center, Doctor, Store, GameMode & Ananicy Rules'
 arch=('any')
@@ -8,7 +8,8 @@ url='https://github.com/apheliooslinux/AphelioOS'
 license=('GPL-3.0-or-later')
 depends=('pyside6' 'qt6-webengine')
 optdepends=('swayidle: auto-lock and idle power management'
-            'inotify-tools: live Btrfs snapshot GRUB menu updates')
+            'inotify-tools: live Btrfs snapshot GRUB menu updates'
+            'qt6-multimedia-ffmpeg: GPU-accelerated .mp4/.webm/.mkv video wallpapers')
 install=aphelio-core.install
 
 package() {

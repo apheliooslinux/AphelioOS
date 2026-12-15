@@ -301,6 +301,8 @@ QtObject {
     property int pendingUpdates: 0
 
     property string currentWallpaper: "/usr/share/aphelio/assets/wallpapers/aphelio-eclipse.jpg"
+    property string videoThumbPath: ""
+    readonly property string wallpaperImagePath: isVideoFile(currentWallpaper) ? videoThumbPath : currentWallpaper
     property bool settingsLoaded: false
     property string wallpaperFolder: "/usr/share/aphelio/assets/wallpapers"
     property string colorScheme: "vibrant"

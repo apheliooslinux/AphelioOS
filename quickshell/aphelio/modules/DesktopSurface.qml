@@ -1,4 +1,5 @@
 import QtQuick
+import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -30,7 +31,7 @@ Scope {
         property string srcB: ""
         property int wpAnimMode: 0
         property real wpProgress: 1.0
-        readonly property bool isVideo: Theme.currentWallpaper.toLowerCase().endsWith(".mp4")
+        readonly property bool isVideo: Theme.isVideoFile(Theme.currentWallpaper)
         readonly property real minWidgetY: (Theme.barPosition !== "bottom") ? (Theme.barHeight + 8) : 12
         readonly property real minWidgetBottomPad: (Theme.barPosition === "bottom") ? (Theme.barHeight + 8) : 12
 
@@ -182,6 +183,33 @@ Scope {
             Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+
+            // Reproductor nativo GPU (QtMultimedia) para fondos en video .mp4/.webm/.mkv con auto-pausa inteligente
+            MediaPlayer {
+                id: wallVideoPlayer
+                source: desktopWin.isVideo ? ("file://" + Theme.currentWallpaper) : ""
+                loops: MediaPlayer.Infinite
+                videoOutput: wallVideoOut
+                readonly property bool shouldPlay: desktopWin.isVideo
+                    && !Theme.locked
+                    && !(Theme.openWindows > 0 && ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen)
+                onShouldPlayChanged: {
+                    if (shouldPlay) play();
+                    else pause();
+                }
+                onSourceChanged: {
+                    if (source !== "" && shouldPlay) play();
+                    else stop();
+                }
+            }
+
+            VideoOutput {
+                id: wallVideoOut
+                z: 2
+                anchors.fill: parent
+                visible: desktopWin.isVideo
+                fillMode: VideoOutput.PreserveAspectCrop
+            }
 
             // Capa A con 5 transiciones cinemáticas alternadas
             Rectangle {

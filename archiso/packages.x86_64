@@ -68,6 +68,7 @@ lib32-mesa
 lib32-vulkan-radeon
 lib32-vulkan-intel
 ffmpeg
+qt6-multimedia-ffmpeg
 gst-plugins-good
 gst-plugins-bad
 gst-libav
