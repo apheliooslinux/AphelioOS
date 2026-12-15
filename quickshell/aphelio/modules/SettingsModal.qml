@@ -245,19 +245,7 @@ FloatingWindow {
 
     function applyIdleConfig() {
         Theme.settingsChanged();
-        const lockS = Theme.idleLockMin * 60;
-        const offS = Theme.idleScreenOffMin * 60;
-        const slpS = Theme.idleSleepMin * 60;
-        let cmd = "pkill -x swayidle 2>/dev/null || true; ";
-        if (lockS > 0 || offS > 0 || slpS > 0) {
-            let parts = ["setsid swayidle -w"];
-            if (lockS > 0) parts.push("timeout " + lockS + " 'qs ipc call lock lock 2>/dev/null || true'");
-            if (offS > 0) parts.push("timeout " + offS + " 'wlopm --off \"*\" 2>/dev/null || true' resume 'wlopm --on \"*\" 2>/dev/null || true'");
-            if (slpS > 0) parts.push("timeout " + slpS + " 'systemctl suspend'");
-            if (Theme.lockBeforeSleep) parts.push("before-sleep 'qs ipc call lock lock 2>/dev/null || true'");
-            cmd += "if command -v swayidle >/dev/null 2>&1; then " + parts.join(" ") + " </dev/null >/dev/null 2>&1 & fi";
-        }
-        Quickshell.execDetached(["bash", "-c", cmd]);
+        Theme.idleConfigChanged();
     }
 
     Process {
@@ -2504,6 +2492,43 @@ FloatingWindow {
                                     }
                                 }
 
+                                // Bloquear al iniciar sesión
+                                Item {
+                                    width: parent.width
+                                    height: 30
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Bloquear pantalla al iniciar sesión"
+                                        color: Theme.textPrimary
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+                                    Rectangle {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 44; height: 24; radius: 12
+                                        color: Theme.lockOnBoot ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
+                                        Behavior on color { ColorAnimation { duration: 160 } }
+                                        Rectangle {
+                                            y: 3
+                                            x: Theme.lockOnBoot ? 23 : 3
+                                            width: 18; height: 18; radius: 9
+                                            color: Theme.lockOnBoot ? "#090d16" : "#ffffff"
+                                            Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                Theme.lockOnBoot = !Theme.lockOnBoot;
+                                                Theme.settingsChanged();
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Text {
                                     text: "Bloquear pantalla tras inactividad (" + (Theme.idleLockMin === 0 ? "Nunca" : Theme.idleLockMin + " min") + ")"
                                     color: Theme.textSecondary
@@ -2519,6 +2544,49 @@ FloatingWindow {
                                     onMoved: function(nv) {
                                         Theme.idleLockMin = nv;
                                         settingsWin.applyIdleConfig();
+                                    }
+                                }
+
+                                Row {
+                                    width: parent.width
+                                    spacing: 6
+                                    Repeater {
+                                        model: [
+                                            { m: 0,  label: "Nunca" },
+                                            { m: 2,  label: "2 min" },
+                                            { m: 5,  label: "5 min" },
+                                            { m: 10, label: "10 min" },
+                                            { m: 15, label: "15 min" },
+                                            { m: 30, label: "30 min" }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property bool act: Theme.idleLockMin === modelData.m
+                                            width: idlLbl.implicitWidth + 16
+                                            height: 26
+                                            radius: 13
+                                            color: act ? Theme.accent : (idlHov.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
+                                            border.width: 1
+                                            border.color: act ? Theme.accentLight : Theme.borderSubtle
+                                            Text {
+                                                id: idlLbl
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                color: act ? "#090d16" : Theme.textSecondary
+                                                font.family: Theme.fontSans
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
+                                            HoverHandler { id: idlHov }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    Theme.idleLockMin = modelData.m;
+                                                    settingsWin.applyIdleConfig();
+                                                }
+                                            }
+                                        }
                                     }
                                 }
 

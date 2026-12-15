@@ -237,6 +237,7 @@ ShellRoot {
                         if (typeof cfg.lockDnd === "boolean") Theme.lockDnd = cfg.lockDnd;
                         if (typeof cfg.lockGraceSec === "number") Theme.lockGraceSec = cfg.lockGraceSec;
                         if (typeof cfg.idleLockMin === "number") Theme.idleLockMin = cfg.idleLockMin;
+                        if (typeof cfg.lockOnBoot === "boolean") Theme.lockOnBoot = cfg.lockOnBoot;
                         if (typeof cfg.idleScreenOffMin === "number") Theme.idleScreenOffMin = cfg.idleScreenOffMin;
                         if (typeof cfg.idleSleepMin === "number") Theme.idleSleepMin = cfg.idleSleepMin;
                         if (typeof cfg.lockBeforeSleep === "boolean") Theme.lockBeforeSleep = cfg.lockBeforeSleep;
@@ -379,7 +380,37 @@ ShellRoot {
                     }
                 } catch (e) {}
                 Theme.settingsLoaded = true;
+                root.applyIdleConfig();
+                if (Theme.lockOnBoot) {
+                    bootLockCheckProc.running = true;
+                }
                 root.scanWallpapers();
+            }
+        }
+    }
+
+    function applyIdleConfig() {
+        const lockS = Theme.idleLockMin * 60;
+        const offS = Theme.idleScreenOffMin * 60;
+        const slpS = Theme.idleSleepMin * 60;
+        let cmd = "pkill -x swayidle 2>/dev/null || true; ";
+        if (lockS > 0 || offS > 0 || slpS > 0) {
+            let parts = ["setsid swayidle -w"];
+            if (lockS > 0) parts.push("timeout " + lockS + " '/usr/local/bin/aphelio-shell --lock 2>/dev/null || true'");
+            if (offS > 0) parts.push("timeout " + offS + " 'wlopm --off \"*\" 2>/dev/null || true' resume 'wlopm --on \"*\" 2>/dev/null || true'");
+            if (slpS > 0) parts.push("timeout " + slpS + " 'systemctl suspend'");
+            if (Theme.lockBeforeSleep) parts.push("before-sleep '/usr/local/bin/aphelio-shell --lock 2>/dev/null || true'");
+            cmd += "if command -v swayidle >/dev/null 2>&1; then " + parts.join(" ") + " </dev/null >/dev/null 2>&1 & fi";
+        }
+        Quickshell.execDetached(["bash", "-c", cmd]);
+    }
+
+    Process {
+        id: bootLockCheckProc
+        command: ["bash", "-c", "if [ ! -d /run/archiso/bootmnt ] && [ ! -f /tmp/.aphelio_session_unlocked ]; then echo LOCK; fi"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() === "LOCK") Theme.locked = true;
             }
         }
     }
@@ -661,6 +692,7 @@ ShellRoot {
                 lockDnd: Theme.lockDnd,
                 lockGraceSec: Theme.lockGraceSec,
                 idleLockMin: Theme.idleLockMin,
+                lockOnBoot: Theme.lockOnBoot,
                 idleScreenOffMin: Theme.idleScreenOffMin,
                 idleSleepMin: Theme.idleSleepMin,
                 lockBeforeSleep: Theme.lockBeforeSleep,
@@ -773,6 +805,10 @@ ShellRoot {
                 textMuted: Theme.textMuted.toString()
             });
             saveDebounceTimer.restart();
+        }
+
+        function onIdleConfigChanged() {
+            root.applyIdleConfig();
         }
 
         function onNotifyRequested(appName, summary, body) {

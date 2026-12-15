@@ -136,6 +136,7 @@ PanelWindow {
         onTriggered: {
             lockWin.animPhase = "idle";
             Theme.locked = false;
+            Quickshell.execDetached(["touch", "/tmp/.aphelio_session_unlocked"]);
         }
     }
 

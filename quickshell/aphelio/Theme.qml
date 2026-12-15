@@ -141,6 +141,8 @@ QtObject {
     property bool lockDnd: false
     property int lockGraceSec: 0
     property int idleLockMin: 5
+    property bool lockOnBoot: true
+    signal idleConfigChanged()
     property int idleScreenOffMin: 0
     property int idleSleepMin: 0
     property bool lockBeforeSleep: true
