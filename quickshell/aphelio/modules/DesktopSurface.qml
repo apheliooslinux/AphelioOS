@@ -40,8 +40,8 @@ Scope {
             property: "wpProgress"
             from: 0.0
             to: 1.0
-            duration: 720
-            easing.type: Easing.OutCubic
+            duration: 860
+            easing.type: Easing.OutExpo
         }
 
         function updateWallpaper(wp) {
@@ -183,70 +183,117 @@ Scope {
             Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
-            Image {
-                id: imgA
-                width: parent.width; height: parent.height
+            // Capa A con 5 transiciones cinemáticas alternadas
+            Rectangle {
+                id: wrapA
                 readonly property bool isIncoming: desktopWin.useA
                 readonly property real p: desktopWin.wpProgress
                 z: isIncoming ? 2 : 1
+                color: "transparent"
+                clip: true
                 visible: !desktopWin.isVideo && opacity > 0.005
-                source: desktopWin.srcA
-                sourceSize: Qt.size(Math.max(1, desktopWin.width), Math.max(1, desktopWin.height))
-                cache: false
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                opacity: isIncoming ? p : (1.0 - p * 0.65)
-                x: desktopWin.wpAnimMode === 1
-                    ? (isIncoming ? (1.0 - p) * parent.width * 0.18 : -p * parent.width * 0.12)
-                    : 0
-                y: desktopWin.wpAnimMode === 2
-                    ? (isIncoming ? (1.0 - p) * parent.height * 0.14 : -p * parent.height * 0.08)
-                    : 0
-                scale: {
-                    if (desktopWin.wpAnimMode === 0) return isIncoming ? (1.08 - 0.08 * p) : (1.0 - 0.03 * p);
-                    if (desktopWin.wpAnimMode === 1) return isIncoming ? (1.03 - 0.03 * p) : (1.0 - 0.03 * p);
-                    if (desktopWin.wpAnimMode === 2) return isIncoming ? (1.04 - 0.04 * p) : (1.0 - 0.02 * p);
-                    if (desktopWin.wpAnimMode === 3) return isIncoming ? (1.12 - 0.12 * p) : (1.0 + 0.04 * p);
-                    return isIncoming ? (1.05 - 0.05 * p) : 1.0;
+                anchors.centerIn: (desktopWin.wpAnimMode === 0 && isIncoming) ? parent : undefined
+                x: (desktopWin.wpAnimMode === 0 && isIncoming) ? (parent.width - width) / 2
+                    : (desktopWin.wpAnimMode === 2 ? 0 : (desktopWin.wpAnimMode === 1 ? 0 : 0))
+                y: (desktopWin.wpAnimMode === 0 && isIncoming) ? (parent.height - height) / 2
+                    : (desktopWin.wpAnimMode === 2
+                        ? (isIncoming ? (1.0 - p) * parent.height * 0.20 : -p * parent.height * 0.08)
+                        : 0)
+                width: (desktopWin.wpAnimMode === 0 && isIncoming)
+                    ? parent.width * (0.14 + 0.86 * p)
+                    : ((desktopWin.wpAnimMode === 1 && isIncoming) ? parent.width * p : parent.width)
+                height: (desktopWin.wpAnimMode === 0 && isIncoming)
+                    ? parent.height * (0.14 + 0.86 * p)
+                    : parent.height
+                radius: (desktopWin.wpAnimMode === 0 && isIncoming) ? Math.max(0, width * 0.5 * (1.0 - p)) : 0
+                opacity: (desktopWin.wpAnimMode === 0 || desktopWin.wpAnimMode === 1)
+                    ? (isIncoming ? Math.min(1.0, p * 2.2) : (1.0 - p * 0.45))
+                    : (isIncoming ? p : (1.0 - p * 0.72))
+
+                Image {
+                    id: imgA
+                    width: desktopStage.width
+                    height: desktopStage.height
+                    x: (desktopWin.wpAnimMode === 0 && wrapA.isIncoming) ? -(desktopStage.width - wrapA.width) / 2 : 0
+                    y: (desktopWin.wpAnimMode === 0 && wrapA.isIncoming) ? -(desktopStage.height - wrapA.height) / 2 : 0
+                    source: desktopWin.srcA
+                    sourceSize: Qt.size(Math.max(1, desktopWin.width), Math.max(1, desktopWin.height))
+                    cache: false
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    rotation: desktopWin.wpAnimMode === 3
+                        ? (wrapA.isIncoming ? -1.6 * (1.0 - wrapA.p) : 1.2 * wrapA.p)
+                        : 0
+                    scale: {
+                        if (desktopWin.wpAnimMode === 0) return wrapA.isIncoming ? (1.06 - 0.06 * wrapA.p) : (1.0 - 0.03 * wrapA.p);
+                        if (desktopWin.wpAnimMode === 1) return wrapA.isIncoming ? (1.04 - 0.04 * wrapA.p) : (1.0 - 0.02 * wrapA.p);
+                        if (desktopWin.wpAnimMode === 2) return wrapA.isIncoming ? (1.06 - 0.06 * wrapA.p) : (1.0 - 0.04 * wrapA.p);
+                        if (desktopWin.wpAnimMode === 3) return wrapA.isIncoming ? (1.14 - 0.14 * wrapA.p) : (1.0 + 0.05 * wrapA.p);
+                        return wrapA.isIncoming ? (1.05 - 0.05 * wrapA.p) : 1.0;
+                    }
                 }
             }
 
-            Image {
-                id: imgB
-                width: parent.width; height: parent.height
+            // Capa B con 5 transiciones cinemáticas alternadas
+            Rectangle {
+                id: wrapB
                 readonly property bool isIncoming: !desktopWin.useA
                 readonly property real p: desktopWin.wpProgress
                 z: isIncoming ? 2 : 1
+                color: "transparent"
+                clip: true
                 visible: !desktopWin.isVideo && opacity > 0.005
-                source: desktopWin.srcB
-                sourceSize: Qt.size(Math.max(1, desktopWin.width), Math.max(1, desktopWin.height))
-                cache: false
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                opacity: isIncoming ? p : (1.0 - p * 0.65)
-                x: desktopWin.wpAnimMode === 1
-                    ? (isIncoming ? (1.0 - p) * parent.width * 0.18 : -p * parent.width * 0.12)
-                    : 0
-                y: desktopWin.wpAnimMode === 2
-                    ? (isIncoming ? (1.0 - p) * parent.height * 0.14 : -p * parent.height * 0.08)
-                    : 0
-                scale: {
-                    if (desktopWin.wpAnimMode === 0) return isIncoming ? (1.08 - 0.08 * p) : (1.0 - 0.03 * p);
-                    if (desktopWin.wpAnimMode === 1) return isIncoming ? (1.03 - 0.03 * p) : (1.0 - 0.03 * p);
-                    if (desktopWin.wpAnimMode === 2) return isIncoming ? (1.04 - 0.04 * p) : (1.0 - 0.02 * p);
-                    if (desktopWin.wpAnimMode === 3) return isIncoming ? (1.12 - 0.12 * p) : (1.0 + 0.04 * p);
-                    return isIncoming ? (1.05 - 0.05 * p) : 1.0;
+                anchors.centerIn: (desktopWin.wpAnimMode === 0 && isIncoming) ? parent : undefined
+                x: (desktopWin.wpAnimMode === 0 && isIncoming) ? (parent.width - width) / 2 : 0
+                y: (desktopWin.wpAnimMode === 0 && isIncoming) ? (parent.height - height) / 2
+                    : (desktopWin.wpAnimMode === 2
+                        ? (isIncoming ? (1.0 - p) * parent.height * 0.20 : -p * parent.height * 0.08)
+                        : 0)
+                width: (desktopWin.wpAnimMode === 0 && isIncoming)
+                    ? parent.width * (0.14 + 0.86 * p)
+                    : ((desktopWin.wpAnimMode === 1 && isIncoming) ? parent.width * p : parent.width)
+                height: (desktopWin.wpAnimMode === 0 && isIncoming)
+                    ? parent.height * (0.14 + 0.86 * p)
+                    : parent.height
+                radius: (desktopWin.wpAnimMode === 0 && isIncoming) ? Math.max(0, width * 0.5 * (1.0 - p)) : 0
+                opacity: (desktopWin.wpAnimMode === 0 || desktopWin.wpAnimMode === 1)
+                    ? (isIncoming ? Math.min(1.0, p * 2.2) : (1.0 - p * 0.45))
+                    : (isIncoming ? p : (1.0 - p * 0.72))
+
+                Image {
+                    id: imgB
+                    width: desktopStage.width
+                    height: desktopStage.height
+                    x: (desktopWin.wpAnimMode === 0 && wrapB.isIncoming) ? -(desktopStage.width - wrapB.width) / 2 : 0
+                    y: (desktopWin.wpAnimMode === 0 && wrapB.isIncoming) ? -(desktopStage.height - wrapB.height) / 2 : 0
+                    source: desktopWin.srcB
+                    sourceSize: Qt.size(Math.max(1, desktopWin.width), Math.max(1, desktopWin.height))
+                    cache: false
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    rotation: desktopWin.wpAnimMode === 3
+                        ? (wrapB.isIncoming ? -1.6 * (1.0 - wrapB.p) : 1.2 * wrapB.p)
+                        : 0
+                    scale: {
+                        if (desktopWin.wpAnimMode === 0) return wrapB.isIncoming ? (1.06 - 0.06 * wrapB.p) : (1.0 - 0.03 * wrapB.p);
+                        if (desktopWin.wpAnimMode === 1) return wrapB.isIncoming ? (1.04 - 0.04 * wrapB.p) : (1.0 - 0.02 * wrapB.p);
+                        if (desktopWin.wpAnimMode === 2) return wrapB.isIncoming ? (1.06 - 0.06 * wrapB.p) : (1.0 - 0.04 * wrapB.p);
+                        if (desktopWin.wpAnimMode === 3) return wrapB.isIncoming ? (1.14 - 0.14 * wrapB.p) : (1.0 + 0.05 * wrapB.p);
+                        return wrapB.isIncoming ? (1.05 - 0.05 * wrapB.p) : 1.0;
+                    }
                 }
             }
 
-            // Destello aurora sutil durante las transiciones de wallpaper
+            // Haz de luz en barrido lateral (Modo 1) o aurora diagonal (Modo 4)
             Rectangle {
                 z: 3
-                width: parent.width * 0.65
+                width: desktopWin.wpAnimMode === 1 ? 6 : parent.width * 0.55
                 height: parent.height
-                visible: desktopWin.wpProgress < 0.99 && (desktopWin.wpAnimMode === 0 || desktopWin.wpAnimMode === 4)
-                x: -width + (parent.width + width * 2) * desktopWin.wpProgress
-                opacity: Math.sin(desktopWin.wpProgress * Math.PI) * 0.22
+                visible: desktopWin.wpProgress < 0.99 && (desktopWin.wpAnimMode === 1 || desktopWin.wpAnimMode === 4)
+                x: desktopWin.wpAnimMode === 1
+                    ? (parent.width * desktopWin.wpProgress - 3)
+                    : (-width + (parent.width + width * 2) * desktopWin.wpProgress)
+                opacity: Math.sin(desktopWin.wpProgress * Math.PI) * (desktopWin.wpAnimMode === 1 ? 0.65 : 0.24)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }

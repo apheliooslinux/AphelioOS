@@ -47,12 +47,12 @@ PanelWindow {
     readonly property string mediaLabel: activePlayer ? (activePlayer.trackTitle || "Reproduciendo") : "Sin reproducción activa"
     readonly property string mediaArtist: activePlayer ? (activePlayer.trackArtist || "MPRIS Wayland") : "Ningún reproductor"
 
-    // Paleta suavizada derivada del tema actual (sin saturación excesiva)
-    readonly property color softAccent: Qt.rgba(Theme.accentLight.r * 0.28 + 0.88 * 0.72, Theme.accentLight.g * 0.28 + 0.89 * 0.72, Theme.accentLight.b * 0.28 + 0.92 * 0.72, 1.0)
-    readonly property color softAccentDim: Qt.rgba(Theme.accent.r * 0.38 + 0.45 * 0.62, Theme.accent.g * 0.38 + 0.46 * 0.62, Theme.accent.b * 0.38 + 0.50 * 0.62, 0.65)
-    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-    readonly property color cardGlassBg: Qt.rgba(10/255 + Theme.accent.r * 0.05, 12/255 + Theme.accent.g * 0.05, 18/255 + Theme.accent.b * 0.06, 0.76)
-    readonly property color cardGlassBorder: Qt.rgba(softAccent.r, softAccent.g, softAccent.b, 0.18)
+    // Paleta suavizada derivada del tema actual (tarjetas con tinte del tema, entrada de clave calmada)
+    readonly property color softAccent: Qt.rgba(Theme.accentLight.r * 0.35 + 0.88 * 0.65, Theme.accentLight.g * 0.35 + 0.89 * 0.65, Theme.accentLight.b * 0.35 + 0.92 * 0.65, 1.0)
+    readonly property color softAccentDim: Qt.rgba(Theme.accent.r * 0.50 + 0.45 * 0.50, Theme.accent.g * 0.50 + 0.46 * 0.50, Theme.accent.b * 0.50 + 0.50 * 0.50, 0.78)
+    readonly property color softGlowBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+    readonly property color cardGlassBg: Qt.rgba(12/255 + Theme.accent.r * 0.16, 14/255 + Theme.accent.g * 0.16, 22/255 + Theme.accent.b * 0.19, 0.78)
+    readonly property color cardGlassBorder: Qt.rgba(Theme.accentLight.r * 0.55 + 0.45, Theme.accentLight.g * 0.55 + 0.45, Theme.accentLight.b * 0.55 + 0.45, 0.28)
 
     Process {
         id: sysLockProc
@@ -174,7 +174,7 @@ PanelWindow {
 
     Timer {
         id: lockIntroTimer
-        interval: 520
+        interval: 60
         repeat: false
         onTriggered: if (lockWin.animPhase === "locking") lockWin.animPhase = "idle"
     }
@@ -436,18 +436,18 @@ PanelWindow {
         onClicked: pwdInput.forceActiveFocus()
     }
 
-    // Emblema Orbital Hero (Arranque grande -> Anclaje limpio -> Órbita suave al desbloquear)
+    // Emblema Orbital Hero (Entrada unificada suave -> Órbita al desbloquear)
     AphelioEmblem {
         id: heroEmblem
         z: 35
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking")
+        y: lockWin.animPhase === "unlocking"
             ? (parent.height * 0.45 - height / 2)
             : Math.max(48, bentoRow.y - height * 0.82)
-        emblemScale: lockWin.animPhase === "locking" ? 1.28 : (lockWin.animPhase === "unlocking" ? 1.12 : 0.58)
-        opacity: lockWin.backdropVisible ? 1.0 : 0.0
-        Behavior on y { NumberAnimation { duration: 680; easing.type: Easing.OutCubic } }
-        Behavior on emblemScale { NumberAnimation { duration: 680; easing.type: Easing.OutCubic } }
+        emblemScale: lockWin.animPhase === "locking" ? 0.72 : (lockWin.animPhase === "unlocking" ? 1.12 : 0.58)
+        opacity: (lockWin.backdropVisible && lockWin.animPhase !== "locking") ? 1.0 : 0.0
+        Behavior on y { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
+        Behavior on emblemScale { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
     }
 
@@ -597,13 +597,13 @@ PanelWindow {
             id: bentoRow
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: lockWin.animPhase === "unlocking" ? -10 : (lockWin.animPhase === "locking" ? 44 : 24)
+            anchors.verticalCenterOffset: lockWin.animPhase === "unlocking" ? -10 : (lockWin.animPhase === "locking" ? 10 : 24)
             spacing: 22
-            scale: lockWin.animPhase === "unlocking" ? 0.94 : (lockWin.animPhase === "locking" ? 0.95 : 1.0)
+            scale: lockWin.animPhase === "unlocking" ? 0.94 : (lockWin.animPhase === "locking" ? 1.05 : 1.0)
             opacity: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
-            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
 
             // ─── COLUMNA IZQUIERDA: Clima + apheliofetch + Now Playing ───
             Column {
@@ -690,36 +690,20 @@ PanelWindow {
                             }
                         }
 
-                        // Selector de acento en vivo
+                        // Indicador de paleta del tema activo (solo lectura mientras está bloqueado)
                         Item {
                             width: parent.width; height: 24
-                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "Acento:"; color: "#71717a"; font.family: Theme.fontMono; font.pixelSize: 10 }
+                            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "Paleta:"; color: "#a1a1aa"; font.family: Theme.fontMono; font.pixelSize: 10 }
                             Row {
                                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 7
                                 Repeater {
-                                    model: [
-                                        { c: "#f472b6", l: "#fbcfe8" },
-                                        { c: "#a855f7", l: "#e9d5ff" },
-                                        { c: "#38bdf8", l: "#bae6fd" },
-                                        { c: "#34d399", l: "#a7f3d0" },
-                                        { c: "#f59e0b", l: "#fde68a" },
-                                        { c: "#e4e4e7", l: "#ffffff" }
-                                    ]
+                                    model: [Theme.accent, Theme.accentLight, lockWin.softAccent, lockWin.softAccentDim]
                                     delegate: Rectangle {
-                                        required property var modelData
-                                        readonly property bool active: String(Theme.accent).toLowerCase() === modelData.c
-                                        width: 16; height: 16; radius: 8
-                                        color: modelData.c
-                                        border.width: active ? 2 : 0
-                                        border.color: "#ffffff"
-                                        MouseArea {
-                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                Theme.accent = modelData.c;
-                                                Theme.accentLight = modelData.l;
-                                                Theme.settingsChanged();
-                                            }
-                                        }
+                                        required property color modelData
+                                        width: 14; height: 14; radius: 7
+                                        color: modelData
+                                        border.width: 1
+                                        border.color: Qt.rgba(1, 1, 1, 0.25)
                                     }
                                 }
                             }
