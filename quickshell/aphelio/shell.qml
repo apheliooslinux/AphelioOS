@@ -1186,9 +1186,18 @@ ShellRoot {
             }
         }
     }
+    Timer {
+        id: settingsWarmupTimer
+        interval: 3500
+        running: true
+        repeat: false
+        onTriggered: settingsLoader.warmed = true
+    }
     Loader {
-        active: Theme.settingsOpen
-        onActiveChanged: if (!active) gcTimer.restart()
+        id: settingsLoader
+        property bool warmed: false
+        active: warmed || Theme.settingsOpen
+        asynchronous: true
         source: "modules/SettingsModal.qml"
     }
     Loader {

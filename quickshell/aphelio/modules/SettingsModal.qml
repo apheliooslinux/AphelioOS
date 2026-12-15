@@ -342,10 +342,17 @@ FloatingWindow {
         }
     }
 
-    Component.onCompleted: {
-        sysMetaProc.running = true;
-        resProc.running = true;
-        vpnProc.running = true;
+    Timer {
+        id: metaRefreshTimer
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (!settingsWin.visible) return;
+            ufwCheckProc.running = true;
+            sysMetaProc.running = true;
+            resProc.running = true;
+            vpnProc.running = true;
+        }
     }
 
     onVisibleChanged: {
@@ -356,10 +363,7 @@ FloatingWindow {
                 hasPositioned = true;
             }
             ufwNotifyOnDone = false;
-            ufwCheckProc.running = true;
-            sysMetaProc.running = true;
-            resProc.running = true;
-            vpnProc.running = true;
+            metaRefreshTimer.restart();
             settingsPanel.forceActiveFocus();
         }
     }
