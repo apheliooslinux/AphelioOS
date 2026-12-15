@@ -64,20 +64,29 @@ PanelWindow {
         for (let i = 0; i < list.length; i++) {
             const tl = list[i];
             const aid = String(tl.appId || "").toLowerCase();
+            const ttl = String(tl.title || "").toLowerCase();
             if (!aid) continue;
+            // Evitar duplicar "Ajustes — Aphelio OS" (ya cubierto por pinnedCatalog["settings"])
+            if ((aid.indexOf("quickshell") !== -1) && ttl.indexOf("ajustes") !== -1) continue;
             let isCov = false;
             for (const mk in covered) {
                 if (mk !== "__settings__" && aid.indexOf(mk) !== -1) { isCov = true; break; }
             }
             if (isCov) continue;
             covered[aid] = true;
+            let iconName = tl.appId || "application-x-executable";
+            if (aid.indexOf("quickshell") !== -1) {
+                if (ttl.indexOf("tareas") !== -1) iconName = "utilities-system-monitor";
+                else if (ttl.indexOf("captura") !== -1) iconName = "accessories-screenshot";
+                else iconName = "aphelio-os";
+            }
             out.push({
-                id: aid,
+                id: aid + ":" + i,
                 name: tl.title || tl.appId || "Ventana",
-                icon: tl.appId || "application-x-executable",
+                icon: iconName,
                 fallback: "application-x-executable",
                 cmd: null,
-                match: aid
+                match: ttl.indexOf("ajustes") !== -1 ? "ajustes" : aid
             });
         }
         if (Theme.settingsOpen && !covered["__settings__"]) {
