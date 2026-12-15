@@ -260,6 +260,7 @@ class InstallWorker(QThread):
         }
         sddm_session = session_map.get(desktop, "aphelio-desktop")
         xkb_kb = "latam" if (kb == "la-latin1" or kb.startswith("latam")) else kb
+        vconsole_kb = "la-latin1" if kb.startswith("latam") else kb
         dm_service = "lightdm" if desktop == "xfce" and Path("/usr/lib/systemd/system/lightdm.service").exists() else "sddm"
 
         p1 = f"{disk}p1" if disk[-1].isdigit() else f"{disk}1"
@@ -361,7 +362,7 @@ arch-chroot /mnt /bin/bash -c "
   fi
   locale-gen || true
   printf 'LANG={locale}\\nLC_COLLATE=C.UTF-8\\n' > /etc/locale.conf
-  echo 'KEYMAP={shlex.quote(kb)}' > /etc/vconsole.conf
+  echo 'KEYMAP={shlex.quote(vconsole_kb)}' > /etc/vconsole.conf
   grep -v '^XKB_DEFAULT_LAYOUT=' /etc/environment 2>/dev/null > /tmp/env.tmp || true
   echo 'XKB_DEFAULT_LAYOUT={xkb_kb}' >> /tmp/env.tmp
   mv /tmp/env.tmp /etc/environment

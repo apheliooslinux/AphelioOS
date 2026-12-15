@@ -28,6 +28,7 @@ btrfs-progs
 snapper
 snap-pac
 grub-btrfs
+inotify-tools
 zram-generator
 earlyoom
 ananicy-cpp
