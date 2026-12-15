@@ -305,6 +305,7 @@ Scope {
             // CUADRÍCULA DE ALINEACIÓN VISIBLE EN MODO EDICIÓN
             Canvas {
                 id: snapGridCanvas
+                z: 10
                 anchors.fill: parent
                 visible: Theme.widgetEditMode
                 opacity: 0.72
@@ -335,6 +336,7 @@ Scope {
 
             // Clic izquierdo solo cierra popovers; clic derecho abre el menú contextual Quickshell
             MouseArea {
+                z: 15
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: function(mouse) {
@@ -352,6 +354,7 @@ Scope {
             // WIDGETS FLOTANTES Y ARRASTRABLES EN ESCRITORIO
             Item {
                 id: widgetsLayer
+                z: 20
                 anchors.fill: parent
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
