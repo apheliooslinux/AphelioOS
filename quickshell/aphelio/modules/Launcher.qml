@@ -668,7 +668,7 @@ PanelWindow {
                                                 Theme.closePopovers();
                                                 if (modelData.act === "settings") Theme.settingsOpen = true;
                                                 else if (modelData.act === "taskmgr") Theme.taskMgrOpen = true;
-                                                else if (modelData.act === "lock") Theme.lockOpen = true;
+                                                else if (modelData.act === "lock") Theme.locked = true;
                                                 else Quickshell.execDetached(["kitty"]);
                                             }
                                         }

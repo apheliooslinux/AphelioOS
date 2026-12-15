@@ -21,5 +21,6 @@ case "${1:-}" in
   --snap)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio toggleSnap ;;
   --lock)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio lock ;;
   --welcome)  exec quickshell ipc --any-display -p "${TARGET}" call aphelio openWelcome ;;
-  *)          echo "Usage: $0 [--launcher|--cc|--hub|--hub-tab <tab>|--settings|--carousel|--overview|--snap|--lock|--welcome]" ; exit 1 ;;
+  --shot)     exec quickshell ipc --any-display -p "${TARGET}" call aphelio takeScreenshot ;;
+  *)          echo "Usage: $0 [--launcher|--cc|--hub|--hub-tab <tab>|--settings|--carousel|--overview|--snap|--lock|--welcome|--shot]" ; exit 1 ;;
 esac

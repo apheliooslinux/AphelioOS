@@ -69,6 +69,9 @@ QtObject {
     property bool settingsOpen: false
     property bool welcomeOpen: false
     property bool firstBootDone: false
+    property bool screenshotEditorOpen: false
+    property string screenshotPath: ""
+    property bool screenshotFlash: false
     property bool taskMgrOpen: false
     property bool ctxMenuOpen: false
     property real ctxMenuX: 0
@@ -145,6 +148,7 @@ QtObject {
     property int idleLockMin: 5
     property bool lockOnBoot: true
     signal idleConfigChanged()
+    signal screenshotRequested()
     property int idleScreenOffMin: 0
     property int idleSleepMin: 0
     property bool lockBeforeSleep: true

@@ -142,6 +142,11 @@ ShellRoot {
             Theme.closePopovers();
             Theme.welcomeOpen = true;
         }
+
+        function takeScreenshot(): void {
+            Theme.closePopovers();
+            Theme.screenshotRequested();
+        }
     }
 
     Process {
@@ -838,6 +843,10 @@ ShellRoot {
             root.applyIdleConfig();
         }
 
+        function onScreenshotRequested() {
+            shotDelayTimer.restart();
+        }
+
         function onSettingsLoadedChanged() {
             if (Theme.settingsLoaded && !Theme.firstBootDone && !Theme.locked) {
                 Theme.welcomeOpen = true;
@@ -1248,6 +1257,60 @@ ShellRoot {
         active: Theme.welcomeOpen
         onActiveChanged: if (!active) gcTimer.restart()
         source: "modules/WelcomeWizard.qml"
+    }
+    Loader {
+        active: Theme.screenshotEditorOpen
+        onActiveChanged: if (!active) gcTimer.restart()
+        source: "modules/ScreenshotEditor.qml"
+    }
+
+    Timer {
+        id: shotDelayTimer
+        interval: 260
+        repeat: false
+        onTriggered: shotCaptureProc.running = true
+    }
+
+    Process {
+        id: shotCaptureProc
+        command: ["bash", "-c", "mkdir -p \"$HOME/Imágenes/Capturas\" && FILE=\"$HOME/Imágenes/Capturas/aphelio-$(date +%Y%m%d-%H%M%S).png\" && grim \"$FILE\" && (wl-copy < \"$FILE\" 2>/dev/null || true) && echo \"$FILE\""]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const file = String(text || "").trim();
+                if (file.length > 0) {
+                    Theme.screenshotFlash = true;
+                    shotFlashTimer.restart();
+                    Theme.screenshotPath = file;
+                    Theme.screenshotEditorOpen = true;
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: shotFlashTimer
+        interval: 260
+        repeat: false
+        onTriggered: Theme.screenshotFlash = false
+    }
+
+    // Flash cinemático de obturador al capturar pantalla
+    PanelWindow {
+        visible: Theme.screenshotFlash
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "aphelio-shot-flash"
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#ffffff"
+            opacity: Theme.screenshotFlash ? 0.65 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        }
     }
     Loader {
         active: Theme.locked

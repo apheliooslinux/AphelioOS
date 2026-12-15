@@ -548,7 +548,7 @@ PanelWindow {
                                 onClicked: {
                                     Theme.closePopovers();
                                     if (modelData.act === "lock") {
-                                        Theme.lockOpen = true;
+                                        Theme.locked = true;
                                     } else {
                                         Theme.ccOpen = true;
                                     }
@@ -974,9 +974,9 @@ PanelWindow {
                                                 if (modelData.id === "cc") {
                                                     Theme.ccOpen = true;
                                                 } else if (modelData.id === "shot") {
-                                                    Quickshell.execDetached(["bash", "-c", "sleep 0.25 && mkdir -p \"$HOME/Imágenes/Capturas\" && FILE=\"$HOME/Imágenes/Capturas/aphelio-$(date +%Y%m%d-%H%M%S).png\" && grim \"$FILE\" && (wl-copy < \"$FILE\" 2>/dev/null || true) && notify-send -a 'Aphelio Captura' 'Captura guardada' \"$(basename \"$FILE\")\""]);
+                                                    Theme.screenshotRequested();
                                                 } else if (modelData.id === "lock") {
-                                                    Theme.lockOpen = true;
+                                                    Theme.locked = true;
                                                 } else {
                                                     Quickshell.execDetached(["systemctl", "poweroff"]);
                                                 }
