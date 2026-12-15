@@ -112,8 +112,8 @@ PanelWindow {
         property: "progress"
         from: 0.0
         to: 1.0
-        duration: 1050
-        easing.type: Easing.InOutQuart
+        duration: 1350
+        easing.type: Easing.InOutCubic
         onStopped: {
             if (Theme.bigBangPhase === "implode" && bbWin.progress >= 0.99) {
                 bbWin.implosionCompleted();
@@ -125,14 +125,14 @@ PanelWindow {
         id: explodeAnim
         PropertyAction { target: bbWin; property: "progress"; value: 0.0 }
         // Pausa opaca inicial para que compositor + wallpaper terminen su primer frame sin flash
-        PauseAnimation { duration: 320 }
+        PauseAnimation { duration: 420 }
         NumberAnimation {
             target: bbWin
             property: "progress"
             from: 0.0
             to: 1.0
-            duration: 1450
-            easing.type: Easing.OutQuint
+            duration: 1950
+            easing.type: Easing.InOutCubic
         }
         onStopped: {
             if (Theme.bigBangPhase === "explode" && bbWin.progress >= 0.99) {

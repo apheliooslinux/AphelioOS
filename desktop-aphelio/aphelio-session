@@ -481,13 +481,17 @@ window-rule {
 }
 
 layer-rule {
-    match namespace="^wallpaper$"
+    match namespace="^aphelio-overview-backdrop$"
     place-within-backdrop true
 }
 
-layer-rule {
-    match namespace="^aphelio-desktop-surface$"
-    place-within-backdrop true
+overview {
+    workspace-shadow {
+        softness 48
+        spread 12
+        offset x=0 y=14
+        color "#000000b0"
+    }
 }
 
 prefer-no-csd

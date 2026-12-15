@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtMultimedia
 import Quickshell
 import Quickshell.Io
@@ -2990,6 +2991,43 @@ Scope {
                     }
                 }
             }
+        }
+    }
+
+    // 3. Backdrop difuminado para la vista general (Overview) de Niri
+    PanelWindow {
+        id: niriOverviewBackdrop
+        visible: Theme.activeCompositor === "niri" && !Theme.locked && !desktopWin.isVideo
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "#05070e"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Background
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "aphelio-overview-backdrop"
+
+        Image {
+            id: ovWpImg
+            anchors.fill: parent
+            source: Theme.currentWallpaper && !desktopWin.isVideo ? ("file://" + Theme.currentWallpaper) : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: false
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: ovWpImg
+            blurEnabled: true
+            blur: 0.72
+            blurMax: 48
+            saturation: -0.08
+            visible: ovWpImg.status === Image.Ready
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#050811"
+            opacity: 0.46
         }
     }
 }
