@@ -153,7 +153,7 @@ PanelWindow {
             emblemInCenter = true;
             backdropVisible = true;
             heroEmblem.playIntroDraw();
-            heroEmblem.runPlanetOrbit(560, function() {
+            heroEmblem.runPlanetOrbit(780, function() {
                 lockWin.emblemInCenter = false;
                 lockIntroTimer.restart();
             });
@@ -178,19 +178,19 @@ PanelWindow {
 
     Timer {
         id: lockIntroTimer
-        interval: 240
+        interval: 380
         repeat: false
         onTriggered: if (lockWin.animPhase === "locking") lockWin.animPhase = "idle"
     }
 
     Timer {
         id: unlockEmblemTimer
-        interval: 250
+        interval: 360
         repeat: false
         onTriggered: {
             if (lockWin.animPhase !== "unlocking") return;
             lockWin.emblemInCenter = true;
-            heroEmblem.runPlanetOrbit(560, function() {
+            heroEmblem.runPlanetOrbit(780, function() {
                 lockWin.backdropVisible = false;
                 unlockFinishTimer.restart();
             });
@@ -199,7 +199,7 @@ PanelWindow {
 
     Timer {
         id: unlockFinishTimer
-        interval: 460
+        interval: 560
         repeat: false
         onTriggered: {
             lockWin.animPhase = "idle";
@@ -300,7 +300,7 @@ PanelWindow {
         id: lockBackdrop
         anchors.fill: parent
         opacity: lockWin.backdropVisible ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 560; easing.type: Easing.OutCubic } }
 
         Rectangle {
             anchors.fill: parent
@@ -465,9 +465,9 @@ PanelWindow {
             : Math.max(48, bentoRow.y - height * 0.82)
         emblemScale: lockWin.emblemInCenter ? 1.12 : 0.58
         opacity: lockWin.backdropVisible ? 1.0 : 0.0
-        Behavior on y { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
-        Behavior on emblemScale { NumberAnimation { duration: 480; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 440; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
+        Behavior on emblemScale { NumberAnimation { duration: 640; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 540; easing.type: Easing.OutCubic } }
     }
 
     // Cabecera superior estilo Bento (Pill Izquierda + Controles Energía Derecha)
@@ -641,9 +641,9 @@ PanelWindow {
             spacing: 22
             scale: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.96 : 1.0
             opacity: (lockWin.animPhase === "locking" || lockWin.animPhase === "unlocking") ? 0.0 : 1.0
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
             // ─── COLUMNA IZQUIERDA: Clima + apheliofetch + Now Playing ───
             Column {
