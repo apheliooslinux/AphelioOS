@@ -112,8 +112,8 @@ PanelWindow {
         property: "progress"
         from: 0.0
         to: 1.0
-        duration: 720
-        easing.type: Easing.InOutCubic
+        duration: 1050
+        easing.type: Easing.InOutQuart
         onStopped: {
             if (Theme.bigBangPhase === "implode" && bbWin.progress >= 0.99) {
                 bbWin.implosionCompleted();
@@ -125,20 +125,28 @@ PanelWindow {
         id: explodeAnim
         PropertyAction { target: bbWin; property: "progress"; value: 0.0 }
         // Pausa opaca inicial para que compositor + wallpaper terminen su primer frame sin flash
-        PauseAnimation { duration: 240 }
+        PauseAnimation { duration: 320 }
         NumberAnimation {
             target: bbWin
             property: "progress"
             from: 0.0
             to: 1.0
-            duration: 920
-            easing.type: Easing.OutQuart
+            duration: 1450
+            easing.type: Easing.OutQuint
         }
         onStopped: {
             if (Theme.bigBangPhase === "explode" && bbWin.progress >= 0.99) {
                 Theme.bigBangPhase = "none";
             }
         }
+    }
+
+    // Ocultar el puntero durante toda la transición
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        cursorShape: Qt.BlankCursor
     }
 
     // Velo de universo profundo (#04060c)
