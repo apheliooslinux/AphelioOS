@@ -339,6 +339,13 @@ fi
 for vml in /run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux-*; do
   [ -f "$vml" ] && cp -f "$vml" "/mnt/boot/$(basename "$vml")"
 done
+# Fallback indispensable para Ventoy u otros modos live donde bootmnt difiere
+for moddir in /mnt/usr/lib/modules/*; do
+  if [ -f "$moddir/vmlinuz" ] && [ -f "$moddir/pkgbase" ]; then
+    kname=$(tr -d ' \n\r' < "$moddir/pkgbase")
+    [ -n "$kname" ] && [ ! -f "/mnt/boot/vmlinuz-$kname" ] && cp -f "$moddir/vmlinuz" "/mnt/boot/vmlinuz-$kname"
+  fi
+done
 rm -f /mnt/etc/mkinitcpio.conf.d/archiso.conf
 genfstab -U /mnt > /mnt/etc/fstab
 
