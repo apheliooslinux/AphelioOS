@@ -24,8 +24,8 @@ pkill -x swaybg 2>/dev/null || true
 pkill -x swayidle 2>/dev/null || true
 pkill -f "[a]phelio-snap-watch" 2>/dev/null || true
 
-# Iniciar bloqueado de forma síncrona si corresponde (evita flash del escritorio antes de LockScreen)
-if [[ ! -d /run/archiso/bootmnt && ! -f /tmp/.aphelio_session_unlocked ]]; then
+# Iniciar bloqueado de forma síncrona si corresponde (nunca en sesión Live/Ventoy)
+if [[ ! -d /run/archiso && ! -f /tmp/.aphelio_session_unlocked ]] && ! grep -qE 'archisobasedir=|cow_spacesize=|ventoy' /proc/cmdline 2>/dev/null; then
     export APHELIO_START_LOCKED=1
 fi
 

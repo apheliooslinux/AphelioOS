@@ -420,7 +420,7 @@ ShellRoot {
 
     Process {
         id: bootLockCheckProc
-        command: ["bash", "-c", "if [ ! -d /run/archiso/bootmnt ] && [ ! -f /tmp/.aphelio_session_unlocked ]; then echo LOCK; fi"]
+        command: ["bash", "-c", "if [ ! -d /run/archiso ] && ! grep -qE 'archisobasedir=|cow_spacesize=|ventoy' /proc/cmdline 2>/dev/null && [ ! -f /tmp/.aphelio_session_unlocked ]; then echo LOCK; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.trim() === "LOCK") Theme.locked = true;
